@@ -53,6 +53,12 @@
         <p class="text-center text-xs text-slate-600 mt-6">
             Belum punya akun? <a href="{{ route('register') }}" class="text-blue-600 font-bold hover:underline">Daftar di sini</a>
         </p>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 text-center">
+         <a href="{{ route('bantuan') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition">
+             <span>?</span> Pusat Bantuan & Panduan Registrasi / Kemitraan
+         </a>
+     </div>
     </div>
 </body>
 </html>

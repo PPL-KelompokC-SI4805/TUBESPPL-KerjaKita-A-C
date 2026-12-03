@@ -166,4 +166,79 @@ class MahasiswaProfileController extends Controller
             ], 404);
         }
     }
+
+    // ─────────────────────────────────────────────────────────────
+    //  F-20 (PBI-20) : Dashboard Statistik & Overview Mahasiswa
+    //  GET /api/mahasiswa/dashboard-stats
+    // ─────────────────────────────────────────────────────────────
+    public function dashboardStats(Request $request): JsonResponse
+    {
+        $user    = $request->user();
+        $profile = $this->service->getProfile($user);
+
+        // Evaluasi 11 indikator kelengkapan profil mahasiswa
+        $checklist = [
+            ['key' => 'nama_lengkap',       'label' => 'Nama Lengkap',          'filled' => !empty($profile->nama_lengkap)],
+            ['key' => 'nim',                'label' => 'NIM',                   'filled' => !empty($profile->nim)],
+            ['key' => 'universitas',        'label' => 'Universitas',           'filled' => !empty($profile->universitas)],
+            ['key' => 'program_studi',      'label' => 'Program Studi',         'filled' => !empty($profile->program_studi)],
+            ['key' => 'semester',           'label' => 'Semester Aktif',        'filled' => !empty($profile->semester)],
+            ['key' => 'domisili',           'label' => 'Domisili',              'filled' => !empty($profile->domisili)],
+            ['key' => 'keahlian',           'label' => 'Keahlian / Skill',      'filled' => !empty($profile->keahlian)],
+            ['key' => 'ketersediaan_waktu', 'label' => 'Ketersediaan Waktu',    'filled' => !empty($profile->ketersediaan_waktu)],
+            ['key' => 'cv_file_path',       'label' => 'Dokumen CV (PDF)',      'filled' => !empty($profile->cv_file_path)],
+            ['key' => 'transkrip_file_path','label' => 'Transkrip Nilai (PDF)', 'filled' => !empty($profile->transkrip_file_path)],
+            ['key' => 'portofolio_url',     'label' => 'Tautan Portofolio',     'filled' => !empty($profile->portofolio_url)],
+        ];
+
+        $totalItems  = count($checklist);
+        $filledItems = collect($checklist)->where('filled', true)->count();
+        $percentage  = (int) round(($filledItems / $totalItems) * 100);
+
+        // Statistik Lamaran Mahasiswa (Sudah Diterima vs Belum Diterima)
+        $lamaranQuery    = \App\Models\Lamaran::where('mahasiswa_id', $profile->id);
+        $totalLamaran    = (clone $lamaranQuery)->count();
+        $lamaranDiterima = (clone $lamaranQuery)->where('status_lamaran', 'Diterima')->count();
+        $lamaranBelum    = (clone $lamaranQuery)->where('status_lamaran', '!=', 'Diterima')->count();
+
+        // Lowongan Tersimpan
+        $totalTersimpan = \App\Models\LowonganTersimpan::where('mahasiswa_id', $profile->id)->count();
+
+        // 3 Lamaran Terbaru
+        $lamaranTerbaru = \App\Models\Lamaran::with(['lowongan.penyedia'])
+            ->where('mahasiswa_id', $profile->id)
+            ->latest()
+            ->take(3)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'id'             => $item->id,
+                    'judul_posisi'   => $item->lowongan->judul_posisi ?? '-',
+                    'perusahaan'     => $item->lowongan->penyedia->nama_organisasi ?? 'Mitra KerjaKita',
+                    'status_lamaran' => $item->status_lamaran,
+                    'tanggal_kirim'  => $item->created_at ? $item->created_at->format('d M Y') : '-',
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Statistik dashboard mahasiswa berhasil diambil.',
+            'data'    => [
+                'kelengkapan_profil' => [
+                    'persentase'   => $percentage,
+                    'terisi'       => $filledItems,
+                    'total'        => $totalItems,
+                    'status_label' => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
+                    'checklist'    => $checklist,
+                ],
+                'statistik_lamaran' => [
+                    'total_lamaran'    => $totalLamaran,
+                    'sudah_diterima'   => $lamaranDiterima,
+                    'belum_diterima'   => $lamaranBelum,
+                    'lowongan_simpan'  => $totalTersimpan,
+                ],
+                'lamaran_terbaru' => $lamaranTerbaru,
+            ],
+        ], 200);
+    }
 }
