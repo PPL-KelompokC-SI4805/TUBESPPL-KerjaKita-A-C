@@ -26,12 +26,16 @@ class Lowongan extends Model
         'persyaratan',
         'kompensasi',
         'status_aktif',
+        'tanggal_deadline',
+
     ];
 
     protected function casts(): array
     {
         return [
             'status_aktif' => 'boolean',
+            'tanggal_deadline' => 'date',
+
         ];
     }
 
