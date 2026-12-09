@@ -126,6 +126,11 @@
                                                 Detail
                                             </a>
 
+                                            <a href="{{ route('penyedia.lowongan.pelamar', $item->id) }}"
+                                               class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition">
+                                                Pelamar
+                                            </a>
+
                                             <a href="{{ route('penyedia.lowongan.edit', $item->id) }}"
                                                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold transition">
                                                 Edit

@@ -164,4 +164,76 @@ class LamaranTest extends TestCase
         Sanctum::actingAs($this->mhsUser);
         $this->getJson("/api/penyedia/lowongan/{$this->lowongan->id}/pelamar")->assertForbidden();
     }
+
+    // ───────── PBI-26: profil pelamar & unduh CV ─────────
+
+    public function test_daftar_pelamar_memuat_profil_dan_penanda_cv(): void
+    {
+        $this->mhs->update(['universitas' => 'Telkom University', 'program_studi' => 'Sistem Informasi']);
+        $this->lamar()->assertCreated();
+
+        Sanctum::actingAs($this->penyediaUser);
+        $this->getJson("/api/penyedia/lowongan/{$this->lowongan->id}/pelamar")
+            ->assertOk()
+            ->assertJsonPath('data.0.ada_cv', true)
+            ->assertJsonPath('data.0.mahasiswa.email', 'mhs@x.com')
+            ->assertJsonPath('data.0.mahasiswa.universitas', 'Telkom University');
+    }
+
+    public function test_penyedia_bisa_mengunduh_cv_pelamar_sebagai_pdf(): void
+    {
+        $id = $this->lamar()->json('data.id');
+
+        Sanctum::actingAs($this->penyediaUser);
+        $res = $this->get("/api/penyedia/lamaran/$id/cv", ['Accept' => 'application/json']);
+
+        $res->assertOk();
+        $this->assertStringContainsString('application/pdf', $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('CV_mhs_satu.pdf', $res->headers->get('Content-Disposition'));
+    }
+
+    public function test_penyedia_lain_tidak_bisa_mengunduh_cv(): void
+    {
+        $id = $this->lamar()->json('data.id');
+
+        $lain = $this->buatUser('penyedia', 'lain-penyedia@x.com');
+        PenyediaProfile::create(['user_id' => $lain->id, 'nama_organisasi' => 'PT Lain']);
+
+        Sanctum::actingAs($lain);
+        $this->getJson("/api/penyedia/lamaran/$id/cv")->assertNotFound();
+    }
+
+    public function test_cv_lamaran_dibatalkan_tidak_bisa_diunduh(): void
+    {
+        $id = $this->lamar()->json('data.id');
+        $this->deleteJson("/api/mahasiswa/lamaran/$id")->assertOk();
+
+        Sanctum::actingAs($this->penyediaUser);
+        $this->getJson("/api/penyedia/lamaran/$id/cv")->assertNotFound();
+    }
+
+    public function test_mahasiswa_tidak_bisa_mengunduh_cv_lewat_endpoint_penyedia(): void
+    {
+        $id = $this->lamar()->json('data.id');
+
+        $this->getJson("/api/penyedia/lamaran/$id/cv")->assertForbidden();
+    }
+
+    public function test_halaman_pelamar_mitra_bisa_dibuka_pemilik_lowongan(): void
+    {
+        $this->actingAs($this->penyediaUser)
+            ->get("/penyedia/lowongan/{$this->lowongan->id}/pelamar")
+            ->assertOk()
+            ->assertSee('Backend Intern');
+    }
+
+    public function test_halaman_pelamar_mitra_404_untuk_penyedia_lain(): void
+    {
+        $lain = $this->buatUser('penyedia', 'lain-web@x.com');
+        PenyediaProfile::create(['user_id' => $lain->id, 'nama_organisasi' => 'PT Lain']);
+
+        $this->actingAs($lain)
+            ->get("/penyedia/lowongan/{$this->lowongan->id}/pelamar")
+            ->assertNotFound();
+    }
 }

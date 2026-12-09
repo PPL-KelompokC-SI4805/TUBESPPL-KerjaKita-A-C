@@ -134,7 +134,7 @@ class LamaranService
         // 404 kalau lowongan bukan milik penyedia ini.
         $lowongan = Lowongan::where('penyedia_id', $penyedia->id)->findOrFail($lowonganId);
 
-        $pelamar = Lamaran::with('mahasiswa')
+        $pelamar = Lamaran::with('mahasiswa.user')
             ->where('lowongan_id', $lowongan->id)
             ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
             ->when($status, fn ($q) => $q->where('status_lamaran', $status))
@@ -144,22 +144,56 @@ class LamaranService
                 'id'             => $l->id,
                 'status_lamaran' => $l->status_lamaran,
                 'surat_lamaran'  => $l->surat_lamaran,
-                'cv_url'         => $l->cvUrl(),
+                'ada_cv'         => $this->snapshotAda($l),
                 'tanggal_lamar'  => $l->created_at,
                 'mahasiswa'      => [
-                    'nama_lengkap'  => $l->mahasiswa->nama_lengkap,
-                    'nim'           => $l->mahasiswa->nim,
-                    'universitas'   => $l->mahasiswa->universitas,
-                    'program_studi' => $l->mahasiswa->program_studi,
-                    'semester'      => $l->mahasiswa->semester,
-                    'keahlian'      => $l->mahasiswa->keahlian,
+                    'nama_lengkap'       => $l->mahasiswa->nama_lengkap,
+                    'email'              => $l->mahasiswa->user->email ?? null,
+                    'nim'                => $l->mahasiswa->nim,
+                    'universitas'        => $l->mahasiswa->universitas,
+                    'fakultas'           => $l->mahasiswa->fakultas,
+                    'program_studi'      => $l->mahasiswa->program_studi,
+                    'jenjang'            => $l->mahasiswa->jenjang,
+                    'semester'           => $l->mahasiswa->semester,
+                    'domisili'           => $l->mahasiswa->domisili,
+                    'keahlian'           => $l->mahasiswa->keahlian,
+                    'ketersediaan_waktu' => $l->mahasiswa->ketersediaan_waktu,
+                    'bio'                => $l->mahasiswa->bio,
+                    'portfolio_url'      => $l->mahasiswa->portfolio_url,
                 ],
             ]);
 
         return ['lowongan' => $lowongan, 'pelamar' => $pelamar];
     }
 
+    // ───────────── PBI-26: Unduh snapshot CV pelamar ─────────────
+    /**
+     * Mengembalikan lamaran yang CV-nya boleh diunduh penyedia ini.
+     * 404 jika lamaran bukan milik lowongan penyedia, sudah dibatalkan, atau file hilang.
+     */
+    public function cvPelamar(User $penyediaUser, int $lamaranId): Lamaran
+    {
+        $penyedia = PenyediaProfile::where('user_id', $penyediaUser->id)->firstOrFail();
+
+        $lamaran = Lamaran::with('mahasiswa')
+            ->whereHas('lowongan', fn ($q) => $q->where('penyedia_id', $penyedia->id))
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->findOrFail($lamaranId);
+
+        if (!$this->snapshotAda($lamaran)) {
+            abort(404, 'File CV pelamar tidak ditemukan.');
+        }
+
+        return $lamaran;
+    }
+
     // ───────────── Helper ─────────────
+    private function snapshotAda(Lamaran $lamaran): bool
+    {
+        return $lamaran->cv_snapshot_path
+            && Storage::disk('public')->exists($lamaran->cv_snapshot_path);
+    }
+
     private function pastikanCvAda(MahasiswaProfile $mhs): void
     {
         if (!$mhs->cv_file_path || !Storage::disk('public')->exists($mhs->cv_file_path)) {

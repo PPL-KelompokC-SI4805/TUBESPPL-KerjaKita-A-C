@@ -122,6 +122,10 @@
             </div>
 
             <div class="border-t border-slate-100 pt-6 flex flex-wrap justify-end items-center gap-3">
+                <a href="{{ route('penyedia.lowongan.pelamar', $lowongan->id) }}"
+                   class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                    Lihat Pelamar
+                </a>
                 <a href="{{ route('penyedia.lowongan.edit', $lowongan->id) }}"
                    class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
                     ✎ Edit Lowongan

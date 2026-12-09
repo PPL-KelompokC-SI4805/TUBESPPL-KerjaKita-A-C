@@ -69,6 +69,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // ─── Daftar Pelamar Lowongan (M6) ───────────────────────
         Route::get('/lowongan/{id}/pelamar', [PelamarController::class, 'index']);
+        
+        Route::get('/lamaran/{id}/cv', [PelamarController::class, 'unduhCv']);
     });
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa

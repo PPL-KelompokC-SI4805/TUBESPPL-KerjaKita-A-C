@@ -127,6 +127,21 @@ Route::middleware('auth')->group(function () {
 
         Route::delete('/lowongan/{id}', [LowonganController::class, 'destroy'])
             ->name('lowongan.destroy');
+
+        Route::get('/lowongan/{id}/pelamar', function ($id) {
+            $user = Auth::user();
+            $profil = $user->penyediaProfile;
+            abort_unless($profil, 404);
+
+            $lowongan = $profil->lowongan()->findOrFail($id);   // 404 jika bukan milik penyedia ini
+            $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
+
+            return view('penyedia.pelamar', [
+                'apiToken' => $token,
+                'user'     => $user,
+                'lowongan' => $lowongan,
+            ]);
+        })->name('lowongan.pelamar');
     });
 
     // M3: Profil Penyedia & Kelola Logo (F-07, F-08, F-09)
