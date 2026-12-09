@@ -9,6 +9,12 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
+// M7: Halaman Bantuan & Panduan Registrasi / Kemitraan (F-21 / PBI-21)
+// Diletakkan di luar middleware auth & guest agar bisa diakses sebelum maupun sesudah login
+Route::get('/bantuan', function () {
+    return view('bantuan');
+})->name('bantuan');
+
 // Guest Routes (Belum Login)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -23,8 +29,62 @@ Route::middleware('guest')->group(function () {
 
 // Authenticated Routes (Sudah Login -> Halaman Utama)
 Route::middleware('auth')->group(function () {
+
+    // PBI-20: Dashboard Utama & Statistik Overview Mahasiswa
     Route::get('/dashboard', function () {
-        return view('dashboard');
+        $user = Auth::user();
+        $dashboardData = null;
+
+        if ($user->role === 'mahasiswa') {
+            $profile = \App\Models\MahasiswaProfile::firstOrCreate(['user_id' => $user->id]);
+
+            $checklist = [
+                ['label' => 'Nama Lengkap',          'filled' => !empty($profile->nama_lengkap)],
+                ['label' => 'NIM',                   'filled' => !empty($profile->nim)],
+                ['label' => 'Universitas',           'filled' => !empty($profile->universitas)],
+                ['label' => 'Program Studi',         'filled' => !empty($profile->program_studi)],
+                ['label' => 'Semester Aktif',        'filled' => !empty($profile->semester)],
+                ['label' => 'Domisili',              'filled' => !empty($profile->domisili)],
+                ['label' => 'Keahlian / Skill',      'filled' => !empty($profile->keahlian)],
+                ['label' => 'Ketersediaan Waktu',    'filled' => !empty($profile->ketersediaan_waktu)],
+                ['label' => 'Dokumen CV (PDF)',      'filled' => !empty($profile->cv_file_path)],
+                ['label' => 'Transkrip Nilai (PDF)', 'filled' => !empty($profile->transkrip_file_path)],
+                ['label' => 'Tautan Portofolio',     'filled' => !empty($profile->portofolio_url ?? $profile->portfolio_url)],
+            ];
+
+            $totalItems  = count($checklist);
+            $filledItems = collect($checklist)->where('filled', true)->count();
+            $percentage  = (int) round(($filledItems / $totalItems) * 100);
+
+            $lamaranQuery    = \App\Models\Lamaran::where('mahasiswa_id', $profile->id);
+            $totalLamaran    = (clone $lamaranQuery)->count();
+            $lamaranDiterima = (clone $lamaranQuery)->where('status_lamaran', 'Diterima')->count();
+            $lamaranBelum    = (clone $lamaranQuery)->where('status_lamaran', '!=', 'Diterima')->count();
+            $totalTersimpan  = \App\Models\LowonganTersimpan::where('mahasiswa_id', $profile->id)->count();
+
+            $lamaranTerbaru = \App\Models\Lamaran::with('lowongan')
+                ->where('mahasiswa_id', $profile->id)
+                ->latest()
+                ->take(3)
+                ->get();
+
+            $dashboardData = [
+                'persentase'      => $percentage,
+                'terisi'          => $filledItems,
+                'total'           => $totalItems,
+                'status_label'    => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
+                'checklist'       => $checklist,
+                'total_lamaran'   => $totalLamaran,
+                'sudah_diterima'  => $lamaranDiterima,
+                'belum_diterima'  => $lamaranBelum,
+                'lowongan_simpan' => $totalTersimpan,
+                'lamaran_terbaru' => $lamaranTerbaru,
+            ];
+        }
+
+        return view('dashboard', [
+            'dashboardData' => $dashboardData,
+        ]);
     })->name('dashboard');
 
     // M2: Profil Mahasiswa & Kelola CV (F-04, F-05, F-06)
@@ -34,7 +94,6 @@ Route::middleware('auth')->group(function () {
             return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran mahasiswa.');
         }
 
-        // Buat atau ambil API token Sanctum untuk integrasi REST API
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
 
         return view('mahasiswa.profil', [
@@ -43,44 +102,40 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('mahasiswa.profil');
 
+    // M4: Manajemen Lowongan (F-10, F-11, F-12)
+    Route::middleware('role:penyedia')->prefix('penyedia')->name('penyedia.')->group(function () {
+        Route::get('/lowongan', [LowonganController::class, 'index'])
+            ->name('lowongan.index');
 
-        // M4: Manajemen Lowongan (F-10, F-11, F-12)
-        Route::middleware('role:penyedia')->prefix('penyedia')->name('penyedia.')->group(function () {
+        Route::get('/lowongan/tambah', [LowonganController::class, 'create'])
+            ->name('lowongan.create');
 
-            Route::get('/lowongan', [LowonganController::class, 'index'])
-                ->name('lowongan.index');
+        Route::post('/lowongan', [LowonganController::class, 'store'])
+            ->name('lowongan.store');
 
-            Route::get('/lowongan/tambah', [LowonganController::class, 'create'])
-                ->name('lowongan.create');
+        Route::get('/lowongan/{id}', [LowonganController::class, 'show'])
+            ->name('lowongan.show');
 
-            Route::post('/lowongan', [LowonganController::class, 'store'])
-                ->name('lowongan.store');
+        Route::get('/lowongan/{id}/edit', [LowonganController::class, 'edit'])
+            ->name('lowongan.edit');
 
-            Route::get('/lowongan/{id}', [LowonganController::class, 'show'])
-                ->name('lowongan.show');
+        Route::put('/lowongan/{id}', [LowonganController::class, 'update'])
+            ->name('lowongan.update');
+        
+        Route::patch('/lowongan/{id}/status', [LowonganController::class, 'toggleStatus'])
+            ->name('lowongan.toggle-status');
 
-            Route::get('/lowongan/{id}/edit', [LowonganController::class, 'edit'])
-                ->name('lowongan.edit');
+        Route::delete('/lowongan/{id}', [LowonganController::class, 'destroy'])
+            ->name('lowongan.destroy');
+    });
 
-            Route::put('/lowongan/{id}', [LowonganController::class, 'update'])
-                ->name('lowongan.update');
-            
-            Route::patch('/lowongan/{id}/status', [LowonganController::class, 'toggleStatus'])
-                ->name('lowongan.toggle-status');
-
-            Route::delete('/lowongan/{id}', [LowonganController::class, 'destroy'])
-              ->name('lowongan.destroy');
-        });
-
-
-     // M3: Profil Penyedia & Kelola Logo (F-07, F-08, F-09)
+    // M3: Profil Penyedia & Kelola Logo (F-07, F-08, F-09)
     Route::get('/penyedia/profil', function () {
         $user = Auth::user();
         if ($user->role !== 'penyedia') {
             return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran penyedia.');
         }
 
-        // Buat API token Sanctum untuk integrasi REST API
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
 
         return view('penyedia.profil', [

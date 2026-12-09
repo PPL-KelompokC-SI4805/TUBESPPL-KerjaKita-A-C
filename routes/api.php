@@ -71,4 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/lowongan/{id}/pelamar', [PelamarController::class, 'index']);
     });
 
+    // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa
+        Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
+
 });
