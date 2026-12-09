@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\KategoriLowongan;
+use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\LowonganTersimpan;
 use App\Models\MahasiswaProfile;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -111,10 +113,11 @@ class LowonganService
     }
 
     /**
-     * Mengambil daftar lowongan yang disimpan oleh mahasiswa (F-15).
+     * Mengambil daftar lowongan yang disimpan oleh mahasiswa beserta status lamaran (F-15 / PBI-25).
+     * Mendukung filter jenis_pekerjaan, kategori (kategori_id / kategori_slug), status_aktif, dan keyword.
      *
      * @param  \App\Models\MahasiswaProfile  $mahasiswa
-     * @param  array  $params  Filter opsional seperti jenis_pekerjaan
+     * @param  array  $params
      * @return \Illuminate\Database\Eloquent\Collection
      */
     public function getSavedLowonganList(MahasiswaProfile $mahasiswa, array $params = []): Collection
@@ -124,16 +127,90 @@ class LowonganService
             ->where('mahasiswa_id', $mahasiswa->id)
             ->latest();
 
+        $this->applySavedLowonganFilters($query, $params);
+
         $savedList = $query->get();
 
-        // Filter di koleksi berdasarkan jenis pekerjaan jika diberikan
-        if (!empty($params['jenis_pekerjaan']) && $params['jenis_pekerjaan'] !== 'semua') {
-            $savedList = $savedList->filter(function ($item) use ($params) {
-                return $item->lowongan && $item->lowongan->jenis_pekerjaan === $params['jenis_pekerjaan'];
-            })->values();
-        }
+        // Ambil peta lamaran mahasiswa dalam satu query untuk mencegah N+1
+        $lamaranMap = Lamaran::where('mahasiswa_id', $mahasiswa->id)
+            ->get(['lowongan_id', 'status_lamaran'])
+            ->keyBy('lowongan_id');
+
+        $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap) {
+            $lamaran = $lamaranMap->get($item->lowongan_id);
+            $sudahDilamar = $lamaran !== null && $lamaran->status_lamaran !== Lamaran::STATUS_DIBATALKAN;
+            $isAktif = (bool) $item->lowongan?->isAktif();
+
+            $item->setAttribute('sudah_dilamar', $sudahDilamar);
+            $item->setAttribute('status_lamaran', $lamaran?->status_lamaran);
+            $item->setAttribute('bisa_dilamar', $isAktif && !$sudahDilamar);
+
+            if ($item->lowongan) {
+                $item->lowongan->setAttribute('sudah_dilamar', $sudahDilamar);
+            }
+        });
 
         return $savedList;
+    }
+
+    /**
+     * Mengambil ringkasan jumlah arsip lowongan tersimpan mahasiswa (PBI-25).
+     */
+    public function getSavedLowonganSummary(MahasiswaProfile $mahasiswa): array
+    {
+        $items = LowonganTersimpan::query()
+            ->with('lowongan:id,jenis_pekerjaan,status_aktif')
+            ->where('mahasiswa_id', $mahasiswa->id)
+            ->get();
+
+        return [
+            'total'       => $items->count(),
+            'aktif'       => $items->filter(fn($i) => (bool) $i->lowongan?->status_aktif)->count(),
+            'ditutup'     => $items->filter(fn($i) => $i->lowongan && !$i->lowongan->status_aktif)->count(),
+            'magang'      => $items->filter(fn($i) => $i->lowongan?->jenis_pekerjaan === 'magang')->count(),
+            'freelance'   => $items->filter(fn($i) => $i->lowongan?->jenis_pekerjaan === 'freelance')->count(),
+            'paruh_waktu' => $items->filter(fn($i) => $i->lowongan?->jenis_pekerjaan === 'paruh_waktu')->count(),
+        ];
+    }
+
+    /**
+     * Menerapkan filter query pada daftar lowongan tersimpan (PBI-25).
+     */
+    private function applySavedLowonganFilters(Builder $query, array $params): void
+    {
+        if (!empty($params['jenis_pekerjaan']) && $params['jenis_pekerjaan'] !== 'semua') {
+            $query->whereHas('lowongan', fn(Builder $q) => $q->where('jenis_pekerjaan', $params['jenis_pekerjaan']));
+        }
+
+        if (!empty($params['kategori_id']) && $params['kategori_id'] !== 'semua') {
+            $query->whereHas('lowongan', fn(Builder $q) => $q->where('kategori_id', (int) $params['kategori_id']));
+        }
+
+        if (!empty($params['kategori_slug']) && $params['kategori_slug'] !== 'semua') {
+            $query->whereHas('lowongan.kategori', fn(Builder $q) => $q->where('slug', $params['kategori_slug']));
+        }
+
+        if (array_key_exists('status_aktif', $params) && $params['status_aktif'] !== null && $params['status_aktif'] !== '' && $params['status_aktif'] !== 'semua') {
+            $statusParam = $params['status_aktif'];
+            $isActiveFilter = in_array($statusParam, [true, 1, '1', 'true', 'aktif'], true);
+            $isClosedFilter = in_array($statusParam, [false, 0, '0', 'false', 'ditutup', 'nonaktif'], true);
+
+            if ($isActiveFilter || $isClosedFilter) {
+                $query->whereHas('lowongan', fn(Builder $q) => $q->where('status_aktif', $isActiveFilter));
+            }
+        }
+
+        $keyword = $params['search'] ?? $params['keyword'] ?? null;
+        if (!empty($keyword)) {
+            $term = '%' . trim((string) $keyword) . '%';
+            $query->where(function (Builder $q) use ($term) {
+                $q->where('catatan_pribadi', 'LIKE', $term)
+                  ->orWhereHas('lowongan', function (Builder $l) use ($term) {
+                      $l->where('judul_posisi', 'LIKE', $term)
+                        ->orWhereHas('penyedia', fn(Builder $p) => $p->where('nama_organisasi', 'LIKE', $term));
+                  });
+            });
+        }
     }
 
     /**
