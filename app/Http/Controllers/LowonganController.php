@@ -18,9 +18,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menampilkan daftar lowongan:
-     * - Jika dipanggil via API Mahasiswa (/api/mahasiswa/lowongan) -> kembalikan JSON (M5: F-13, F-14)
-     * - Jika dipanggil via Web Penyedia (/penyedia/lowongan) -> kembalikan View Blade (M4: F-10)
+     * Menampilkan daftar lowongan.
      */
     public function index(Request $request)
     {
@@ -40,27 +38,34 @@ class LowonganController extends Controller
             ]);
 
             $perPage = (int) $request->input('per_page', 8);
-            $paginator = $this->service->getLowonganList($mahasiswa, $params, $perPage);
+            $paginator = $this->service->getLowonganList(
+                $mahasiswa,
+                $params,
+                $perPage
+            );
 
             return response()->json([
                 'success' => true,
                 'message' => 'Daftar lowongan berhasil diambil.',
-                'data'    => $paginator->items(),
-                'meta'    => [
+                'data' => $paginator->items(),
+                'meta' => [
                     'current_page' => $paginator->currentPage(),
-                    'last_page'    => $paginator->lastPage(),
-                    'per_page'     => $paginator->perPage(),
-                    'total'        => $paginator->total(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
                 ],
             ], 200);
         }
 
-        // Web Penyedia (M4)
+        // Web Penyedia
         $penyedia = auth()->user()->penyediaProfile;
 
         if (!$penyedia) {
             return redirect()->route('penyedia.profil')
-                ->with('error', 'Lengkapi profil organisasi terlebih dahulu sebelum mengelola lowongan.');
+                ->with(
+                    'error',
+                    'Lengkapi profil organisasi terlebih dahulu sebelum mengelola lowongan.'
+                );
         }
 
         $lowongan = $penyedia->lowongan()->latest()->get();
@@ -69,9 +74,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menampilkan detail lowongan:
-     * - Jika dipanggil via API Mahasiswa (/api/mahasiswa/lowongan/{id}) -> kembalikan JSON (M5: F-13)
-     * - Jika dipanggil via Web Penyedia (/penyedia/lowongan/{id}) -> kembalikan View Blade (M4)
+     * Menampilkan detail lowongan.
      */
     public function show(Request $request, $id)
     {
@@ -79,16 +82,19 @@ class LowonganController extends Controller
             $user = $request->user();
             $mahasiswa = $this->service->getMahasiswaProfile($user);
 
-            $lowongan = $this->service->getLowonganDetail((int) $id, $mahasiswa);
+            $lowongan = $this->service->getLowonganDetail(
+                (int) $id,
+                $mahasiswa
+            );
 
             return response()->json([
                 'success' => true,
                 'message' => 'Detail lowongan berhasil diambil.',
-                'data'    => $lowongan,
+                'data' => $lowongan,
             ], 200);
         }
 
-        // Web Penyedia (M4)
+        // Web Penyedia
         $penyedia = auth()->user()->penyediaProfile;
 
         $lowongan = $penyedia->lowongan()
@@ -99,8 +105,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Mengambil daftar master kategori lowongan (API Mahasiswa).
-     * GET /api/mahasiswa/lowongan/categories
+     * Mengambil daftar kategori lowongan.
      */
     public function categories(): JsonResponse
     {
@@ -109,12 +114,12 @@ class LowonganController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Daftar kategori berhasil diambil.',
-            'data'    => $categories,
+            'data' => $categories,
         ], 200);
     }
 
     /**
-     * Menampilkan formulir tambah lowongan (Web Penyedia - M4: F-10).
+     * Menampilkan formulir tambah lowongan.
      */
     public function create()
     {
@@ -124,20 +129,21 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menyimpan lowongan baru (Web Penyedia - M4: F-10).
+     * Menyimpan lowongan baru.
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'judul_posisi'    => 'required|string|max:255',
-            'kategori_id'     => 'required|exists:kategori_lowongan,id',
+            'judul_posisi' => 'required|string|max:255',
+            'kategori_id' => 'required|exists:kategori_lowongan,id',
             'jenis_pekerjaan' => 'required|in:magang,freelance,paruh_waktu',
-            'tipe_lokasi'     => 'required|in:onsite,remote,hybrid',
-            'lokasi_kota'     => 'nullable|string|max:255',
-            'waktu_kerja'     => 'nullable|string|max:255',
-            'deskripsi'       => 'required|string',
-            'persyaratan'     => 'nullable|string',
-            'kompensasi'      => 'nullable|string|max:255',
+            'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
+            'lokasi_kota' => 'nullable|string|max:255',
+            'waktu_kerja' => 'nullable|string|max:255',
+            'tanggal_deadline' => 'required|date|after_or_equal:today',
+            'deskripsi' => 'required|string',
+            'persyaratan' => 'nullable|string',
+            'kompensasi' => 'nullable|string|max:255',
         ]);
 
         $penyedia = auth()->user()->penyediaProfile;
@@ -156,7 +162,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menampilkan form edit lowongan (Web Penyedia - M4: F-11).
+     * Menampilkan form edit lowongan.
      */
     public function edit($id)
     {
@@ -169,20 +175,21 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menyimpan perubahan lowongan (Web Penyedia - M4: F-11).
+     * Menyimpan perubahan lowongan.
      */
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
-            'judul_posisi'    => 'required|string|max:255',
-            'kategori_id'     => 'required|exists:kategori_lowongan,id',
+            'judul_posisi' => 'required|string|max:255',
+            'kategori_id' => 'required|exists:kategori_lowongan,id',
             'jenis_pekerjaan' => 'required|in:magang,freelance,paruh_waktu',
-            'tipe_lokasi'     => 'required|in:onsite,remote,hybrid',
-            'lokasi_kota'     => 'nullable|string|max:255',
-            'waktu_kerja'     => 'nullable|string|max:255',
-            'deskripsi'       => 'required|string',
-            'persyaratan'     => 'nullable|string',
-            'kompensasi'      => 'nullable|string|max:255',
+            'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
+            'lokasi_kota' => 'nullable|string|max:255',
+            'waktu_kerja' => 'nullable|string|max:255',
+            'tanggal_deadline' => 'required|date|after_or_equal:today',
+            'deskripsi' => 'required|string',
+            'persyaratan' => 'nullable|string',
+            'kompensasi' => 'nullable|string|max:255',
         ]);
 
         $penyedia = auth()->user()->penyediaProfile;
@@ -196,7 +203,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Mengubah status lowongan aktif/ditutup (Web Penyedia - M4: F-12).
+     * Mengubah status lowongan aktif/ditutup.
      */
     public function toggleStatus($id)
     {
@@ -218,7 +225,7 @@ class LowonganController extends Controller
     }
 
     /**
-     * Menghapus lowongan (Web Penyedia - M4: F-12).
+     * Menghapus lowongan.
      */
     public function destroy($id)
     {
