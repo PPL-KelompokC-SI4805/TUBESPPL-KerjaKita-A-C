@@ -139,6 +139,44 @@
             </div>
         </div>
 
+        <!-- Filter Bar Arsip: Pencarian & Kategori Bidang (PBI-25) -->
+        <div id="savedFilterBar" class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <!-- Input Pencarian Arsip -->
+                <div class="md:col-span-7">
+                    <label for="savedSearchInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Cari Arsip Lowongan
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="savedSearchInput"
+                            placeholder="Cari judul posisi, nama perusahaan, atau isi catatan pribadi..."
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                        />
+                    </div>
+                </div>
+
+                <!-- Dropdown Kategori Bidang -->
+                <div class="md:col-span-5">
+                    <label for="savedCategoryFilter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Kategori Bidang
+                    </label>
+                    <select
+                        id="savedCategoryFilter"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                    >
+                        <option value="semua">Semua Kategori</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab Filters (Mockup Halaman 42) -->
         <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-6">
             <button type="button" onclick="setTabFilter('semua')" data-tab="semua" class="tab-btn active px-4 py-2 rounded-2xl text-xs font-bold bg-blue-600 text-white transition shadow-xs">
