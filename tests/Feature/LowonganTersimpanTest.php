@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\KategoriLowongan;
+use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\LowonganTersimpan;
 use App\Models\MahasiswaProfile;
@@ -254,5 +255,103 @@ class LowonganTersimpanTest extends TestCase
 
         $response = $this->getJson('/api/mahasiswa/lowongan-tersimpan');
         $response->assertStatus(403);
+    }
+
+    /**
+     * PBI-25: Mahasiswa dapat memfilter lowongan tersimpan berdasarkan kategori dan status aktif.
+     */
+    public function test_mahasiswa_can_filter_saved_lowongan_by_kategori_and_status_aktif(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $kategoriDesign = KategoriLowongan::create([
+            'nama_kategori' => 'UI/UX Design',
+            'slug'          => 'ui-ux-design',
+        ]);
+
+        $designJob = Lowongan::create([
+            'penyedia_id'     => $this->penyediaProfile->id,
+            'kategori_id'     => $kategoriDesign->id,
+            'judul_posisi'    => 'UI/UX Designer Intern',
+            'jenis_pekerjaan' => 'magang',
+            'tipe_lokasi'     => 'remote',
+            'deskripsi'       => 'Desain UI/UX',
+            'status_aktif'    => 1,
+        ]);
+
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $this->job->id,
+        ]);
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $designJob->id,
+        ]);
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $this->closedJob->id,
+        ]);
+
+        // Filter kategori ui-ux-design
+        $resKategori = $this->getJson('/api/mahasiswa/lowongan-tersimpan?kategori_slug=ui-ux-design');
+        $resKategori->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'total'   => 1,
+                'summary' => [
+                    'total'   => 3,
+                    'aktif'   => 2,
+                    'ditutup' => 1,
+                ],
+            ]);
+        $this->assertEquals('UI/UX Designer Intern', $resKategori->json('data.0.lowongan.judul_posisi'));
+
+        // Filter hanya yang ditutup
+        $resClosed = $this->getJson('/api/mahasiswa/lowongan-tersimpan?status_aktif=ditutup');
+        $resClosed->assertStatus(200)
+            ->assertJson(['total' => 1]);
+        $this->assertEquals('Lowongan Ditutup', $resClosed->json('data.0.lowongan.judul_posisi'));
+
+        // Filter hanya yang aktif
+        $resAktif = $this->getJson('/api/mahasiswa/lowongan-tersimpan?status_aktif=aktif');
+        $resAktif->assertStatus(200)
+            ->assertJson(['total' => 2]);
+    }
+
+    /**
+     * PBI-25: Daftar lowongan tersimpan menyertakan status lamaran mahasiswa (sudah_dilamar & bisa_dilamar).
+     */
+    public function test_saved_lowongan_includes_lamaran_status_metadata(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $this->job->id,
+        ]);
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $this->closedJob->id,
+        ]);
+
+        Lamaran::create([
+            'lowongan_id'      => $this->job->id,
+            'mahasiswa_id'     => $this->mahasiswaProfile->id,
+            'surat_lamaran'    => 'Siap berkontribusi',
+            'cv_snapshot_path' => 'lamaran_cv/dummy.pdf',
+            'status_lamaran'   => Lamaran::STATUS_TERKIRIM,
+        ]);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan-tersimpan');
+        $response->assertStatus(200);
+
+        $items = collect($response->json('data'))->keyBy('lowongan_id');
+
+        $this->assertTrue($items[$this->job->id]['sudah_dilamar']);
+        $this->assertEquals('Terkirim', $items[$this->job->id]['status_lamaran']);
+        $this->assertFalse($items[$this->job->id]['bisa_dilamar']);
+
+        $this->assertFalse($items[$this->closedJob->id]['sudah_dilamar']);
+        $this->assertFalse($items[$this->closedJob->id]['bisa_dilamar']);
     }
 }
