@@ -42,12 +42,10 @@
     <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-8">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center shadow-sm">
-                        KK
-                    </div>
-                    <span class="font-extrabold text-lg text-slate-900 tracking-tight">KerjaKita</span>
-                </a>
+              @include('partials.brand-logo', [
+             'href' => route('dashboard'),
+             'imgClass' => 'h-10 w-10'
+                ])
 
                 <nav class="hidden md:flex items-center gap-6">
                     <a href="{{ route('mahasiswa.lowongan') }}" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition py-5">

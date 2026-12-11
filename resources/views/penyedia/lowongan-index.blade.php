@@ -7,40 +7,43 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
-        <div class="flex items-center gap-8">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-500/20">KK</div>
-                <span class="font-bold text-xl text-slate-800">KerjaKita</span>
-            </a>
+   
+<!-- Navbar -->
+<nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
+    <div class="flex items-center gap-5">
+        <a href="{{ route('dashboard') }}" class="flex items-center">
+            <img
+                src="{{ asset('images/kerjakita-icon.png') }}"
+                alt="Logo KerjaKita"
+                class="w-9 h-9 object-contain"
+            >
+        </a>
+        <span class="h-6 w-px bg-slate-300"></span>
+        <a href="{{ route('dashboard') }}"
+           class="text-sm font-semibold text-slate-500 hover:text-blue-600 transition">
+            &larr; Kembali ke Dashboard
+        </a>
 
-            <div class="hidden md:flex items-center gap-2">
-                <a href="{{ route('dashboard') }}" class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition">
-                    Beranda
-                </a>
-                <a href="{{ route('penyedia.lowongan.index') }}" class="px-3 py-1.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 transition">
-                    Kelola Lowongan
-                </a>
-                <a href="{{ route('penyedia.profil') }}" class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition">
-                    Profil Organisasi
-                </a>
-            </div>
+    </div>
+    <div class="flex items-center gap-4">
+        <div class="text-right">
+            <p class="text-sm font-bold text-slate-800">
+                {{ Auth::user()->name }}
+            </p>
+            <p class="text-[11px] font-semibold text-blue-600 uppercase">
+                {{ Auth::user()->role }}
+            </p>
         </div>
 
-        <div class="flex items-center gap-4">
-            <div class="text-right">
-                <p class="text-sm font-bold text-slate-800">{{ Auth::user()->name }}</p>
-                <p class="text-[11px] font-semibold text-blue-600 uppercase">{{ Auth::user()->role }}</p>
-            </div>
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition">
-                    Logout
-                </button>
-            </form>
-        </div>
-    </nav>
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit"
+                class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition">
+                Logout
+            </button>
+        </form>
+    </div>
+</nav>
 
     <!-- Konten Utama -->
     <main class="max-w-5xl w-full mx-auto p-8 flex-1">
