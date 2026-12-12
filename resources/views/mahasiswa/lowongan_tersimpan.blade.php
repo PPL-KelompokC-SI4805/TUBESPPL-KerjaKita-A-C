@@ -124,17 +124,24 @@
                 </p>
             </div>
 
-            <!-- Metric Box di Kanan (Mockup Halaman 42) -->
+            <!-- Metric Box di Kanan (Mockup Halaman 42 & PBI-25 Summary) -->
             <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm flex items-center gap-4 shrink-0">
                 <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow-md shadow-blue-500/20" id="metricCounterNumber">
                     0
                 </div>
                 <div>
                     <p class="text-xs font-bold text-slate-800" id="metricCounterLabel">Lowongan Tersimpan</p>
-                    <p class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Tersedia Aktif
-                    </p>
+                    <div class="flex items-center gap-2.5 mt-0.5 text-[11px] font-semibold">
+                        <span class="text-emerald-600 inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span id="metricActiveCount">0</span> Aktif
+                        </span>
+                        <span class="text-slate-300">&bull;</span>
+                        <span class="text-slate-500 inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                            <span id="metricClosedCount">0</span> Ditutup
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -361,6 +368,7 @@
     <!-- ============================================================== -->
     <script>
         let allSavedItems = [];
+        let savedSummary = null;
         let activeTab = 'semua';
         let selectedCategory = 'semua';
         let selectedStatus = 'semua';
@@ -464,7 +472,8 @@
                 const response = await axios.get('/api/mahasiswa/lowongan-tersimpan', { params });
                 if (response.data && response.data.success) {
                     allSavedItems = response.data.data;
-                    updateCounters();
+                    savedSummary = response.data.summary || null;
+                    updateCounters(savedSummary);
                     renderSavedList();
                 }
             } catch (error) {
@@ -477,13 +486,20 @@
             }
         }
 
-        function updateCounters() {
-            const total = allSavedItems.length;
-            const magang = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'magang').length;
-            const freelance = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'freelance').length;
-            const partTime = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'paruh_waktu').length;
+        function updateCounters(summary = savedSummary) {
+            const total = summary ? summary.total : allSavedItems.length;
+            const aktif = summary ? summary.aktif : allSavedItems.filter(item => Boolean(item.lowongan?.status_aktif)).length;
+            const ditutup = summary ? summary.ditutup : allSavedItems.filter(item => item.lowongan && !item.lowongan.status_aktif).length;
+            const magang = summary ? summary.magang : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'magang').length;
+            const freelance = summary ? summary.freelance : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'freelance').length;
+            const partTime = summary ? summary.paruh_waktu : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'paruh_waktu').length;
 
             document.getElementById('metricCounterNumber').innerText = total;
+            const activeEl = document.getElementById('metricActiveCount');
+            const closedEl = document.getElementById('metricClosedCount');
+            if (activeEl) activeEl.innerText = aktif;
+            if (closedEl) closedEl.innerText = ditutup;
+
             document.getElementById('countSemua').innerText = total;
             document.getElementById('countMagang').innerText = magang;
             document.getElementById('countFreelance').innerText = freelance;
@@ -689,10 +705,8 @@
                 if (response.data && response.data.success) {
                     showToast('Lowongan Dihapus', `Lowongan "${jobTitle}" berhasil dihapus dari simpanan.`);
 
-                    // Hapus dari memori lokal
-                    allSavedItems = allSavedItems.filter(i => i.id !== savedId);
-                    updateCounters();
-                    renderSavedList();
+                    // Muat ulang agar daftar dan counter summary tetap sinkron dengan filter aktif
+                    await loadSavedJobs();
                 }
             } catch (error) {
                 console.error('Error deleting saved job:', error);
