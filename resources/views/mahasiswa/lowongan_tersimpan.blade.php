@@ -139,11 +139,11 @@
             </div>
         </div>
 
-        <!-- Filter Bar Arsip: Pencarian & Kategori Bidang (PBI-25) -->
+        <!-- Filter Bar Arsip: Pencarian, Kategori Bidang & Status Lowongan (PBI-25) -->
         <div id="savedFilterBar" class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-5">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <!-- Input Pencarian Arsip -->
-                <div class="md:col-span-7">
+                <div class="md:col-span-5">
                     <label for="savedSearchInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                         Cari Arsip Lowongan
                     </label>
@@ -157,14 +157,14 @@
                             type="text"
                             id="savedSearchInput"
                             oninput="handleSavedSearchInput()"
-                            placeholder="Cari judul posisi, nama perusahaan, atau isi catatan pribadi..."
+                            placeholder="Cari judul posisi, perusahaan, atau catatan..."
                             class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
                         />
                     </div>
                 </div>
 
                 <!-- Dropdown Kategori Bidang -->
-                <div class="md:col-span-5">
+                <div class="md:col-span-3">
                     <label for="savedCategoryFilter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                         Kategori Bidang
                     </label>
@@ -175,6 +175,34 @@
                     >
                         <option value="semua">Semua Kategori</option>
                     </select>
+                </div>
+
+                <!-- Dropdown Status Lowongan -->
+                <div class="md:col-span-2">
+                    <label for="savedStatusFilter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Status Lowongan
+                    </label>
+                    <select
+                        id="savedStatusFilter"
+                        onchange="handleStatusFilterChange()"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                    >
+                        <option value="semua">Semua Status</option>
+                        <option value="aktif">Aktif</option>
+                        <option value="ditutup">Ditutup</option>
+                    </select>
+                </div>
+
+                <!-- Tombol Reset Filter -->
+                <div class="md:col-span-2">
+                    <button
+                        type="button"
+                        id="btnResetSavedFilters"
+                        onclick="resetSavedFilters()"
+                        class="w-full px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-2xl border border-slate-200 transition"
+                    >
+                        Reset Filter
+                    </button>
                 </div>
             </div>
         </div>
@@ -335,6 +363,7 @@
         let allSavedItems = [];
         let activeTab = 'semua';
         let selectedCategory = 'semua';
+        let selectedStatus = 'semua';
         let searchKeyword = '';
         let searchDebounceTimer = null;
 
@@ -380,6 +409,37 @@
             loadSavedJobs();
         }
 
+        function handleStatusFilterChange() {
+            const select = document.getElementById('savedStatusFilter');
+            selectedStatus = select ? select.value : 'semua';
+            loadSavedJobs();
+        }
+
+        function resetSavedFilters() {
+            selectedCategory = 'semua';
+            selectedStatus = 'semua';
+            searchKeyword = '';
+            activeTab = 'semua';
+
+            const searchInput = document.getElementById('savedSearchInput');
+            const categorySelect = document.getElementById('savedCategoryFilter');
+            const statusSelect = document.getElementById('savedStatusFilter');
+
+            if (searchInput) searchInput.value = '';
+            if (categorySelect) categorySelect.value = 'semua';
+            if (statusSelect) statusSelect.value = 'semua';
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === 'semua') {
+                    btn.className = 'tab-btn active px-4 py-2 rounded-2xl text-xs font-bold bg-blue-600 text-white transition shadow-xs';
+                } else {
+                    btn.className = 'tab-btn px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition';
+                }
+            });
+
+            loadSavedJobs();
+        }
+
         async function loadSavedJobs() {
             const container = document.getElementById('savedListContainer');
             container.innerHTML = `
@@ -393,6 +453,9 @@
                 const params = {};
                 if (selectedCategory && selectedCategory !== 'semua') {
                     params.kategori_slug = selectedCategory;
+                }
+                if (selectedStatus && selectedStatus !== 'semua') {
+                    params.status_aktif = selectedStatus;
                 }
                 if (searchKeyword) {
                     params.search = searchKeyword;
