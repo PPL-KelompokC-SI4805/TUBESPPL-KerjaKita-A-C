@@ -156,6 +156,7 @@
                         <input
                             type="text"
                             id="savedSearchInput"
+                            oninput="handleSavedSearchInput()"
                             placeholder="Cari judul posisi, nama perusahaan, atau isi catatan pribadi..."
                             class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
                         />
@@ -169,6 +170,7 @@
                     </label>
                     <select
                         id="savedCategoryFilter"
+                        onchange="handleCategoryFilterChange()"
                         class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
                     >
                         <option value="semua">Semua Kategori</option>
@@ -332,10 +334,51 @@
     <script>
         let allSavedItems = [];
         let activeTab = 'semua';
+        let selectedCategory = 'semua';
+        let searchKeyword = '';
+        let searchDebounceTimer = null;
 
         document.addEventListener('DOMContentLoaded', () => {
+            loadCategories();
             loadSavedJobs();
         });
+
+        async function loadCategories() {
+            const select = document.getElementById('savedCategoryFilter');
+            if (!select) return;
+
+            try {
+                const response = await axios.get('/api/mahasiswa/lowongan/categories');
+                if (response.data && response.data.success) {
+                    const categories = response.data.data || [];
+                    select.innerHTML = '<option value="semua">Semua Kategori</option>';
+                    categories.forEach(cat => {
+                        const opt = document.createElement('option');
+                        opt.value = cat.slug;
+                        opt.textContent = cat.nama_kategori;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching categories:', error);
+            }
+        }
+
+        function handleSavedSearchInput() {
+            const input = document.getElementById('savedSearchInput');
+            searchKeyword = input ? input.value.trim() : '';
+
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                loadSavedJobs();
+            }, 350);
+        }
+
+        function handleCategoryFilterChange() {
+            const select = document.getElementById('savedCategoryFilter');
+            selectedCategory = select ? select.value : 'semua';
+            loadSavedJobs();
+        }
 
         async function loadSavedJobs() {
             const container = document.getElementById('savedListContainer');
@@ -347,7 +390,15 @@
             `;
 
             try {
-                const response = await axios.get('/api/mahasiswa/lowongan-tersimpan');
+                const params = {};
+                if (selectedCategory && selectedCategory !== 'semua') {
+                    params.kategori_slug = selectedCategory;
+                }
+                if (searchKeyword) {
+                    params.search = searchKeyword;
+                }
+
+                const response = await axios.get('/api/mahasiswa/lowongan-tersimpan', { params });
                 if (response.data && response.data.success) {
                     allSavedItems = response.data.data;
                     updateCounters();
