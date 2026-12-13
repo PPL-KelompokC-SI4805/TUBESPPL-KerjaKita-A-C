@@ -116,6 +116,8 @@ class LowonganService
         $lowongan->saved_id = $saved?->id;
         $lowongan->catatan_pribadi = $saved?->catatan_pribadi;
         $lowongan->sudah_dilamar = $lowongan->sudahDilamar($mahasiswa->id);
+        $lowongan->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $lowongan);
+        $lowongan->kelengkapan_profil_wajib = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mahasiswa);
 
         return $lowongan;
     }
