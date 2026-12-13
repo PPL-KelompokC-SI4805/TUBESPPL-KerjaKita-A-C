@@ -124,17 +124,92 @@
                 </p>
             </div>
 
-            <!-- Metric Box di Kanan (Mockup Halaman 42) -->
+            <!-- Metric Box di Kanan (Mockup Halaman 42 & PBI-25 Summary) -->
             <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm flex items-center gap-4 shrink-0">
                 <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow-md shadow-blue-500/20" id="metricCounterNumber">
                     0
                 </div>
                 <div>
                     <p class="text-xs font-bold text-slate-800" id="metricCounterLabel">Lowongan Tersimpan</p>
-                    <p class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Tersedia Aktif
-                    </p>
+                    <div class="flex items-center gap-2.5 mt-0.5 text-[11px] font-semibold">
+                        <span class="text-emerald-600 inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span id="metricActiveCount">0</span> Aktif
+                        </span>
+                        <span class="text-slate-300">&bull;</span>
+                        <span class="text-slate-500 inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                            <span id="metricClosedCount">0</span> Ditutup
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar Arsip: Pencarian, Kategori Bidang & Status Lowongan (PBI-25) -->
+        <div id="savedFilterBar" class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <!-- Input Pencarian Arsip -->
+                <div class="md:col-span-5">
+                    <label for="savedSearchInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Cari Arsip Lowongan
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="savedSearchInput"
+                            oninput="handleSavedSearchInput()"
+                            placeholder="Cari judul posisi, perusahaan, atau catatan..."
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                        />
+                    </div>
+                </div>
+
+                <!-- Dropdown Kategori Bidang -->
+                <div class="md:col-span-3">
+                    <label for="savedCategoryFilter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Kategori Bidang
+                    </label>
+                    <select
+                        id="savedCategoryFilter"
+                        onchange="handleCategoryFilterChange()"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                    >
+                        <option value="semua">Semua Kategori</option>
+                    </select>
+                </div>
+
+                <!-- Dropdown Status Lowongan -->
+                <div class="md:col-span-2">
+                    <label for="savedStatusFilter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Status Lowongan
+                    </label>
+                    <select
+                        id="savedStatusFilter"
+                        onchange="handleStatusFilterChange()"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                    >
+                        <option value="semua">Semua Status</option>
+                        <option value="aktif">Aktif</option>
+                        <option value="ditutup">Ditutup</option>
+                    </select>
+                </div>
+
+                <!-- Tombol Reset Filter -->
+                <div class="md:col-span-2">
+                    <button
+                        type="button"
+                        id="btnResetSavedFilters"
+                        onclick="resetSavedFilters()"
+                        class="w-full px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-2xl border border-slate-200 transition"
+                    >
+                        Reset Filter
+                    </button>
                 </div>
             </div>
         </div>
@@ -293,11 +368,85 @@
     <!-- ============================================================== -->
     <script>
         let allSavedItems = [];
+        let savedSummary = null;
         let activeTab = 'semua';
+        let selectedCategory = 'semua';
+        let selectedStatus = 'semua';
+        let searchKeyword = '';
+        let searchDebounceTimer = null;
 
         document.addEventListener('DOMContentLoaded', () => {
+            loadCategories();
             loadSavedJobs();
         });
+
+        async function loadCategories() {
+            const select = document.getElementById('savedCategoryFilter');
+            if (!select) return;
+
+            try {
+                const response = await axios.get('/api/mahasiswa/lowongan/categories');
+                if (response.data && response.data.success) {
+                    const categories = response.data.data || [];
+                    select.innerHTML = '<option value="semua">Semua Kategori</option>';
+                    categories.forEach(cat => {
+                        const opt = document.createElement('option');
+                        opt.value = cat.slug;
+                        opt.textContent = cat.nama_kategori;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching categories:', error);
+            }
+        }
+
+        function handleSavedSearchInput() {
+            const input = document.getElementById('savedSearchInput');
+            searchKeyword = input ? input.value.trim() : '';
+
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                loadSavedJobs();
+            }, 350);
+        }
+
+        function handleCategoryFilterChange() {
+            const select = document.getElementById('savedCategoryFilter');
+            selectedCategory = select ? select.value : 'semua';
+            loadSavedJobs();
+        }
+
+        function handleStatusFilterChange() {
+            const select = document.getElementById('savedStatusFilter');
+            selectedStatus = select ? select.value : 'semua';
+            loadSavedJobs();
+        }
+
+        function resetSavedFilters() {
+            selectedCategory = 'semua';
+            selectedStatus = 'semua';
+            searchKeyword = '';
+            activeTab = 'semua';
+
+            const searchInput = document.getElementById('savedSearchInput');
+            const categorySelect = document.getElementById('savedCategoryFilter');
+            const statusSelect = document.getElementById('savedStatusFilter');
+
+            if (searchInput) searchInput.value = '';
+            if (categorySelect) categorySelect.value = 'semua';
+            if (statusSelect) statusSelect.value = 'semua';
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === 'semua') {
+                    btn.className = 'tab-btn active px-4 py-2 rounded-2xl text-xs font-bold bg-blue-600 text-white transition shadow-xs';
+                } else {
+                    btn.className = 'tab-btn px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition';
+                }
+            });
+
+            loadSavedJobs();
+        }
 
         async function loadSavedJobs() {
             const container = document.getElementById('savedListContainer');
@@ -309,10 +458,22 @@
             `;
 
             try {
-                const response = await axios.get('/api/mahasiswa/lowongan-tersimpan');
+                const params = {};
+                if (selectedCategory && selectedCategory !== 'semua') {
+                    params.kategori_slug = selectedCategory;
+                }
+                if (selectedStatus && selectedStatus !== 'semua') {
+                    params.status_aktif = selectedStatus;
+                }
+                if (searchKeyword) {
+                    params.search = searchKeyword;
+                }
+
+                const response = await axios.get('/api/mahasiswa/lowongan-tersimpan', { params });
                 if (response.data && response.data.success) {
                     allSavedItems = response.data.data;
-                    updateCounters();
+                    savedSummary = response.data.summary || null;
+                    updateCounters(savedSummary);
                     renderSavedList();
                 }
             } catch (error) {
@@ -325,13 +486,20 @@
             }
         }
 
-        function updateCounters() {
-            const total = allSavedItems.length;
-            const magang = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'magang').length;
-            const freelance = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'freelance').length;
-            const partTime = allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'paruh_waktu').length;
+        function updateCounters(summary = savedSummary) {
+            const total = summary ? summary.total : allSavedItems.length;
+            const aktif = summary ? summary.aktif : allSavedItems.filter(item => Boolean(item.lowongan?.status_aktif)).length;
+            const ditutup = summary ? summary.ditutup : allSavedItems.filter(item => item.lowongan && !item.lowongan.status_aktif).length;
+            const magang = summary ? summary.magang : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'magang').length;
+            const freelance = summary ? summary.freelance : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'freelance').length;
+            const partTime = summary ? summary.paruh_waktu : allSavedItems.filter(item => item.lowongan?.jenis_pekerjaan === 'paruh_waktu').length;
 
             document.getElementById('metricCounterNumber').innerText = total;
+            const activeEl = document.getElementById('metricActiveCount');
+            const closedEl = document.getElementById('metricClosedCount');
+            if (activeEl) activeEl.innerText = aktif;
+            if (closedEl) closedEl.innerText = ditutup;
+
             document.getElementById('countSemua').innerText = total;
             document.getElementById('countMagang').innerText = magang;
             document.getElementById('countFreelance').innerText = freelance;
@@ -537,10 +705,8 @@
                 if (response.data && response.data.success) {
                     showToast('Lowongan Dihapus', `Lowongan "${jobTitle}" berhasil dihapus dari simpanan.`);
 
-                    // Hapus dari memori lokal
-                    allSavedItems = allSavedItems.filter(i => i.id !== savedId);
-                    updateCounters();
-                    renderSavedList();
+                    // Muat ulang agar daftar dan counter summary tetap sinkron dengan filter aktif
+                    await loadSavedJobs();
                 }
             } catch (error) {
                 console.error('Error deleting saved job:', error);
