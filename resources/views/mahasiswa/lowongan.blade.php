@@ -50,12 +50,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <div class="flex items-center gap-8">
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 group">
-                        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center shadow-md shadow-blue-500/20 group-hover:bg-blue-700 transition">
-                            KK
-                        </div>
-                        <span class="font-extrabold text-xl tracking-tight text-slate-900">KerjaKita</span>
-                    </a>
+                  @include('partials.brand-logo', [
+                  'href' => route('dashboard'),
+                 'imgClass' => 'h-10 w-10'
+                ])
 
                     <nav class="hidden md:flex items-center gap-1">
                         <a href="{{ route('mahasiswa.lowongan') }}" class="px-3 py-2 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition flex items-center gap-1.5">

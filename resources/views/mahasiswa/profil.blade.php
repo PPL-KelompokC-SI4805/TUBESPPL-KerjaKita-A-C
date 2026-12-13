@@ -37,11 +37,16 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <div class="flex items-center gap-8">
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 group">
-                        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-sm group-hover:bg-blue-700 transition">
-                            KK
-                        </div>
-                        <span class="font-extrabold text-xl tracking-tight text-slate-900">KerjaKita</span>
+                 
+                    <a href="{{ route('dashboard') }}"
+                    class="inline-flex items-center justify-center shrink-0">
+
+                        <img
+                            src="{{ asset('images/kerjakita-icon.png') }}"
+                            alt="KerjaKita"
+                            class="h-10 w-10 object-contain"
+                        >
+
                     </a>
 
                     <div class="hidden md:flex items-center gap-1">
