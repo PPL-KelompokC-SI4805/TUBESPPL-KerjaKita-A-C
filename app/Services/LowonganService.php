@@ -15,6 +15,13 @@ use Illuminate\Validation\ValidationException;
 
 class LowonganService
 {
+    protected ProfilSinkronisasiService $sinkronisasiService;
+
+    public function __construct(?ProfilSinkronisasiService $sinkronisasiService = null)
+    {
+        $this->sinkronisasiService = $sinkronisasiService ?? new ProfilSinkronisasiService();
+    }
+
     /**
      * Mengambil atau membuat profil mahasiswa untuk user yang sedang aktif.
      */
@@ -72,6 +79,7 @@ class LowonganService
             $job->saved_id = $savedRecord?->id;
             $job->catatan_pribadi = $savedRecord?->catatan_pribadi;
             $job->sudah_dilamar = $job->sudahDilamar($mahasiswa->id);
+            $job->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $job);
 
             return $job;
         });
