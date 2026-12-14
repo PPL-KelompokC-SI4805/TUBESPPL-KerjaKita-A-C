@@ -548,15 +548,25 @@
                 const job = item.lowongan;
                 if (!job) return;
 
+                const isAktif = Boolean(job.status_aktif);
+                const sudahDilamar = Boolean(item.sudah_dilamar);
+
                 const card = document.createElement('div');
                 card.id = `saved-item-${item.id}`;
-                card.className = 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition';
+                card.className = isAktif
+                    ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
+                    : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
                 const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
-                const avatarColor = colors[job.id % colors.length];
+                const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
 
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const statusBadge = formatStatusBadge(isAktif);
+                const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
+                const kategoriBadge = job.kategori?.nama_kategori
+                    ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHtml(job.kategori.nama_kategori)}</span>`
+                    : '';
 
                 card.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -568,17 +578,19 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                     ${jenisBadge}
-                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-50 text-emerald-700">Konversi SKS Ready</span>
-                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 bg-blue-50/80">${job.kompensasi || 'Tersedia'}</span>
+                                    ${kategoriBadge}
+                                    ${statusBadge}
+                                    ${lamaranBadge}
+                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 bg-blue-50/80">${escapeHtml(job.kompensasi || 'Tersedia')}</span>
                                 </div>
-                                <h3 class="text-base font-black text-slate-900">${job.judul_posisi}</h3>
+                                <h3 class="text-base font-black text-slate-900">${escapeHtml(job.judul_posisi)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">
-                                    <span class="font-bold text-slate-700">${job.penyedia?.nama_organisasi || 'Mitra KerjaKita'}</span> &bull; 
-                                    ${job.lokasi_kota || 'Indonesia'} (${(job.tipe_lokasi || 'hybrid').toUpperCase()})
+                                    <span class="font-bold text-slate-700">${escapeHtml(job.penyedia?.nama_organisasi || 'Mitra KerjaKita')}</span> &bull; 
+                                    ${escapeHtml(job.lokasi_kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
                                 </p>
-                                <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    Tersimpan &bull; Pendaftaran masih dibuka
+                                <p class="text-[11px] ${isAktif ? 'text-slate-400' : 'text-rose-500 font-medium'} mt-1 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5 ${isAktif ? 'text-slate-400' : 'text-rose-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    ${isAktif ? 'Tersimpan &bull; Pendaftaran masih dibuka' : 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'}
                                 </p>
                             </div>
                         </div>
@@ -625,6 +637,19 @@
 
                 container.appendChild(card);
             });
+        }
+
+        function formatStatusBadge(isAktif) {
+            if (isAktif) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pendaftaran Aktif</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Lowongan Ditutup</span>`;
+        }
+
+        function formatLamaranBadge(sudahDilamar, statusLamaran) {
+            if (!sudahDilamar) return '';
+            const label = statusLamaran ? `Sudah Dilamar (${escapeHtml(statusLamaran)})` : 'Sudah Dilamar';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">&#10003; ${label}</span>`;
         }
 
         function formatJenisBadge(jenis) {
