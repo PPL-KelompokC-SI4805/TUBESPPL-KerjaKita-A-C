@@ -116,6 +116,32 @@
             </div>
         </div>
 
+        <!-- PBI-22: Banner Peringatan Kelengkapan Profil Wajib -->
+        <div id="profileWarningBanner" class="hidden mb-5 p-4 sm:p-5 rounded-3xl bg-amber-50 border border-amber-200 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-xs sm:text-sm font-extrabold text-amber-900">Profil Wajib Anda Belum Lengkap</p>
+                            <span id="profileBannerProgress" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0/7 Terisi</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-amber-800 mt-0.5">
+                            Lengkapi data wajib berikut agar sistem dapat menampilkan kecocokan akurat dan Anda bisa langsung melamar lowongan:
+                        </p>
+                        <div id="profileBannerMissingList" class="flex flex-wrap gap-1.5 mt-2"></div>
+                    </div>
+                </div>
+                <a href="{{ route('mahasiswa.profil') }}" class="shrink-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-2xl shadow-xs transition text-center">
+                    Lengkapi Profil &rarr;
+                </a>
+            </div>
+        </div>
+
         <!-- SECTION 1: SEARCH & FILTER HEADER -->
         <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm mb-6">
             <form id="searchFilterForm" onsubmit="handleSearchSubmit(event)" class="space-y-4">
@@ -487,11 +513,44 @@
         let currentPage = 1;
         let lastPage = 1;
         let searchTimeout = null;
+        let profileCompleteness = null;
 
         document.addEventListener('DOMContentLoaded', () => {
+            loadProfileCompleteness();
             loadCategories();
             loadJobs(1);
         });
+
+        // PBI-22: Muat status kelengkapan profil wajib untuk banner peringatan header
+        async function loadProfileCompleteness() {
+            try {
+                const response = await axios.get('/api/mahasiswa/profile');
+                if (response.data && response.data.success && response.data.data?.kelengkapan_profil_wajib) {
+                    profileCompleteness = response.data.data.kelengkapan_profil_wajib;
+                    renderProfileWarningBanner(profileCompleteness);
+                }
+            } catch (error) {
+                console.error('Gagal memuat kelengkapan profil:', error);
+            }
+        }
+
+        function renderProfileWarningBanner(kelengkapan) {
+            const banner = document.getElementById('profileWarningBanner');
+            if (!banner || !kelengkapan || kelengkapan.lengkap) {
+                if (banner) banner.classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('profileBannerProgress').innerText = `${kelengkapan.terisi}/${kelengkapan.total} Terisi (${kelengkapan.persentase}%)`;
+
+            const missingList = document.getElementById('profileBannerMissingList');
+            const items = Array.isArray(kelengkapan.kekurangan) ? kelengkapan.kekurangan : [];
+            missingList.innerHTML = items
+                .map(item => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white text-amber-800 border border-amber-200">${escapeHtml(item.label)}</span>`)
+                .join('');
+
+            banner.classList.remove('hidden');
+        }
 
         async function loadCategories() {
             try {
