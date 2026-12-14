@@ -660,12 +660,14 @@
                         <textarea
                             id="inline-note-${job.id}"
                             rows="2"
+                            oninput="handleInlineNoteInput(${item.id}, ${job.id})"
+                            onblur="saveInlineNote(${item.id}, ${job.id})"
                             placeholder="Tulis catatan persiapan, deadline, portofolio, atau jadwal kuliah di sini..."
                             class="w-full p-2.5 bg-white/90 border border-blue-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-none"
                         >${escapeHtml(item.catatan_pribadi || '')}</textarea>
                         <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                            <span>Catatan pribadi hanya terlihat oleh Anda.</span>
-                            <button type="button" id="btn-save-inline-note-${job.id}" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
+                            <span>Tersimpan otomatis secara real-time. Hanya terlihat oleh Anda.</span>
+                            <button type="button" id="btn-save-inline-note-${job.id}" onclick="saveInlineNote(${item.id}, ${job.id}, true)" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
                                 Simpan Catatan
                             </button>
                         </div>
@@ -711,6 +713,73 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
+        }
+
+        // ==========================================
+        // EDIT CATATAN PRIBADI REAL-TIME INLINE (PBI-25)
+        // ==========================================
+        const inlineNoteTimers = {};
+
+        function setInlineNoteStatus(jobId, text, tone = 'slate') {
+            const badge = document.getElementById(`inline-note-status-${jobId}`);
+            if (!badge) return;
+
+            const toneClasses = {
+                slate: 'bg-white/90 text-slate-500 border-blue-100',
+                amber: 'bg-amber-50 text-amber-700 border-amber-200',
+                emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                rose: 'bg-rose-50 text-rose-700 border-rose-200',
+            };
+
+            badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${toneClasses[tone] || toneClasses.slate}`;
+            badge.innerText = text;
+        }
+
+        function handleInlineNoteInput(savedId, jobId) {
+            setInlineNoteStatus(jobId, 'Mengetik...', 'amber');
+
+            clearTimeout(inlineNoteTimers[jobId]);
+            inlineNoteTimers[jobId] = setTimeout(() => {
+                saveInlineNote(savedId, jobId, false);
+            }, 700);
+        }
+
+        async function saveInlineNote(savedId, jobId, showSuccessToast = false) {
+            clearTimeout(inlineNoteTimers[jobId]);
+
+            const textarea = document.getElementById(`inline-note-${jobId}`);
+            if (!textarea) return;
+
+            const newNote = textarea.value.trim();
+            const item = allSavedItems.find(i => i.id == savedId || i.lowongan_id == jobId);
+            const currentSavedNote = (item?.catatan_pribadi || '').trim();
+
+            if (!showSuccessToast && newNote === currentSavedNote) {
+                setInlineNoteStatus(jobId, newNote ? '✓ Tersimpan' : 'Belum ada catatan', newNote ? 'emerald' : 'slate');
+                return;
+            }
+
+            setInlineNoteStatus(jobId, 'Menyimpan...', 'amber');
+
+            try {
+                const response = await axios.put(`/api/mahasiswa/lowongan-tersimpan/${jobId}`, {
+                    catatan_pribadi: newNote || null
+                });
+
+                if (response.data && response.data.success) {
+                    if (item) {
+                        item.catatan_pribadi = newNote || null;
+                    }
+                    setInlineNoteStatus(jobId, newNote ? '✓ Tersimpan' : 'Catatan dikosongkan', 'emerald');
+                    if (showSuccessToast) {
+                        showToast('Catatan Diperbarui', 'Catatan pribadi berhasil disimpan secara real-time.');
+                    }
+                }
+            } catch (error) {
+                console.error('Error auto-saving note:', error);
+                setInlineNoteStatus(jobId, 'Gagal menyimpan', 'rose');
+                showToast('Galat', 'Gagal memperbarui catatan pribadi.', 'error');
+            }
         }
 
         // ==========================================
