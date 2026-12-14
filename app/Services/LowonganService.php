@@ -146,7 +146,7 @@ class LowonganService
             ->get(['lowongan_id', 'status_lamaran'])
             ->keyBy('lowongan_id');
 
-        $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap) {
+        $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap, $mahasiswa) {
             $lamaran = $lamaranMap->get($item->lowongan_id);
             $sudahDilamar = $lamaran !== null && $lamaran->status_lamaran !== Lamaran::STATUS_DIBATALKAN;
             $isAktif = (bool) $item->lowongan?->isAktif();
@@ -157,6 +157,10 @@ class LowonganService
 
             if ($item->lowongan) {
                 $item->lowongan->setAttribute('sudah_dilamar', $sudahDilamar);
+                $item->lowongan->setAttribute(
+                    'kecocokan_profil',
+                    $this->sinkronisasiService->hitungKecocokan($mahasiswa, $item->lowongan)
+                );
             }
         });
 
