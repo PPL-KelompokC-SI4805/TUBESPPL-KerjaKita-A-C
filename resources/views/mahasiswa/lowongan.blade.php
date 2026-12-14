@@ -583,6 +583,7 @@
                 const avatarColor = colors[job.id % colors.length];
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const matchBadges = renderCardMatchBadges(job.kecocokan_profil);
 
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-3">
@@ -617,6 +618,8 @@
                         </span>
                     </div>
 
+                    ${matchBadges}
+
                     <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
                         <span class="font-extrabold text-blue-600">${job.kompensasi || 'Sesuai Kesepakatan'}</span>
                         <span class="text-[10px] text-slate-400">Aktif &bull; ${job.lokasi_kota || 'Nasional'}</span>
@@ -639,6 +642,57 @@
 
         function getInitials(name) {
             return name.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        // PBI-22: Render badge indikator kecocokan keahlian & jam kerja di kartu lowongan
+        function renderCardMatchBadges(kecocokan) {
+            if (!kecocokan) return '';
+
+            const keahlian = kecocokan.keahlian || {};
+            const waktu = kecocokan.waktu || {};
+
+            const skillStyleMap = {
+                cocok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                sebagian_cocok: 'bg-blue-50 text-blue-700 border-blue-200',
+                tidak_cocok: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const waktuStyleMap = {
+                sesuai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                perlu_penyesuaian: 'bg-rose-50 text-rose-700 border-rose-200',
+                periksa_jadwal: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const skillClass = skillStyleMap[keahlian.status] || skillStyleMap.tidak_cocok;
+            const waktuClass = waktuStyleMap[waktu.status] || waktuStyleMap.periksa_jadwal;
+
+            const skillLabel = escapeHtml(keahlian.label || 'Keahlian belum dinilai');
+            const waktuLabel = escapeHtml(waktu.label || 'Jadwal belum dinilai');
+
+            return `
+                <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5 border-t border-dashed border-slate-100">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${skillClass}">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${skillLabel}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${waktuClass}">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${waktuLabel}
+                    </span>
+                </div>
+            `;
         }
 
         async function selectJob(id) {
