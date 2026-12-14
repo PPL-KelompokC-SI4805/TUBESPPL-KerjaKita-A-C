@@ -525,13 +525,36 @@
             }
 
             if (filtered.length === 0) {
+                const hasActiveFilter = activeTab !== 'semua'
+                    || selectedCategory !== 'semua'
+                    || selectedStatus !== 'semua'
+                    || searchKeyword !== '';
+
+                if (hasActiveFilter) {
+                    container.innerHTML = `
+                        <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-xs">
+                            <div class="w-14 h-14 rounded-3xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center mb-4">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                            <h4 class="text-base font-extrabold text-slate-800">Tidak Ada Arsip yang Sesuai Filter</h4>
+                            <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Tidak ditemukan lowongan tersimpan yang cocok dengan kata kunci, kategori, atau status yang sedang dipilih.</p>
+                            <div class="mt-5">
+                                <button type="button" onclick="resetSavedFilters()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl transition inline-flex items-center gap-2 shadow-xs">
+                                    <span>Reset Semua Filter</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
                 container.innerHTML = `
                     <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-xs">
                         <div class="w-14 h-14 rounded-3xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-4">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
                         </div>
                         <h4 class="text-base font-extrabold text-slate-800">Belum Ada Lowongan Tersimpan</h4>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Anda belum menyimpan lowongan pada kategori ini. Jelajahi berbagai peluang karir menarik dan simpan dengan catatan preferensi Anda.</p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Anda belum menyimpan lowongan pada arsip minat karir Anda. Jelajahi berbagai peluang karir menarik dan simpan dengan catatan preferensi Anda.</p>
                         <div class="mt-5">
                             <a href="{{ route('mahasiswa.lowongan') }}" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-2xl transition inline-flex items-center gap-2 shadow-xs">
                                 <span>Cari Lowongan Sekarang</span>
