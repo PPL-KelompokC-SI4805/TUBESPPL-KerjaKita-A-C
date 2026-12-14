@@ -476,6 +476,27 @@
                 <p class="text-slate-500 mt-0.5" id="applyModalCompanyName">-</p>
             </div>
 
+            <!-- PBI-22: Peringatan Validasi Kelengkapan Profil Wajib Sebelum Melamar -->
+            <div id="applyProfileIncompleteBox" class="hidden mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-2.5">
+                <div class="flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <div>
+                        <p class="font-extrabold text-rose-900">Profil Wajib Belum Lengkap</p>
+                        <p class="text-[11px] text-rose-700 mt-0.5">
+                            Anda belum dapat mengirim lamaran sebelum melengkapi data wajib berikut:
+                        </p>
+                    </div>
+                </div>
+                <div id="applyMissingFieldsList" class="flex flex-wrap gap-1.5"></div>
+                <div class="pt-1">
+                    <a href="{{ route('mahasiswa.profil') }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-xl transition">
+                        Lengkapi Profil Sekarang &rarr;
+                    </a>
+                </div>
+            </div>
+
             <form id="applyJobForm" onsubmit="handleApplySubmit(event)" class="space-y-4">
                 <input type="hidden" id="applyModalJobId" value="">
                 <div>
@@ -1091,7 +1112,7 @@
         }
 
         // ==========================================
-        // FITUR AJUKAN LAMARAN (M6: F-16)
+        // FITUR AJUKAN LAMARAN (M6: F-16 & PBI-22)
         // ==========================================
         function handleApplyClick() {
             if (!selectedJob) return;
@@ -1100,6 +1121,33 @@
             document.getElementById('applyModalJobTitle').innerText = selectedJob.judul_posisi;
             document.getElementById('applyModalCompanyName').innerText = selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySuratLamaran').value = '';
+
+            // PBI-22: Validasi kelengkapan profil wajib sebelum melamar
+            const kelengkapan = selectedJob.kelengkapan_profil_wajib || profileCompleteness;
+            const incompleteBox = document.getElementById('applyProfileIncompleteBox');
+            const missingList = document.getElementById('applyMissingFieldsList');
+            const submitBtn = document.getElementById('btnSubmitApplyModal');
+            const submitText = document.getElementById('btnSubmitApplyText');
+            const suratInput = document.getElementById('applySuratLamaran');
+
+            if (kelengkapan && !kelengkapan.lengkap) {
+                const items = Array.isArray(kelengkapan.kekurangan) ? kelengkapan.kekurangan : [];
+                missingList.innerHTML = items
+                    .map(item => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white text-rose-700 border border-rose-200">${escapeHtml(item.label)}</span>`)
+                    .join('');
+                incompleteBox.classList.remove('hidden');
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                submitText.innerText = 'Lengkapi Profil Dahulu';
+                suratInput.disabled = true;
+            } else {
+                incompleteBox.classList.add('hidden');
+                missingList.innerHTML = '';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                submitText.innerText = 'Kirim Lamaran Sekarang';
+                suratInput.disabled = false;
+            }
 
             document.getElementById('applyJobModal').classList.remove('hidden');
         }
@@ -1110,6 +1158,12 @@
 
         async function handleApplySubmit(event) {
             event.preventDefault();
+
+            const kelengkapan = selectedJob?.kelengkapan_profil_wajib || profileCompleteness;
+            if (kelengkapan && !kelengkapan.lengkap) {
+                showToast('Profil Belum Lengkap', kelengkapan.pesan || 'Lengkapi profil wajib Anda terlebih dahulu sebelum melamar.', 'error');
+                return;
+            }
 
             const jobId = Number(document.getElementById('applyModalJobId').value);
             const suratLamaran = document.getElementById('applySuratLamaran').value.trim();
