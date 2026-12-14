@@ -640,21 +640,35 @@
                         </div>
                     </div>
 
-                    <!-- Highlight Box Catatan Pribadi Mahasiswa (Mockup Halaman 42) -->
+                    <!-- Highlight Box Catatan Pribadi Mahasiswa - Inline Editor (PBI-25) -->
                     <div class="mt-4 p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 text-xs">
-                        <div class="flex items-center justify-between text-blue-900 font-extrabold text-[11px] mb-1.5">
+                        <div class="flex items-center justify-between gap-2 text-blue-900 font-extrabold text-[11px] mb-2">
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z"/><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd"/></svg>
                                 CATATAN PRIBADI MAHASISWA
                             </span>
-                            <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
-                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline flex items-center gap-1">
-                                <span>Edit</span>
+                            <div class="flex items-center gap-2">
+                                <span id="inline-note-status-${job.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 text-slate-500 border border-blue-100">
+                                    ${item.catatan_pribadi ? 'Tersimpan' : 'Belum ada catatan'}
+                                </span>
+                                <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
+                                        class="text-blue-600 hover:text-blue-800 font-bold hover:underline flex items-center gap-1">
+                                    <span>Modal</span>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea
+                            id="inline-note-${job.id}"
+                            rows="2"
+                            placeholder="Tulis catatan persiapan, deadline, portofolio, atau jadwal kuliah di sini..."
+                            class="w-full p-2.5 bg-white/90 border border-blue-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-none"
+                        >${escapeHtml(item.catatan_pribadi || '')}</textarea>
+                        <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                            <span>Catatan pribadi hanya terlihat oleh Anda.</span>
+                            <button type="button" id="btn-save-inline-note-${job.id}" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
+                                Simpan Catatan
                             </button>
                         </div>
-                        <p class="text-slate-700 leading-relaxed font-normal">
-                            ${item.catatan_pribadi ? escapeHtml(item.catatan_pribadi) : '<span class="italic text-slate-400">Belum ada catatan pribadi. Klik Edit untuk menambahkan preferensi atau pengingat jadwal.</span>'}
-                        </p>
                     </div>
                 `;
 
