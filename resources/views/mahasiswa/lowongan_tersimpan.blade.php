@@ -576,7 +576,8 @@
 
                 const card = document.createElement('div');
                 card.id = `saved-item-${item.id}`;
-                card.className = isAktif
+                card.className = isAktifan);
+                const matchBadges = renderSavedMatchBadges
                     ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
                     : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
@@ -584,7 +585,7 @@
                 const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
 
-                const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const jenisBadge = formatJenisBadge(job.jenis_pekerja(job.kecocokan_profil);
                 const statusBadge = formatStatusBadge(isAktif);
                 const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
                 const kategoriBadge = job.kategori?.nama_kategori
@@ -615,6 +616,7 @@
                                     <svg class="w-3.5 h-3.5 ${isAktif ? 'text-slate-400' : 'text-rose-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     ${isAktif ? 'Tersimpan &bull; Pendaftaran masih dibuka' : 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'}
                                 </p>
+                                ${matchBadges}
                             </div>
                         </div>
 
@@ -699,6 +701,42 @@
             } else {
                 return `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700">Paruh Waktu (Part-time)</span>`;
             }
+        }
+
+        // PBI-22: Render badge indikator kecocokan profil pada kartu lowongan tersimpan
+        function renderSavedMatchBadges(kecocokan) {
+            if (!kecocokan) return '';
+
+            const keahlian = kecocokan.keahlian || {};
+            const waktu = kecocokan.waktu || {};
+
+            const skillStyleMap = {
+                cocok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                sebagian_cocok: 'bg-blue-50 text-blue-700 border-blue-200',
+                tidak_cocok: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const waktuStyleMap = {
+                sesuai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                perlu_penyesuaian: 'bg-rose-50 text-rose-700 border-rose-200',
+                periksa_jadwal: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const skillClass = skillStyleMap[keahlian.status] || skillStyleMap.tidak_cocok;
+            const waktuClass = waktuStyleMap[waktu.status] || waktuStyleMap.periksa_jadwal;
+
+            return `
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${skillClass}">
+                        ${escapeHtml(keahlian.label || 'Keahlian belum dinilai')}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${waktuClass}">
+                        ${escapeHtml(waktu.label || 'Jadwal belum dinilai')}
+                    </span>
+                </div>
+            `;
         }
 
         function getInitials(name) {

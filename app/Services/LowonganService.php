@@ -15,6 +15,13 @@ use Illuminate\Validation\ValidationException;
 
 class LowonganService
 {
+    protected ProfilSinkronisasiService $sinkronisasiService;
+
+    public function __construct(?ProfilSinkronisasiService $sinkronisasiService = null)
+    {
+        $this->sinkronisasiService = $sinkronisasiService ?? new ProfilSinkronisasiService();
+    }
+
     /**
      * Mengambil atau membuat profil mahasiswa untuk user yang sedang aktif.
      */
@@ -72,6 +79,7 @@ class LowonganService
             $job->saved_id = $savedRecord?->id;
             $job->catatan_pribadi = $savedRecord?->catatan_pribadi;
             $job->sudah_dilamar = $job->sudahDilamar($mahasiswa->id);
+            $job->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $job);
 
             return $job;
         });
@@ -108,6 +116,8 @@ class LowonganService
         $lowongan->saved_id = $saved?->id;
         $lowongan->catatan_pribadi = $saved?->catatan_pribadi;
         $lowongan->sudah_dilamar = $lowongan->sudahDilamar($mahasiswa->id);
+        $lowongan->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $lowongan);
+        $lowongan->kelengkapan_profil_wajib = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mahasiswa);
 
         return $lowongan;
     }
@@ -136,7 +146,7 @@ class LowonganService
             ->get(['lowongan_id', 'status_lamaran'])
             ->keyBy('lowongan_id');
 
-        $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap) {
+        $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap, $mahasiswa) {
             $lamaran = $lamaranMap->get($item->lowongan_id);
             $sudahDilamar = $lamaran !== null && $lamaran->status_lamaran !== Lamaran::STATUS_DIBATALKAN;
             $isAktif = (bool) $item->lowongan?->isAktif();
@@ -147,6 +157,10 @@ class LowonganService
 
             if ($item->lowongan) {
                 $item->lowongan->setAttribute('sudah_dilamar', $sudahDilamar);
+                $item->lowongan->setAttribute(
+                    'kecocokan_profil',
+                    $this->sinkronisasiService->hitungKecocokan($mahasiswa, $item->lowongan)
+                );
             }
         });
 

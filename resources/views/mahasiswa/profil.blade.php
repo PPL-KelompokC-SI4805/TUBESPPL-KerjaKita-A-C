@@ -104,6 +104,26 @@
                 <div class="flex items-center gap-2" id="alertMessage"></div>
                 <button onclick="closeAlert()" class="text-slate-400 hover:text-slate-600 text-base leading-none">&times;</button>
             </div>
+
+            <!-- PBI-22: Indikator Kesiapan Profil Wajib Sebelum Melamar -->
+            <div id="profileReadinessCard" class="hidden mt-4 p-4 sm:p-5 rounded-3xl border shadow-xs transition">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p id="readinessTitle" class="text-xs sm:text-sm font-extrabold">Status Kesiapan Melamar (PBI-22)</p>
+                            <span id="readinessBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border">0/7</span>
+                        </div>
+                        <p id="readinessSubtitle" class="text-[11px] sm:text-xs mt-0.5"></p>
+                        <div class="w-full max-w-md h-2 bg-white/80 rounded-full overflow-hidden mt-2.5 border border-black/5">
+                            <div id="readinessProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div id="readinessMissingList" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+                    </div>
+                    <a href="{{ route('mahasiswa.lowongan') }}" class="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-2xl shadow-xs transition text-center">
+                        Cari Lowongan Cocok &rarr;
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Initial Skeleton Loading Indicator -->
@@ -620,6 +640,7 @@
                     populateProfileForm(currentProfileData);
                     renderCvSection(currentProfileData);
                     renderTranskripSection(currentProfileData);
+                    renderProfileReadinessBanner(currentProfileData.kelengkapan_profil_wajib);
                 } else {
                     showAlert('Gagal memuat profil mahasiswa.', 'error');
                 }
@@ -661,6 +682,61 @@
             renderSkillsBadges();
             updateBioCounter();
             togglePortfolioPreview();
+        }
+
+        // PBI-22: Render & sinkronisasi kartu kesiapan profil wajib sebelum melamar
+        function renderProfileReadinessBanner(kelengkapan) {
+            const card = document.getElementById('profileReadinessCard');
+            if (!card || !kelengkapan) return;
+
+            const title = document.getElementById('readinessTitle');
+            const badge = document.getElementById('readinessBadge');
+            const subtitle = document.getElementById('readinessSubtitle');
+            const progressBar = document.getElementById('readinessProgressBar');
+            const missingList = document.getElementById('readinessMissingList');
+
+            card.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-amber-50', 'border-amber-200');
+            progressBar.style.width = `${kelengkapan.persentase || 0}%`;
+
+            if (kelengkapan.lengkap) {
+                card.classList.add('bg-emerald-50', 'border-emerald-200');
+                title.className = 'text-xs sm:text-sm font-extrabold text-emerald-900';
+                title.innerText = 'Profil Wajib Lengkap — Siap Melamar & Tersinkronisasi';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                badge.innerText = `${kelengkapan.terisi}/${kelengkapan.total} Lengkap (100%)`;
+                subtitle.className = 'text-[11px] sm:text-xs text-emerald-800 mt-0.5';
+                subtitle.innerText = 'Keahlian dan ketersediaan waktu Anda otomatis dicocokkan dengan seluruh lowongan aktif.';
+                progressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+                missingList.innerHTML = '';
+            } else {
+                card.classList.add('bg-amber-50', 'border-amber-200');
+                title.className = 'text-xs sm:text-sm font-extrabold text-amber-900';
+                title.innerText = 'Profil Wajib Belum Lengkap untuk Melamar';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200';
+                badge.innerText = `${kelengkapan.terisi}/${kelengkapan.total} Terisi (${kelengkapan.persentase}%)`;
+                subtitle.className = 'text-[11px] sm:text-xs text-amber-800 mt-0.5';
+                subtitle.innerText = 'Lengkapi data wajib berikut agar kecocokan lowongan tampil optimal dan Anda dapat mengajukan lamaran:';
+                progressBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
+
+                const items = Array.isArray(kelengkapan.kekurangan) ? kelengkapan.kekurangan : [];
+                missingList.innerHTML = items.map(item => {
+                    const div = document.createElement('div');
+                    div.textContent = item.label || '';
+                    return `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white text-amber-800 border border-amber-200">${div.innerHTML}</span>`;
+                }).join('');
+            }
+        }
+
+        async function refreshProfileReadiness() {
+            try {
+                const api = getApiClient();
+                const response = await api.get(API_PROFILE);
+                if (response.data && response.data.success && response.data.data?.kelengkapan_profil_wajib) {
+                    renderProfileReadinessBanner(response.data.data.kelengkapan_profil_wajib);
+                }
+            } catch (error) {
+                console.error('Refresh readiness error:', error);
+            }
         }
 
         function renderCvSection(data) {
@@ -744,6 +820,7 @@
                 if (response.data && response.data.success) {
                     showAlert('Profil mahasiswa & tautan portofolio berhasil diperbarui!', 'success');
                     currentProfileData = response.data.data;
+                    renderProfileReadinessBanner(currentProfileData.kelengkapan_profil_wajib);
                     togglePortfolioPreview();
                     if (payload.nama_lengkap) {
                         document.getElementById('navUserName').innerText = payload.nama_lengkap;
@@ -813,6 +890,7 @@
                         currentProfileData.cv_url = response.data.data.cv_url;
                     }
                     renderCvSection(response.data.data);
+                    refreshProfileReadiness();
                 } else {
                     showAlert('Gagal mengunggah file CV.', 'error');
                     renderCvSection(currentProfileData || {});
@@ -856,6 +934,7 @@
                     }
                     renderCvSection({});
                     closeDeleteCvModal();
+                    refreshProfileReadiness();
                 } else {
                     showAlert('Gagal menghapus file CV.', 'error');
                 }

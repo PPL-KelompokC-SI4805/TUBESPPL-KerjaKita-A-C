@@ -116,6 +116,32 @@
             </div>
         </div>
 
+        <!-- PBI-22: Banner Peringatan Kelengkapan Profil Wajib -->
+        <div id="profileWarningBanner" class="hidden mb-5 p-4 sm:p-5 rounded-3xl bg-amber-50 border border-amber-200 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-xs sm:text-sm font-extrabold text-amber-900">Profil Wajib Anda Belum Lengkap</p>
+                            <span id="profileBannerProgress" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0/7 Terisi</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-amber-800 mt-0.5">
+                            Lengkapi data wajib berikut agar sistem dapat menampilkan kecocokan akurat dan Anda bisa langsung melamar lowongan:
+                        </p>
+                        <div id="profileBannerMissingList" class="flex flex-wrap gap-1.5 mt-2"></div>
+                    </div>
+                </div>
+                <a href="{{ route('mahasiswa.profil') }}" class="shrink-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-2xl shadow-xs transition text-center">
+                    Lengkapi Profil &rarr;
+                </a>
+            </div>
+        </div>
+
         <!-- SECTION 1: SEARCH & FILTER HEADER -->
         <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm mb-6">
             <form id="searchFilterForm" onsubmit="handleSearchSubmit(event)" class="space-y-4">
@@ -289,6 +315,41 @@
                             </div>
                         </div>
 
+                        <!-- PBI-22: Panel Ringkasan Kecocokan Preferensi Profil -->
+                        <div id="detailMatchSummary" class="hidden mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    Kecocokan dengan Profil Anda
+                                </h4>
+                                <a href="{{ route('mahasiswa.profil') }}" class="text-[11px] font-bold text-blue-600 hover:underline">
+                                    Ubah Preferensi &rarr;
+                                </a>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Kecocokan Keahlian -->
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">Keahlian / Skill</span>
+                                        <span id="detailSkillMatchBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold border">-</span>
+                                    </div>
+                                    <div id="detailSkillMatchedList" class="flex flex-wrap gap-1 mt-1.5"></div>
+                                </div>
+
+                                <!-- Kecocokan Waktu Kerja -->
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/70">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">Ketersediaan Waktu</span>
+                                        <span id="detailWaktuMatchBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold border">-</span>
+                                    </div>
+                                    <p id="detailWaktuComparison" class="text-[11px] text-slate-600 leading-relaxed mt-1">-</p>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Action Buttons -->
                         <div class="flex items-center gap-3 mt-6 pb-6 border-b border-slate-100">
                             <button type="button" id="btnApplyNow" onclick="handleApplyClick()" class="flex-1 py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2">
@@ -415,6 +476,27 @@
                 <p class="text-slate-500 mt-0.5" id="applyModalCompanyName">-</p>
             </div>
 
+            <!-- PBI-22: Peringatan Validasi Kelengkapan Profil Wajib Sebelum Melamar -->
+            <div id="applyProfileIncompleteBox" class="hidden mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-2.5">
+                <div class="flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <div>
+                        <p class="font-extrabold text-rose-900">Profil Wajib Belum Lengkap</p>
+                        <p class="text-[11px] text-rose-700 mt-0.5">
+                            Anda belum dapat mengirim lamaran sebelum melengkapi data wajib berikut:
+                        </p>
+                    </div>
+                </div>
+                <div id="applyMissingFieldsList" class="flex flex-wrap gap-1.5"></div>
+                <div class="pt-1">
+                    <a href="{{ route('mahasiswa.profil') }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-xl transition">
+                        Lengkapi Profil Sekarang &rarr;
+                    </a>
+                </div>
+            </div>
+
             <form id="applyJobForm" onsubmit="handleApplySubmit(event)" class="space-y-4">
                 <input type="hidden" id="applyModalJobId" value="">
                 <div>
@@ -452,11 +534,44 @@
         let currentPage = 1;
         let lastPage = 1;
         let searchTimeout = null;
+        let profileCompleteness = null;
 
         document.addEventListener('DOMContentLoaded', () => {
+            loadProfileCompleteness();
             loadCategories();
             loadJobs(1);
         });
+
+        // PBI-22: Muat status kelengkapan profil wajib untuk banner peringatan header
+        async function loadProfileCompleteness() {
+            try {
+                const response = await axios.get('/api/mahasiswa/profile');
+                if (response.data && response.data.success && response.data.data?.kelengkapan_profil_wajib) {
+                    profileCompleteness = response.data.data.kelengkapan_profil_wajib;
+                    renderProfileWarningBanner(profileCompleteness);
+                }
+            } catch (error) {
+                console.error('Gagal memuat kelengkapan profil:', error);
+            }
+        }
+
+        function renderProfileWarningBanner(kelengkapan) {
+            const banner = document.getElementById('profileWarningBanner');
+            if (!banner || !kelengkapan || kelengkapan.lengkap) {
+                if (banner) banner.classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('profileBannerProgress').innerText = `${kelengkapan.terisi}/${kelengkapan.total} Terisi (${kelengkapan.persentase}%)`;
+
+            const missingList = document.getElementById('profileBannerMissingList');
+            const items = Array.isArray(kelengkapan.kekurangan) ? kelengkapan.kekurangan : [];
+            missingList.innerHTML = items
+                .map(item => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white text-amber-800 border border-amber-200">${escapeHtml(item.label)}</span>`)
+                .join('');
+
+            banner.classList.remove('hidden');
+        }
 
         async function loadCategories() {
             try {
@@ -583,6 +698,7 @@
                 const avatarColor = colors[job.id % colors.length];
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const matchBadges = renderCardMatchBadges(job.kecocokan_profil);
 
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-3">
@@ -617,6 +733,8 @@
                         </span>
                     </div>
 
+                    ${matchBadges}
+
                     <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
                         <span class="font-extrabold text-blue-600">${job.kompensasi || 'Sesuai Kesepakatan'}</span>
                         <span class="text-[10px] text-slate-400">Aktif &bull; ${job.lokasi_kota || 'Nasional'}</span>
@@ -639,6 +757,57 @@
 
         function getInitials(name) {
             return name.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        // PBI-22: Render badge indikator kecocokan keahlian & jam kerja di kartu lowongan
+        function renderCardMatchBadges(kecocokan) {
+            if (!kecocokan) return '';
+
+            const keahlian = kecocokan.keahlian || {};
+            const waktu = kecocokan.waktu || {};
+
+            const skillStyleMap = {
+                cocok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                sebagian_cocok: 'bg-blue-50 text-blue-700 border-blue-200',
+                tidak_cocok: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const waktuStyleMap = {
+                sesuai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                perlu_penyesuaian: 'bg-rose-50 text-rose-700 border-rose-200',
+                periksa_jadwal: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const skillClass = skillStyleMap[keahlian.status] || skillStyleMap.tidak_cocok;
+            const waktuClass = waktuStyleMap[waktu.status] || waktuStyleMap.periksa_jadwal;
+
+            const skillLabel = escapeHtml(keahlian.label || 'Keahlian belum dinilai');
+            const waktuLabel = escapeHtml(waktu.label || 'Jadwal belum dinilai');
+
+            return `
+                <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5 border-t border-dashed border-slate-100">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${skillClass}">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${skillLabel}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${waktuClass}">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${waktuLabel}
+                    </span>
+                </div>
+            `;
         }
 
         async function selectJob(id) {
@@ -697,6 +866,65 @@
             }
 
             updateDetailBookmarkState(job.is_saved, job.catatan_pribadi);
+            renderDetailMatchSummary(job.kecocokan_profil);
+        }
+
+        // PBI-22: Render kotak rincian kecocokan keahlian & jadwal di panel detail lowongan
+        function renderDetailMatchSummary(kecocokan) {
+            const panel = document.getElementById('detailMatchSummary');
+            if (!panel || !kecocokan) {
+                if (panel) panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+
+            const keahlian = kecocokan.keahlian || {};
+            const waktu = kecocokan.waktu || {};
+
+            const skillStyleMap = {
+                cocok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                sebagian_cocok: 'bg-blue-50 text-blue-700 border-blue-200',
+                tidak_cocok: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const waktuStyleMap = {
+                sesuai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                perlu_penyesuaian: 'bg-rose-50 text-rose-700 border-rose-200',
+                periksa_jadwal: 'bg-slate-100 text-slate-600 border-slate-200',
+                belum_diisi: 'bg-amber-50 text-amber-700 border-amber-200',
+            };
+
+            const skillBadge = document.getElementById('detailSkillMatchBadge');
+            skillBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-bold border ${skillStyleMap[keahlian.status] || skillStyleMap.tidak_cocok}`;
+            skillBadge.innerText = keahlian.label || 'Belum dinilai';
+
+            const skillListEl = document.getElementById('detailSkillMatchedList');
+            const matchedSkills = Array.isArray(keahlian.skill_cocok) ? keahlian.skill_cocok : [];
+
+            if (keahlian.status === 'belum_diisi') {
+                skillListEl.innerHTML = `<span class="text-[11px] text-amber-700">Tambahkan keahlian di halaman profil agar sistem mencocokkan otomatis.</span>`;
+            } else if (matchedSkills.length > 0) {
+                skillListEl.innerHTML = matchedSkills
+                    .map(s => `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(s)}</span>`)
+                    .join('');
+            } else {
+                skillListEl.innerHTML = `<span class="text-[11px] text-slate-500">Belum ada skill profil yang terdeteksi pada deskripsi/persyaratan posisi ini.</span>`;
+            }
+
+            const waktuBadge = document.getElementById('detailWaktuMatchBadge');
+            waktuBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-bold border ${waktuStyleMap[waktu.status] || waktuStyleMap.periksa_jadwal}`;
+            waktuBadge.innerText = waktu.label || 'Belum dinilai';
+
+            const waktuCompEl = document.getElementById('detailWaktuComparison');
+            if (waktu.status === 'belum_diisi') {
+                waktuCompEl.innerText = 'Isi ketersediaan waktu kerja di profil untuk membandingkan dengan jadwal lowongan.';
+            } else {
+                const mhsTime = waktu.waktu_mahasiswa || '-';
+                const jobTime = waktu.waktu_lowongan || 'Fleksibel';
+                waktuCompEl.innerText = `Profil Anda: ${mhsTime} • Lowongan: ${jobTime}`;
+            }
         }
 
         function renderEmptyDetail() {
@@ -884,7 +1112,7 @@
         }
 
         // ==========================================
-        // FITUR AJUKAN LAMARAN (M6: F-16)
+        // FITUR AJUKAN LAMARAN (M6: F-16 & PBI-22)
         // ==========================================
         function handleApplyClick() {
             if (!selectedJob) return;
@@ -893,6 +1121,33 @@
             document.getElementById('applyModalJobTitle').innerText = selectedJob.judul_posisi;
             document.getElementById('applyModalCompanyName').innerText = selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySuratLamaran').value = '';
+
+            // PBI-22: Validasi kelengkapan profil wajib sebelum melamar
+            const kelengkapan = selectedJob.kelengkapan_profil_wajib || profileCompleteness;
+            const incompleteBox = document.getElementById('applyProfileIncompleteBox');
+            const missingList = document.getElementById('applyMissingFieldsList');
+            const submitBtn = document.getElementById('btnSubmitApplyModal');
+            const submitText = document.getElementById('btnSubmitApplyText');
+            const suratInput = document.getElementById('applySuratLamaran');
+
+            if (kelengkapan && !kelengkapan.lengkap) {
+                const items = Array.isArray(kelengkapan.kekurangan) ? kelengkapan.kekurangan : [];
+                missingList.innerHTML = items
+                    .map(item => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white text-rose-700 border border-rose-200">${escapeHtml(item.label)}</span>`)
+                    .join('');
+                incompleteBox.classList.remove('hidden');
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                submitText.innerText = 'Lengkapi Profil Dahulu';
+                suratInput.disabled = true;
+            } else {
+                incompleteBox.classList.add('hidden');
+                missingList.innerHTML = '';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                submitText.innerText = 'Kirim Lamaran Sekarang';
+                suratInput.disabled = false;
+            }
 
             document.getElementById('applyJobModal').classList.remove('hidden');
         }
@@ -903,6 +1158,12 @@
 
         async function handleApplySubmit(event) {
             event.preventDefault();
+
+            const kelengkapan = selectedJob?.kelengkapan_profil_wajib || profileCompleteness;
+            if (kelengkapan && !kelengkapan.lengkap) {
+                showToast('Profil Belum Lengkap', kelengkapan.pesan || 'Lengkapi profil wajib Anda terlebih dahulu sebelum melamar.', 'error');
+                return;
+            }
 
             const jobId = Number(document.getElementById('applyModalJobId').value);
             const suratLamaran = document.getElementById('applySuratLamaran').value.trim();

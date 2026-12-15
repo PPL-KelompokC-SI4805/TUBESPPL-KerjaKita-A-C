@@ -36,6 +36,15 @@ class LamaranTest extends TestCase
         $this->penyediaUser = $this->penyedia->user;
 
         Storage::disk('public')->put('cv/cv_1.pdf', 'dummy');
+        $this->mhs = MahasiswaProfile::create([
+            'user_id'            => $this->mhsUser->id,
+            'nama_lengkap'       => 'Mhs Satu',
+            'nim'                => '102022400199',
+            'universitas'        => 'Telkom University',
+            'program_studi'      => 'Sistem Informasi',
+            'keahlian'           => 'Laravel, PHP, MySQL',
+            'ketersediaan_waktu' => '20 jam/minggu',
+            'cv_file_path'       => 'cv/cv_1.pdf',
         $this->mhsUser = User::factory()->create(['email' => 'mhs@x.com', 'role' => 'mahasiswa']);
         $this->mhs = MahasiswaProfileFactory::new()->denganCv('cv/cv_1.pdf')->create([
             'user_id'      => $this->mhsUser->id,
@@ -68,6 +77,18 @@ class LamaranTest extends TestCase
     {
         $this->mhs->update(['cv_file_path' => null]);
         $this->lamar()->assertStatus(422)->assertJsonValidationErrors('cv');
+    }
+
+    public function test_pengajuan_gagal_jika_profil_wajib_belum_lengkap(): void
+    {
+        $this->mhs->update([
+            'keahlian'           => null,
+            'ketersediaan_waktu' => null,
+        ]);
+
+        $this->lamar()
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('profil');
     }
 
     public function test_tidak_bisa_melamar_dua_kali(): void

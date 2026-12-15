@@ -14,6 +14,13 @@ use Illuminate\Validation\ValidationException;
 
 class LamaranService
 {
+    protected ProfilSinkronisasiService $sinkronisasiService;
+
+    public function __construct(?ProfilSinkronisasiService $sinkronisasiService = null)
+    {
+        $this->sinkronisasiService = $sinkronisasiService ?? new ProfilSinkronisasiService();
+    }
+
     public function getMahasiswaProfile(User $user): MahasiswaProfile
     {
         return MahasiswaProfile::firstOrCreate(
@@ -33,6 +40,7 @@ class LamaranService
         }
 
         $this->pastikanCvAda($mhs);
+        $this->pastikanProfilWajibLengkap($mhs);
 
         $existing = Lamaran::milik($mhs->id)->where('lowongan_id', $lowongan->id)->first();
 
@@ -198,6 +206,16 @@ class LamaranService
     {
         if (!$mhs->cv_file_path || !Storage::disk('public')->exists($mhs->cv_file_path)) {
             $this->gagal('cv', 'Unggah CV terlebih dahulu di halaman profil sebelum melamar.');
+        }
+    }
+
+    /** Validasi kelengkapan profil wajib mahasiswa sebelum melamar (PBI-22). */
+    private function pastikanProfilWajibLengkap(MahasiswaProfile $mhs): void
+    {
+        $evaluasi = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mhs, true);
+
+        if (!$evaluasi['lengkap']) {
+            $this->gagal('profil', $evaluasi['pesan'] ?? 'Lengkapi profil wajib Anda sebelum melamar.');
         }
     }
 

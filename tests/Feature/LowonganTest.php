@@ -220,4 +220,46 @@ class LowonganTest extends TestCase
         $response = $this->getJson('/api/mahasiswa/lowongan');
         $response->assertStatus(401);
     }
+
+    /**
+     * PBI-22: Daftar lowongan menyertakan indikator kecocokan keahlian & waktu kerja profil mahasiswa.
+     */
+    public function test_daftar_lowongan_menyertakan_indikator_kecocokan_profil(): void
+    {
+        $this->mahasiswaProfile->update([
+            'keahlian'           => 'React, Figma',
+            'ketersediaan_waktu' => '20 Jam/Minggu',
+        ]);
+
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan?keyword=Frontend');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.kecocokan_profil.keahlian.jumlah_cocok', 1)
+            ->assertJsonPath('data.0.kecocokan_profil.keahlian.skill_cocok', ['React'])
+            ->assertJsonPath('data.0.kecocokan_profil.waktu.cocok', true)
+            ->assertJsonPath('data.0.kecocokan_profil.waktu.status', 'sesuai');
+    }
+
+    /**
+     * PBI-22: Detail lowongan menyertakan indikator kecocokan dan status kelengkapan profil wajib.
+     */
+    public function test_detail_lowongan_menyertakan_kecocokan_dan_status_kelengkapan_profil_wajib(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan/' . $this->activeJob1->id);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.kecocokan_profil.keahlian.status', 'belum_diisi')
+            ->assertJsonPath('data.kecocokan_profil.waktu.status', 'belum_diisi')
+            ->assertJsonPath('data.kelengkapan_profil_wajib.lengkap', false);
+
+        $kekuranganKeys = array_column($response->json('data.kelengkapan_profil_wajib.kekurangan'), 'key');
+        $this->assertContains('program_studi', $kekuranganKeys);
+        $this->assertContains('keahlian', $kekuranganKeys);
+        $this->assertContains('ketersediaan_waktu', $kekuranganKeys);
+        $this->assertContains('cv_file_path', $kekuranganKeys);
+    }
 }
