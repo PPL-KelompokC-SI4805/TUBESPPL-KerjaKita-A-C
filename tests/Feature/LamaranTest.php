@@ -8,6 +8,8 @@ use App\Models\Lowongan;
 use App\Models\MahasiswaProfile;
 use App\Models\PenyediaProfile;
 use App\Models\User;
+use Database\Factories\MahasiswaProfileFactory;
+use Database\Factories\PenyediaProfileFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -28,14 +30,11 @@ class LamaranTest extends TestCase
         parent::setUp();
         Storage::fake('public');
 
-        $kategori = KategoriLowongan::create(['nama_kategori' => 'Software', 'slug' => 'software']);
+        $kategori = KategoriLowongan::factory()->bernama('Software')->create();
 
-        $this->penyediaUser = $this->buatUser('penyedia', 'mitra@x.com');
-        $this->penyedia = PenyediaProfile::create([
-            'user_id' => $this->penyediaUser->id, 'nama_organisasi' => 'PT Maju',
-        ]);
+        $this->penyedia = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Maju']);
+        $this->penyediaUser = $this->penyedia->user;
 
-        $this->mhsUser = $this->buatUser('mahasiswa', 'mhs@x.com');
         Storage::disk('public')->put('cv/cv_1.pdf', 'dummy');
         $this->mhs = MahasiswaProfile::create([
             'user_id'            => $this->mhsUser->id,
@@ -46,18 +45,17 @@ class LamaranTest extends TestCase
             'keahlian'           => 'Laravel, PHP, MySQL',
             'ketersediaan_waktu' => '20 jam/minggu',
             'cv_file_path'       => 'cv/cv_1.pdf',
+        $this->mhsUser = User::factory()->create(['email' => 'mhs@x.com', 'role' => 'mahasiswa']);
+        $this->mhs = MahasiswaProfileFactory::new()->denganCv('cv/cv_1.pdf')->create([
+            'user_id'      => $this->mhsUser->id,
+            'nama_lengkap' => 'Mhs Satu',
         ]);
 
-        $this->lowongan = Lowongan::create([
-            'penyedia_id' => $this->penyedia->id, 'kategori_id' => $kategori->id,
-            'judul_posisi' => 'Backend Intern', 'jenis_pekerjaan' => 'magang',
-            'tipe_lokasi' => 'remote', 'deskripsi' => 'Deskripsi', 'status_aktif' => true,
+        $this->lowongan = Lowongan::factory()->magang()->remote()->create([
+            'penyedia_id'  => $this->penyedia->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'Backend Intern',
         ]);
-    }
-
-    private function buatUser(string $role, string $email): User
-    {
-        return User::create(['name' => $email, 'email' => $email, 'password' => bcrypt('password'), 'role' => $role]);
     }
 
     private function lamar(array $extra = [])
@@ -109,8 +107,7 @@ class LamaranTest extends TestCase
     {
         $this->lamar()->assertCreated();
 
-        $lain = $this->buatUser('mahasiswa', 'lain@x.com');
-        $lainProfile = MahasiswaProfile::create(['user_id' => $lain->id, 'nama_lengkap' => 'Lain']);
+        $lainProfile = MahasiswaProfileFactory::new()->create(['nama_lengkap' => 'Lain']);
         Lamaran::create(['mahasiswa_id' => $lainProfile->id, 'lowongan_id' => $this->lowongan->id]);
 
         Sanctum::actingAs($this->mhsUser);
@@ -149,7 +146,7 @@ class LamaranTest extends TestCase
     {
         $id = $this->lamar()->json('data.id');
 
-        Sanctum::actingAs($this->buatUser('mahasiswa', 'intruder@x.com'));
+        Sanctum::actingAs(MahasiswaProfileFactory::new()->create()->user);
         $this->getJson("/api/mahasiswa/lamaran/$id")->assertNotFound();
         $this->deleteJson("/api/mahasiswa/lamaran/$id")->assertNotFound();
     }
@@ -171,10 +168,7 @@ class LamaranTest extends TestCase
 
     public function test_penyedia_lain_tidak_bisa_melihat_pelamar(): void
     {
-        $lain = $this->buatUser('penyedia', 'lain-penyedia@x.com');
-        PenyediaProfile::create(['user_id' => $lain->id, 'nama_organisasi' => 'PT Lain']);
-
-        Sanctum::actingAs($lain);
+        Sanctum::actingAs(PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Lain'])->user);
         $this->getJson("/api/penyedia/lowongan/{$this->lowongan->id}/pelamar")->assertNotFound();
     }
 
@@ -215,10 +209,7 @@ class LamaranTest extends TestCase
     {
         $id = $this->lamar()->json('data.id');
 
-        $lain = $this->buatUser('penyedia', 'lain-penyedia@x.com');
-        PenyediaProfile::create(['user_id' => $lain->id, 'nama_organisasi' => 'PT Lain']);
-
-        Sanctum::actingAs($lain);
+        Sanctum::actingAs(PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Lain'])->user);
         $this->getJson("/api/penyedia/lamaran/$id/cv")->assertNotFound();
     }
 
@@ -248,8 +239,7 @@ class LamaranTest extends TestCase
 
     public function test_halaman_pelamar_mitra_404_untuk_penyedia_lain(): void
     {
-        $lain = $this->buatUser('penyedia', 'lain-web@x.com');
-        PenyediaProfile::create(['user_id' => $lain->id, 'nama_organisasi' => 'PT Lain']);
+        $lain = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Lain'])->user;
 
         $this->actingAs($lain)
             ->get("/penyedia/lowongan/{$this->lowongan->id}/pelamar")
