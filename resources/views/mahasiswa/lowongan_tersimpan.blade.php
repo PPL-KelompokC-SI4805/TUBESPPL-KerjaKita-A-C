@@ -673,11 +673,17 @@
 
                         <!-- Right Actions -->
                         <div class="flex items-center gap-2 sm:self-start shrink-0">
-                            <button type="button" onclick="handleApplyDirect('${job.judul_posisi}', '${job.penyedia?.nama_organisasi || ''}')" 
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
-                                <span>Ajukan Lamaran</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </button>
+                            ${sudahDilamar
+                                ? `<button type="button" disabled
+                                        class="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
+                                    <span>&#10003; Sudah Dilamar</span>
+                                </button>`
+                                : `<button type="button" onclick="openApplySavedModal(${job.id})"
+                                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                    <span>Ajukan Lamaran</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                </button>`
+                            }
 
                             <!-- Edit Note Button -->
                             <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
@@ -983,8 +989,71 @@
             }
         }
 
-        function handleApplyDirect(jobTitle, company) {
-            alert(`Anda memilih untuk melamar posisi "${jobTitle}" di ${company}.\n\nFormulir pengajuan lamaran interaktif berada pada Modul M6 (F-16: Mengajukan Lamaran).`);
+        // ==========================================
+        // PENGAJUAN LAMARAN CEPAT (PBI-25 / M6: F-16)
+        // ==========================================
+        function openApplySavedModal(jobId) {
+            const item = allSavedItems.find(i => i.lowongan_id == jobId || i.lowongan?.id == jobId);
+            const job = item?.lowongan;
+            if (!job) return;
+
+            document.getElementById('applySavedJobId').value = job.id;
+            document.getElementById('applySavedJobTitle').innerText = job.judul_posisi || '-';
+            document.getElementById('applySavedCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applySavedSuratLamaran').value = '';
+
+            const errBox = document.getElementById('applySavedErrorBox');
+            if (errBox) errBox.classList.add('hidden');
+
+            document.getElementById('applySavedJobModal').classList.remove('hidden');
+        }
+
+        function closeApplySavedModal() {
+            document.getElementById('applySavedJobModal').classList.add('hidden');
+        }
+
+        async function handleApplySavedSubmit(event) {
+            event.preventDefault();
+
+            const jobId = Number(document.getElementById('applySavedJobId').value);
+            const suratLamaran = document.getElementById('applySavedSuratLamaran').value.trim();
+            const submitBtn = document.getElementById('btnSubmitApplySaved');
+            const submitText = document.getElementById('btnSubmitApplySavedText');
+
+            submitBtn.disabled = true;
+            submitText.innerText = 'Mengirim...';
+
+            try {
+                const response = await axios.post('/api/mahasiswa/lamaran', {
+                    lowongan_id: jobId,
+                    surat_lamaran: suratLamaran || null
+                });
+
+                if (response.data && response.data.success) {
+                    closeApplySavedModal();
+                    showToast('Lamaran Terkirim', response.data.message || 'Lamaran berhasil dikirim ke mitra.');
+
+                    const item = allSavedItems.find(i => i.lowongan_id == jobId || i.lowongan?.id == jobId);
+                    if (item) {
+                        item.sudah_dilamar = true;
+                        item.status_lamaran = response.data.data?.status_lamaran || 'Terkirim';
+                        item.bisa_dilamar = false;
+                        if (item.lowongan) {
+                            item.lowongan.sudah_dilamar = true;
+                        }
+                    }
+                    renderSavedList();
+                }
+            } catch (error) {
+                console.error('Error submitting quick application:', error);
+                const errMsg = error.response?.data?.errors
+                    ? Object.values(error.response.data.errors).flat()[0]
+                    : (error.response?.data?.message || 'Gagal mengirim lamaran.');
+                showToast('Gagal Mengajukan Lamaran', errMsg, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitText.innerText = 'Kirim Lamaran Sekarang';
+            }
         }
 
         function showNotice(msg) {
