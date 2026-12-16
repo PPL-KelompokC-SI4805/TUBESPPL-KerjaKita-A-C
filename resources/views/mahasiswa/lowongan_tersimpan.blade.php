@@ -53,8 +53,8 @@
                         <a href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="px-3 py-2 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition flex items-center gap-1.5">
                             Lowongan Tersimpan
                         </a>
-                        <a href="{{ route('mahasiswa.lamaran') }}" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition py-5">
-                        Riwayat Lamaran
+                        <a href="{{ route('mahasiswa.lamaran') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5">
+                            Riwayat Lamaran
                         </a>
                         <a href="{{ route('mahasiswa.profil') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition">
                             Profil Mahasiswa
@@ -87,6 +87,7 @@
     <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-around text-xs font-semibold">
         <a href="{{ route('mahasiswa.lowongan') }}" class="text-slate-600">Cari Lowongan</a>
         <a href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="text-blue-600 font-bold border-b-2 border-blue-600 pb-1">Tersimpan</a>
+        <a href="{{ route('mahasiswa.lamaran') }}" class="text-slate-600">Lamaran</a>
         <a href="{{ route('mahasiswa.profil') }}" class="text-slate-600">Profil</a>
     </div>
 
