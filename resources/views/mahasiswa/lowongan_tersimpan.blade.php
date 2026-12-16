@@ -662,13 +662,15 @@
                         <textarea
                             id="inline-note-${job.id}"
                             rows="2"
+                            maxlength="2000"
                             oninput="handleInlineNoteInput(${item.id}, ${job.id})"
                             onblur="saveInlineNote(${item.id}, ${job.id})"
                             placeholder="Tulis catatan persiapan, deadline, portofolio, atau jadwal kuliah di sini..."
                             class="w-full p-2.5 bg-white/90 border border-blue-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-none"
                         >${escapeHtml(item.catatan_pribadi || '')}</textarea>
+                        <p id="inline-note-error-${job.id}" class="hidden mt-1 text-[10px] font-semibold text-rose-600"></p>
                         <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                            <span>Tersimpan otomatis secara real-time. Hanya terlihat oleh Anda.</span>
+                            <span>Tersimpan otomatis secara real-time. <span id="inline-note-count-${job.id}" class="font-semibold text-slate-600">${(item.catatan_pribadi || '').length}/2000</span> karakter</span>
                             <button type="button" id="btn-save-inline-note-${job.id}" onclick="saveInlineNote(${item.id}, ${job.id}, true)" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
                                 Simpan Catatan
                             </button>
@@ -756,6 +758,7 @@
         // ==========================================
         // EDIT CATATAN PRIBADI REAL-TIME INLINE (PBI-25)
         // ==========================================
+        const MAX_NOTE_LENGTH = 2000;
         const inlineNoteTimers = {};
 
         function setInlineNoteStatus(jobId, text, tone = 'slate') {
@@ -773,7 +776,42 @@
             badge.innerText = text;
         }
 
+        function setInlineNoteError(jobId, message = '') {
+            const errEl = document.getElementById(`inline-note-error-${jobId}`);
+            if (!errEl) return;
+
+            if (message) {
+                errEl.innerText = message;
+                errEl.classList.remove('hidden');
+            } else {
+                errEl.innerText = '';
+                errEl.classList.add('hidden');
+            }
+        }
+
+        function updateInlineNoteCounter(jobId, length) {
+            const countEl = document.getElementById(`inline-note-count-${jobId}`);
+            if (!countEl) return;
+
+            countEl.innerText = `${length}/${MAX_NOTE_LENGTH}`;
+            countEl.className = length > MAX_NOTE_LENGTH
+                ? 'font-bold text-rose-600'
+                : (length >= MAX_NOTE_LENGTH - 150 ? 'font-semibold text-amber-600' : 'font-semibold text-slate-600');
+        }
+
         function handleInlineNoteInput(savedId, jobId) {
+            const textarea = document.getElementById(`inline-note-${jobId}`);
+            const len = textarea ? textarea.value.length : 0;
+            updateInlineNoteCounter(jobId, len);
+
+            if (len > MAX_NOTE_LENGTH) {
+                setInlineNoteStatus(jobId, 'Melebihi batas', 'rose');
+                setInlineNoteError(jobId, `Catatan pribadi maksimal ${MAX_NOTE_LENGTH.toLocaleString('id-ID')} karakter.`);
+                clearTimeout(inlineNoteTimers[jobId]);
+                return;
+            }
+
+            setInlineNoteError(jobId, '');
             setInlineNoteStatus(jobId, 'Mengetik...', 'amber');
 
             clearTimeout(inlineNoteTimers[jobId]);
@@ -789,6 +827,15 @@
             if (!textarea) return;
 
             const newNote = textarea.value.trim();
+            updateInlineNoteCounter(jobId, textarea.value.length);
+
+            if (newNote.length > MAX_NOTE_LENGTH) {
+                setInlineNoteStatus(jobId, 'Melebihi batas', 'rose');
+                setInlineNoteError(jobId, `Catatan pribadi maksimal ${MAX_NOTE_LENGTH.toLocaleString('id-ID')} karakter.`);
+                return;
+            }
+
+            setInlineNoteError(jobId, '');
             const item = allSavedItems.find(i => i.id == savedId || i.lowongan_id == jobId);
             const currentSavedNote = (item?.catatan_pribadi || '').trim();
 
@@ -815,8 +862,12 @@
                 }
             } catch (error) {
                 console.error('Error auto-saving note:', error);
+                const errMsg = error.response?.data?.errors?.catatan_pribadi?.[0]
+                    || error.response?.data?.message
+                    || 'Gagal memperbarui catatan pribadi.';
                 setInlineNoteStatus(jobId, 'Gagal menyimpan', 'rose');
-                showToast('Galat', 'Gagal memperbarui catatan pribadi.', 'error');
+                setInlineNoteError(jobId, errMsg);
+                showToast('Galat', errMsg, 'error');
             }
         }
 
