@@ -356,6 +356,57 @@
         </div>
     </div>
 
+    <!-- ============================================================== -->
+    <!-- MODAL: AJUKAN LAMARAN CEPAT (PBI-25 / M6: F-16)                -->
+    <!-- ============================================================== -->
+    <div id="applySavedJobModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">Ajukan Lamaran Cepat</h3>
+                </div>
+                <button type="button" onclick="closeApplySavedModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 mb-4 text-xs">
+                <p class="font-extrabold text-slate-900" id="applySavedJobTitle">-</p>
+                <p class="text-slate-500 mt-0.5" id="applySavedCompanyName">-</p>
+            </div>
+
+            <div id="applySavedErrorBox" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                <p id="applySavedErrorText" class="font-semibold"></p>
+                <a id="applySavedProfileLink" href="{{ route('mahasiswa.profil') }}" class="hidden mt-2 inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">
+                    Lengkapi Profil &amp; Unggah CV &rarr;
+                </a>
+            </div>
+
+            <form id="applySavedJobForm" onsubmit="handleApplySavedSubmit(event)" class="space-y-4">
+                <input type="hidden" id="applySavedJobId" value="">
+                <div>
+                    <label for="applySavedSuratLamaran" class="block text-xs font-bold text-slate-700 mb-1">
+                        Surat Lamaran / Pengantar Singkat untuk Mitra
+                    </label>
+                    <textarea id="applySavedSuratLamaran" rows="4" maxlength="3000"
+                              placeholder="Perkenalkan diri Anda secara singkat, jelaskan ketertarikan pada posisi ini, dan relevansi keahlian Anda..."
+                              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></textarea>
+                    <p class="text-[10px] text-slate-400 mt-1">CV PDF aktif di profil Anda akan otomatis dilampirkan sebagai snapshot saat lamaran dikirim.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeApplySavedModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitApplySaved" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5">
+                        <span id="btnSubmitApplySavedText">Kirim Lamaran Sekarang</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-500">
         <p>&copy; 2026 KerjaKita Indonesia. Platform Terdaftar Resmi Kemendikbudristek & Forum Rektor Indonesia.</p>
