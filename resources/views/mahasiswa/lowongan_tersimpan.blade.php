@@ -678,11 +678,17 @@
                                         class="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
                                     <span>&#10003; Sudah Dilamar</span>
                                 </button>`
-                                : `<button type="button" onclick="openApplySavedModal(${job.id})"
-                                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
-                                    <span>Ajukan Lamaran</span>
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                                </button>`
+                                : (!isAktif
+                                    ? `<button type="button" disabled title="Lowongan ini sudah ditutup oleh penyedia"
+                                            class="px-4 py-2 bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
+                                        <span>Lowongan Ditutup</span>
+                                    </button>`
+                                    : `<button type="button" onclick="openApplySavedModal(${job.id})"
+                                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                        <span>Ajukan Lamaran</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                    </button>`
+                                )
                             }
 
                             <!-- Edit Note Button -->
@@ -997,13 +1003,27 @@
             const job = item?.lowongan;
             if (!job) return;
 
+            if (!job.status_aktif) {
+                showToast('Lowongan Ditutup', 'Lowongan ini sudah ditutup oleh penyedia sehingga tidak dapat dilamar.', 'error');
+                return;
+            }
+
+            if (item?.sudah_dilamar) {
+                showToast('Sudah Dilamar', 'Anda sudah mengajukan lamaran pada lowongan ini.');
+                return;
+            }
+
             document.getElementById('applySavedJobId').value = job.id;
             document.getElementById('applySavedJobTitle').innerText = job.judul_posisi || '-';
             document.getElementById('applySavedCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySavedSuratLamaran').value = '';
 
             const errBox = document.getElementById('applySavedErrorBox');
+            const errText = document.getElementById('applySavedErrorText');
+            const profileLink = document.getElementById('applySavedProfileLink');
             if (errBox) errBox.classList.add('hidden');
+            if (errText) errText.innerText = '';
+            if (profileLink) profileLink.classList.add('hidden');
 
             document.getElementById('applySavedJobModal').classList.remove('hidden');
         }
@@ -1046,9 +1066,26 @@
                 }
             } catch (error) {
                 console.error('Error submitting quick application:', error);
-                const errMsg = error.response?.data?.errors
-                    ? Object.values(error.response.data.errors).flat()[0]
+                const errors = error.response?.data?.errors || {};
+                const errMsg = Object.keys(errors).length > 0
+                    ? Object.values(errors).flat()[0]
                     : (error.response?.data?.message || 'Gagal mengirim lamaran.');
+
+                const errBox = document.getElementById('applySavedErrorBox');
+                const errText = document.getElementById('applySavedErrorText');
+                const profileLink = document.getElementById('applySavedProfileLink');
+
+                if (errBox && errText) {
+                    errText.innerText = errMsg;
+                    errBox.classList.remove('hidden');
+                }
+
+                const needsProfileOrCv = Boolean(errors.cv || errors.profil)
+                    || /cv|profil/i.test(errMsg);
+                if (profileLink) {
+                    profileLink.classList.toggle('hidden', !needsProfileOrCv);
+                }
+
                 showToast('Gagal Mengajukan Lamaran', errMsg, 'error');
             } finally {
                 submitBtn.disabled = false;
