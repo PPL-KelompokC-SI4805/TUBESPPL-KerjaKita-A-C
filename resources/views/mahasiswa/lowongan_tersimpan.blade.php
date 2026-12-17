@@ -525,13 +525,36 @@
             }
 
             if (filtered.length === 0) {
+                const hasActiveFilter = activeTab !== 'semua'
+                    || selectedCategory !== 'semua'
+                    || selectedStatus !== 'semua'
+                    || searchKeyword !== '';
+
+                if (hasActiveFilter) {
+                    container.innerHTML = `
+                        <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-xs">
+                            <div class="w-14 h-14 rounded-3xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center mb-4">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                            <h4 class="text-base font-extrabold text-slate-800">Tidak Ada Arsip yang Sesuai Filter</h4>
+                            <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Tidak ditemukan lowongan tersimpan yang cocok dengan kata kunci, kategori, atau status yang sedang dipilih.</p>
+                            <div class="mt-5">
+                                <button type="button" onclick="resetSavedFilters()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-2xl transition inline-flex items-center gap-2 shadow-xs">
+                                    <span>Reset Semua Filter</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
                 container.innerHTML = `
                     <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-xs">
                         <div class="w-14 h-14 rounded-3xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-4">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
                         </div>
                         <h4 class="text-base font-extrabold text-slate-800">Belum Ada Lowongan Tersimpan</h4>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Anda belum menyimpan lowongan pada kategori ini. Jelajahi berbagai peluang karir menarik dan simpan dengan catatan preferensi Anda.</p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">Anda belum menyimpan lowongan pada arsip minat karir Anda. Jelajahi berbagai peluang karir menarik dan simpan dengan catatan preferensi Anda.</p>
                         <div class="mt-5">
                             <a href="{{ route('mahasiswa.lowongan') }}" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-2xl transition inline-flex items-center gap-2 shadow-xs">
                                 <span>Cari Lowongan Sekarang</span>
@@ -548,16 +571,26 @@
                 const job = item.lowongan;
                 if (!job) return;
 
+                const isAktif = Boolean(job.status_aktif);
+                const sudahDilamar = Boolean(item.sudah_dilamar);
+
                 const card = document.createElement('div');
                 card.id = `saved-item-${item.id}`;
-                card.className = 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition';
+                card.className = isAktifan);
+                const matchBadges = renderSavedMatchBadges
+                    ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
+                    : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
                 const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
-                const avatarColor = colors[job.id % colors.length];
+                const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
 
-                const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
-                const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
+                const jenisBadge = formatJenisBadge(job.jenis_pekerja(job.kecocokan_profil);
+                const statusBadge = formatStatusBadge(isAktif);
+                const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
+                const kategoriBadge = job.kategori?.nama_kategori
+                    ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHtml(job.kategori.nama_kategori)}</span>`
+                    : '';
 
                 card.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -569,17 +602,19 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                     ${jenisBadge}
-                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-50 text-emerald-700">Konversi SKS Ready</span>
-                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 bg-blue-50/80">${job.kompensasi || 'Tersedia'}</span>
+                                    ${kategoriBadge}
+                                    ${statusBadge}
+                                    ${lamaranBadge}
+                                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 bg-blue-50/80">${escapeHtml(job.kompensasi || 'Tersedia')}</span>
                                 </div>
-                                <h3 class="text-base font-black text-slate-900">${job.judul_posisi}</h3>
+                                <h3 class="text-base font-black text-slate-900">${escapeHtml(job.judul_posisi)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">
-                                    <span class="font-bold text-slate-700">${job.penyedia?.nama_organisasi || 'Mitra KerjaKita'}</span> &bull; 
-                                    ${job.lokasi_kota || 'Indonesia'} (${(job.tipe_lokasi || 'hybrid').toUpperCase()})
+                                    <span class="font-bold text-slate-700">${escapeHtml(job.penyedia?.nama_organisasi || 'Mitra KerjaKita')}</span> &bull; 
+                                    ${escapeHtml(job.lokasi_kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
                                 </p>
-                                <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    Tersimpan &bull; Pendaftaran masih dibuka
+                                <p class="text-[11px] ${isAktif ? 'text-slate-400' : 'text-rose-500 font-medium'} mt-1 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5 ${isAktif ? 'text-slate-400' : 'text-rose-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    ${isAktif ? 'Tersimpan &bull; Pendaftaran masih dibuka' : 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'}
                                 </p>
                                 ${matchBadges}
                             </div>
@@ -607,26 +642,55 @@
                         </div>
                     </div>
 
-                    <!-- Highlight Box Catatan Pribadi Mahasiswa (Mockup Halaman 42) -->
+                    <!-- Highlight Box Catatan Pribadi Mahasiswa - Inline Editor (PBI-25) -->
                     <div class="mt-4 p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 text-xs">
-                        <div class="flex items-center justify-between text-blue-900 font-extrabold text-[11px] mb-1.5">
+                        <div class="flex items-center justify-between gap-2 text-blue-900 font-extrabold text-[11px] mb-2">
                             <span class="flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z"/><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd"/></svg>
                                 CATATAN PRIBADI MAHASISWA
                             </span>
-                            <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
-                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline flex items-center gap-1">
-                                <span>Edit</span>
+                            <div class="flex items-center gap-2">
+                                <span id="inline-note-status-${job.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 text-slate-500 border border-blue-100">
+                                    ${item.catatan_pribadi ? 'Tersimpan' : 'Belum ada catatan'}
+                                </span>
+                                <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
+                                        class="text-blue-600 hover:text-blue-800 font-bold hover:underline flex items-center gap-1">
+                                    <span>Modal</span>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea
+                            id="inline-note-${job.id}"
+                            rows="2"
+                            oninput="handleInlineNoteInput(${item.id}, ${job.id})"
+                            onblur="saveInlineNote(${item.id}, ${job.id})"
+                            placeholder="Tulis catatan persiapan, deadline, portofolio, atau jadwal kuliah di sini..."
+                            class="w-full p-2.5 bg-white/90 border border-blue-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-none"
+                        >${escapeHtml(item.catatan_pribadi || '')}</textarea>
+                        <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                            <span>Tersimpan otomatis secara real-time. Hanya terlihat oleh Anda.</span>
+                            <button type="button" id="btn-save-inline-note-${job.id}" onclick="saveInlineNote(${item.id}, ${job.id}, true)" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
+                                Simpan Catatan
                             </button>
                         </div>
-                        <p class="text-slate-700 leading-relaxed font-normal">
-                            ${item.catatan_pribadi ? escapeHtml(item.catatan_pribadi) : '<span class="italic text-slate-400">Belum ada catatan pribadi. Klik Edit untuk menambahkan preferensi atau pengingat jadwal.</span>'}
-                        </p>
                     </div>
                 `;
 
                 container.appendChild(card);
             });
+        }
+
+        function formatStatusBadge(isAktif) {
+            if (isAktif) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pendaftaran Aktif</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Lowongan Ditutup</span>`;
+        }
+
+        function formatLamaranBadge(sudahDilamar, statusLamaran) {
+            if (!sudahDilamar) return '';
+            const label = statusLamaran ? `Sudah Dilamar (${escapeHtml(statusLamaran)})` : 'Sudah Dilamar';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">&#10003; ${label}</span>`;
         }
 
         function formatJenisBadge(jenis) {
@@ -687,6 +751,73 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
+        }
+
+        // ==========================================
+        // EDIT CATATAN PRIBADI REAL-TIME INLINE (PBI-25)
+        // ==========================================
+        const inlineNoteTimers = {};
+
+        function setInlineNoteStatus(jobId, text, tone = 'slate') {
+            const badge = document.getElementById(`inline-note-status-${jobId}`);
+            if (!badge) return;
+
+            const toneClasses = {
+                slate: 'bg-white/90 text-slate-500 border-blue-100',
+                amber: 'bg-amber-50 text-amber-700 border-amber-200',
+                emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                rose: 'bg-rose-50 text-rose-700 border-rose-200',
+            };
+
+            badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${toneClasses[tone] || toneClasses.slate}`;
+            badge.innerText = text;
+        }
+
+        function handleInlineNoteInput(savedId, jobId) {
+            setInlineNoteStatus(jobId, 'Mengetik...', 'amber');
+
+            clearTimeout(inlineNoteTimers[jobId]);
+            inlineNoteTimers[jobId] = setTimeout(() => {
+                saveInlineNote(savedId, jobId, false);
+            }, 700);
+        }
+
+        async function saveInlineNote(savedId, jobId, showSuccessToast = false) {
+            clearTimeout(inlineNoteTimers[jobId]);
+
+            const textarea = document.getElementById(`inline-note-${jobId}`);
+            if (!textarea) return;
+
+            const newNote = textarea.value.trim();
+            const item = allSavedItems.find(i => i.id == savedId || i.lowongan_id == jobId);
+            const currentSavedNote = (item?.catatan_pribadi || '').trim();
+
+            if (!showSuccessToast && newNote === currentSavedNote) {
+                setInlineNoteStatus(jobId, newNote ? '✓ Tersimpan' : 'Belum ada catatan', newNote ? 'emerald' : 'slate');
+                return;
+            }
+
+            setInlineNoteStatus(jobId, 'Menyimpan...', 'amber');
+
+            try {
+                const response = await axios.put(`/api/mahasiswa/lowongan-tersimpan/${jobId}`, {
+                    catatan_pribadi: newNote || null
+                });
+
+                if (response.data && response.data.success) {
+                    if (item) {
+                        item.catatan_pribadi = newNote || null;
+                    }
+                    setInlineNoteStatus(jobId, newNote ? '✓ Tersimpan' : 'Catatan dikosongkan', 'emerald');
+                    if (showSuccessToast) {
+                        showToast('Catatan Diperbarui', 'Catatan pribadi berhasil disimpan secara real-time.');
+                    }
+                }
+            } catch (error) {
+                console.error('Error auto-saving note:', error);
+                setInlineNoteStatus(jobId, 'Gagal menyimpan', 'rose');
+                showToast('Galat', 'Gagal memperbarui catatan pribadi.', 'error');
+            }
         }
 
         // ==========================================
