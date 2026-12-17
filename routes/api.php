@@ -13,6 +13,14 @@ if (! defined('API_PROFILE')) {
     define('API_PROFILE', '/profile');
 }
 
+if (! defined('API_PROFILE_URI')) {
+    define('API_PROFILE_URI', API_PROFILE);
+}
+
+if (! defined('API_LAMARAN_ID_URI')) {
+    define('API_LAMARAN_ID_URI', '/lamaran/{id}');
+}
+
 // ─── Route yang memerlukan autentikasi (Sanctum) ─────────────────────
 Route::middleware('auth:sanctum')->group(function () {
 
