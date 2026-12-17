@@ -44,11 +44,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/lowongan-tersimpan/{id}', [LowonganTersimpanController::class, 'destroy']);
 
         // ─── Lamaran Mahasiswa (M6) ─────────────────────────────
-        Route::get('/lamaran', [LamaranController::class, 'index']);
-        Route::post('/lamaran', [LamaranController::class, 'store']);
-        Route::get('/lamaran/{id}', [LamaranController::class, 'show']);
-        Route::put('/lamaran/{id}', [LamaranController::class, 'update']);
-        Route::delete('/lamaran/{id}', [LamaranController::class, 'destroy']);
+        Route::prefix('lamaran')->controller(LamaranController::class)->group(function () {
+            $detailUri = '/{id}';
+
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+
+            Route::get($detailUri, 'show');
+            Route::put($detailUri, 'update');
+            Route::delete($detailUri, 'destroy');
+        });
     });
 
     // ─── Profil Penyedia (M3: F-07, F-08, F-09) ──────────────────
@@ -74,6 +79,5 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa
-        Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
-
+    Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
 });
