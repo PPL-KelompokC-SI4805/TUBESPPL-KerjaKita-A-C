@@ -42,10 +42,13 @@
     <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-8">
-              @include('partials.brand-logo', [
-             'href' => route('dashboard'),
-             'imgClass' => 'h-10 w-10'
-                ])
+                <a href="{{ route('dashboard') }}" class="flex items-center shrink-0">
+                    <img
+                        src="{{ asset('images/kerjakita-icon.png') }}"
+                        alt="Logo KerjaKita"
+                        class="w-9 h-9 object-contain"
+                    >
+                </a>
 
                 <nav class="hidden md:flex items-center gap-6">
                     <a href="{{ route('mahasiswa.lowongan') }}" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition py-5">

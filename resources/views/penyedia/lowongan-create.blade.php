@@ -10,12 +10,15 @@
 <body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
     <!-- Navbar -->
-    <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
-        <div class="flex items-center gap-8">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-500/20">KK</div>
-                <span class="font-bold text-xl text-slate-800">KerjaKita</span>
-            </a>
+   <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
+    <div class="flex items-center gap-5">
+        <a href="{{ route('dashboard') }}" class="flex items-center">
+            <img
+                src="{{ asset('images/kerjakita-icon.png') }}"
+                alt="Logo KerjaKita"
+                class="w-9 h-9 object-contain"
+            >
+        </a>
 
             <div class="hidden md:flex items-center gap-2">
                 <a href="{{ route('dashboard') }}" class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition">
@@ -185,17 +188,36 @@
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
                     </div>
 
-                    <!-- Tanggal Deadline -->
+                    <!-- Tanggal Mulai Pendaftaran -->
+                    <div>
+                        <label for="tanggal_mulai_pendaftaran" class="block text-xs font-bold text-slate-700 mb-2">
+                            Tanggal Mulai Pendaftaran <span class="text-red-500">*</span>
+                        </label>
+
+                        <input type="date"
+                               id="tanggal_mulai_pendaftaran"
+                               name="tanggal_mulai_pendaftaran"
+                               value="{{ old('tanggal_mulai_pendaftaran') }}"
+                               min="{{ date('Y-m-d') }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
+
+                        <p class="text-[11px] text-slate-400 mt-1">
+                            Tentukan kapan pendaftaran lowongan mulai dibuka.
+                        </p>
+                    </div>
+
+                    <!-- Tanggal Akhir Pendaftaran -->
                     <div>
                         <label for="tanggal_deadline" class="block text-xs font-bold text-slate-700 mb-2">
-                            Tanggal Deadline <span class="text-red-500">*</span>
+                            Tanggal Akhir Pendaftaran <span class="text-red-500">*</span>
                         </label>
 
                         <input type="date"
                                id="tanggal_deadline"
                                name="tanggal_deadline"
                                value="{{ old('tanggal_deadline') }}"
-                               min="{{ date('Y-m-d') }}"
+                               min="{{ old('tanggal_mulai_pendaftaran', date('Y-m-d')) }}"
                                required
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
 
@@ -338,11 +360,25 @@
         </div>
     </main>
 
-    <!-- Script Waktu Kerja -->
+    <!-- Script Waktu Kerja dan Validasi Tanggal -->
     <script>
         const formTambah = document.getElementById('form-tambah-lowongan');
         const waktuKerjaInput = document.getElementById('waktu_kerja');
 
+        // Input tanggal pendaftaran
+        const tanggalMulai = document.getElementById('tanggal_mulai_pendaftaran');
+        const tanggalDeadline = document.getElementById('tanggal_deadline');
+
+        // Menyesuaikan tanggal minimum deadline berdasarkan tanggal mulai
+        tanggalMulai.addEventListener('change', function () {
+            tanggalDeadline.min = this.value;
+
+            if (tanggalDeadline.value && tanggalDeadline.value < this.value) {
+                tanggalDeadline.value = '';
+            }
+        });
+
+        // Mengatur waktu kerja sebelum form dikirim
         formTambah.addEventListener('submit', function () {
             const hari = Array.from(
                 document.querySelectorAll('input[name="hari_kerja[]"]:checked')

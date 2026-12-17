@@ -26,16 +26,16 @@ class Lowongan extends Model
         'persyaratan',
         'kompensasi',
         'status_aktif',
+        'tanggal_mulai_pendaftaran',
         'tanggal_deadline',
-
     ];
 
     protected function casts(): array
     {
         return [
             'status_aktif' => 'boolean',
+            'tanggal_mulai_pendaftaran' => 'date',
             'tanggal_deadline' => 'date',
-
         ];
     }
 
@@ -88,34 +88,28 @@ class Lowongan extends Model
      */
     public function scopeFilter(Builder $query, array $params = []): Builder
     {
-        // Filter kategori berdasarkan ID
         if (!empty($params['kategori_id'])) {
             $query->where('kategori_id', $params['kategori_id']);
         }
 
-        // Filter kategori berdasarkan Slug
         if (!empty($params['kategori_slug']) && $params['kategori_slug'] !== 'semua') {
             $query->whereHas('kategori', function (Builder $q) use ($params) {
                 $q->where('slug', $params['kategori_slug']);
             });
         }
 
-        // Filter jenis pekerjaan (magang, freelance, paruh_waktu)
         if (!empty($params['jenis_pekerjaan']) && $params['jenis_pekerjaan'] !== 'semua') {
             $query->where('jenis_pekerjaan', $params['jenis_pekerjaan']);
         }
 
-        // Filter tipe lokasi (onsite, remote, hybrid)
         if (!empty($params['tipe_lokasi']) && $params['tipe_lokasi'] !== 'semua') {
             $query->where('tipe_lokasi', $params['tipe_lokasi']);
         }
 
-        // Filter lokasi kota
         if (!empty($params['lokasi_kota'])) {
             $query->where('lokasi_kota', 'LIKE', '%' . trim($params['lokasi_kota']) . '%');
         }
 
-        // Filter waktu kerja / komitmen
         if (!empty($params['waktu_kerja'])) {
             $query->where('waktu_kerja', 'LIKE', '%' . trim($params['waktu_kerja']) . '%');
         }
@@ -132,11 +126,14 @@ class Lowongan extends Model
     }
 
     /**
-     * Cek apakah lowongan sudah pernah dilamar oleh mahasiswa tertentu (F-16).
+     * Cek apakah lowongan memiliki lamaran aktif (bukan Dibatalkan) dari mahasiswa tertentu (F-16 / PBI-25).
      */
     public function sudahDilamar(int $mahasiswaId): bool
     {
-        return $this->lamaran()->where('mahasiswa_id', $mahasiswaId)->exists();
+        return $this->lamaran()
+            ->where('mahasiswa_id', $mahasiswaId)
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->exists();
     }
 
     /**

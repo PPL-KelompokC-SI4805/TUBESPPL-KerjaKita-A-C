@@ -140,7 +140,8 @@ class LowonganController extends Controller
             'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
             'lokasi_kota' => 'nullable|string|max:255',
             'waktu_kerja' => 'nullable|string|max:255',
-            'tanggal_deadline' => 'required|date|after_or_equal:today',
+            'tanggal_mulai_pendaftaran' => 'required|date|after_or_equal:today',
+            'tanggal_deadline' => 'required|date|after_or_equal:tanggal_mulai_pendaftaran',
             'deskripsi' => 'required|string',
             'persyaratan' => 'nullable|string',
             'kompensasi' => 'nullable|string|max:255',
@@ -179,6 +180,9 @@ class LowonganController extends Controller
      */
     public function update(Request $request, $id)
     {
+        $penyedia = auth()->user()->penyediaProfile;
+        $lowongan = $penyedia->lowongan()->findOrFail($id);
+
         $validated = $request->validate([
             'judul_posisi' => 'required|string|max:255',
             'kategori_id' => 'required|exists:kategori_lowongan,id',
@@ -186,14 +190,12 @@ class LowonganController extends Controller
             'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
             'lokasi_kota' => 'nullable|string|max:255',
             'waktu_kerja' => 'nullable|string|max:255',
-            'tanggal_deadline' => 'required|date|after_or_equal:today',
+            'tanggal_mulai_pendaftaran' => 'required|date',
+            'tanggal_deadline' => 'required|date|after_or_equal:tanggal_mulai_pendaftaran',
             'deskripsi' => 'required|string',
             'persyaratan' => 'nullable|string',
             'kompensasi' => 'nullable|string|max:255',
         ]);
-
-        $penyedia = auth()->user()->penyediaProfile;
-        $lowongan = $penyedia->lowongan()->findOrFail($id);
 
         $lowongan->update($validated);
 

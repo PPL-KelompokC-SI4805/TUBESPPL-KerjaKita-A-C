@@ -267,13 +267,15 @@ class LowonganSeeder extends Seeder
             ]
         );
 
-        // ─── 5. Data Lowongan Tersimpan Contoh (F-15 / Mockup Halaman 42) ──
+        // ─── 5. Data Lowongan Tersimpan Contoh (F-15 / PBI-25 Demo Sprint 2) ──
         $savedSamples = [
-            'Frontend Developer Intern' => 'Perlu mempersiapkan portofolio studi kasus redesign aplikasi kampus sebelum tanggal 20. Pastikan transkrip semester 6 terbaru sudah terlampir.',
-            'UI/UX Designer Part-time'  => 'Jadwal kerja 20 jam per minggu. Sudah disesuaikan dengan jadwal perkuliahan semester ganjil hari Selasa dan Kamis sore.',
-            'Data Analyst Freelance'    => 'Fokus tugas pembuatan dashboard visualisasi Python dan SQL. Sertakan sertifikat pelatihan data science Google Career Certificates.',
-            'Social Media Specialist Freelance' => 'Lampirkan data engagement rate akun organisasi BEM fakultas yang dikelola periode lalu sebagai bukti performa copywriting.',
-            'QA Engineering Intern'     => 'Pelajari Cypress dan API testing Postman.',
+            'Frontend Developer Intern'              => 'Perlu mempersiapkan portofolio studi kasus redesign aplikasi kampus sebelum tanggal 20. Pastikan transkrip semester 6 terbaru sudah terlampir.',
+            'UI/UX Designer Part-time'               => 'Jadwal kerja 20 jam per minggu. Sudah disesuaikan dengan jadwal perkuliahan semester ganjil hari Selasa dan Kamis sore.',
+            'Data Analyst Freelance'                 => 'Fokus tugas pembuatan dashboard visualisasi Python dan SQL. Sertakan sertifikat pelatihan data science Google Career Certificates.',
+            'Social Media Specialist Freelance'      => 'Lampirkan data engagement rate akun organisasi BEM fakultas yang dikelola periode lalu sebagai bukti performa copywriting.',
+            'QA Engineering Intern'                  => 'Pelajari Cypress dan API testing Postman.',
+            'Content Writer Paruh Waktu'             => 'Siapkan 2 tautan artikel blog teknologi terbaru sebagai sampel portofolio menulis.',
+            'Mobile App Developer Intern (Batch Lalu)' => 'Pendaftaran batch ini sudah ditutup; simpan sebagai referensi kualifikasi Flutter/Kotlin untuk periode berikutnya.',
         ];
 
         foreach ($savedSamples as $posisi => $catatan) {
