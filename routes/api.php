@@ -9,12 +9,8 @@ use App\Http\Controllers\LowonganTersimpanController;
 use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\PelamarController;
 
-if (!defined('API_PROFILE_URI')) {
-    define('API_PROFILE_URI', '/profile');
-}
-
-if (!defined('API_LAMARAN_ID_URI')) {
-    define('API_LAMARAN_ID_URI', '/lamaran/{id}');
+if (! defined('API_PROFILE')) {
+    define('API_PROFILE', '/profile');
 }
 
 // ─── Route yang memerlukan autentikasi (Sanctum) ─────────────────────
@@ -25,10 +21,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:mahasiswa')->prefix('mahasiswa')->group(function () {
 
         // F-04: Melihat profil mahasiswa
-        Route::get(API_PROFILE_URI, [MahasiswaProfileController::class, 'show']);
+        Route::get(API_PROFILE, [MahasiswaProfileController::class, 'show']);
 
         // F-05: Mengubah profil mahasiswa
-        Route::put(API_PROFILE_URI, [MahasiswaProfileController::class, 'update']);
+        Route::put(API_PROFILE, [MahasiswaProfileController::class, 'update']);
 
         // F-06: Unggah / ganti CV
         Route::post(API_PROFILE_URI . '/cv', [MahasiswaProfileController::class, 'uploadCv']);
@@ -52,11 +48,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/lowongan-tersimpan/{id}', [LowonganTersimpanController::class, 'destroy']);
 
         // ─── Lamaran Mahasiswa (M6) ─────────────────────────────
-        Route::get('/lamaran', [LamaranController::class, 'index']);
-        Route::post('/lamaran', [LamaranController::class, 'store']);
-        Route::get(API_LAMARAN_ID_URI, [LamaranController::class, 'show']);
-        Route::put(API_LAMARAN_ID_URI, [LamaranController::class, 'update']);
-        Route::delete(API_LAMARAN_ID_URI, [LamaranController::class, 'destroy']);
+        Route::prefix('lamaran')->controller(LamaranController::class)->group(function () {
+            $detailUri = '/{id}';
+
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+
+            Route::get($detailUri, 'show');
+            Route::put($detailUri, 'update');
+            Route::delete($detailUri, 'destroy');
+        });
     });
 
     // ─── Profil Penyedia (M3: F-07, F-08, F-09) ──────────────────
@@ -64,10 +65,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:penyedia')->prefix('penyedia')->group(function () {
 
         // F-07: Melihat profil organisasi
-        Route::get(API_PROFILE_URI, [PenyediaProfileController::class, 'show']);
+        Route::get(API_PROFILE, [PenyediaProfileController::class, 'show']);
 
         // F-08: Mengubah profil organisasi
-        Route::put(API_PROFILE_URI, [PenyediaProfileController::class, 'update']);
+        Route::put(API_PROFILE, [PenyediaProfileController::class, 'update']);
 
         // F-09: Unggah / ganti logo
         Route::post(API_PROFILE_URI . '/logo', [PenyediaProfileController::class, 'uploadLogo']);
@@ -82,6 +83,6 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa
-        Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
+    Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
 
 });

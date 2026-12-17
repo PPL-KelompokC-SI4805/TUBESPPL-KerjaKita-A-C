@@ -36,7 +36,8 @@ class LamaranTest extends TestCase
         $this->penyediaUser = $this->penyedia->user;
 
         Storage::disk('public')->put('cv/cv_1.pdf', 'dummy');
-        $this->mhs = MahasiswaProfile::create([
+        $this->mhsUser = User::factory()->create(['email' => 'mhs@x.com', 'role' => 'mahasiswa']);
+        $this->mhs = MahasiswaProfileFactory::new()->denganCv('cv/cv_1.pdf')->create([
             'user_id'            => $this->mhsUser->id,
             'nama_lengkap'       => 'Mhs Satu',
             'nim'                => '102022400199',
@@ -44,11 +45,6 @@ class LamaranTest extends TestCase
             'program_studi'      => 'Sistem Informasi',
             'keahlian'           => 'Laravel, PHP, MySQL',
             'ketersediaan_waktu' => '20 jam/minggu',
-            'cv_file_path'       => 'cv/cv_1.pdf',
-        $this->mhsUser = User::factory()->create(['email' => 'mhs@x.com', 'role' => 'mahasiswa']);
-        $this->mhs = MahasiswaProfileFactory::new()->denganCv('cv/cv_1.pdf')->create([
-            'user_id'      => $this->mhsUser->id,
-            'nama_lengkap' => 'Mhs Satu',
         ]);
 
         $this->lowongan = Lowongan::factory()->magang()->remote()->create([
