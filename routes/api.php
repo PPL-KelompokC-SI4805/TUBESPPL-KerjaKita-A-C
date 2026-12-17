@@ -27,14 +27,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put(API_PROFILE, [MahasiswaProfileController::class, 'update']);
 
         // F-06: Unggah / ganti CV
-        Route::post('/profile/cv', [MahasiswaProfileController::class, 'uploadCv']);
+        Route::post(API_PROFILE_URI . '/cv', [MahasiswaProfileController::class, 'uploadCv']);
 
         // F-06: Hapus CV
-        Route::delete('/profile/cv', [MahasiswaProfileController::class, 'deleteCv']);
+        Route::delete(API_PROFILE_URI . '/cv', [MahasiswaProfileController::class, 'deleteCv']);
 
         // F-19 (PBI-19): Unggah / ganti & hapus Transkrip Nilai
-        Route::post('/profile/transkrip', [MahasiswaProfileController::class, 'uploadTranskrip']);
-        Route::delete('/profile/transkrip', [MahasiswaProfileController::class, 'deleteTranskrip']);
+        Route::post(API_PROFILE_URI . '/transkrip', [MahasiswaProfileController::class, 'uploadTranskrip']);
+        Route::delete(API_PROFILE_URI . '/transkrip', [MahasiswaProfileController::class, 'deleteTranskrip']);
 
         // ─── Pencarian Lowongan (M5: F-13, F-14) ─────────────────
         Route::get('/lowongan', [LowonganController::class, 'index']);
@@ -71,15 +71,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put(API_PROFILE, [PenyediaProfileController::class, 'update']);
 
         // F-09: Unggah / ganti logo
-        Route::post('/profile/logo', [PenyediaProfileController::class, 'uploadLogo']);
+        Route::post(API_PROFILE_URI . '/logo', [PenyediaProfileController::class, 'uploadLogo']);
 
         // F-09: Hapus logo
-        Route::delete('/profile/logo', [PenyediaProfileController::class, 'deleteLogo']);
+        Route::delete(API_PROFILE_URI . '/logo', [PenyediaProfileController::class, 'deleteLogo']);
 
         // ─── Daftar Pelamar Lowongan (M6) ───────────────────────
         Route::get('/lowongan/{id}/pelamar', [PelamarController::class, 'index']);
         
-        Route::get('/lamaran/{id}/cv', [PelamarController::class, 'unduhCv']);
+        Route::get(API_LAMARAN_ID_URI . '/cv', [PelamarController::class, 'unduhCv']);
     });
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa

@@ -107,6 +107,10 @@ Route::middleware('auth')->group(function () {
     })->name('mahasiswa.profil');
 
     // M4: Manajemen Lowongan (F-10, F-11, F-12)
+    if (!defined('PENYEDIA_LOWONGAN_ID_URI')) {
+        define('PENYEDIA_LOWONGAN_ID_URI', '/lowongan/{id}');
+    }
+
     Route::middleware('role:penyedia')->prefix('penyedia')->name('penyedia.')->group(function () {
         Route::get('/lowongan', [LowonganController::class, 'index'])
             ->name('lowongan.index');
@@ -117,22 +121,22 @@ Route::middleware('auth')->group(function () {
         Route::post('/lowongan', [LowonganController::class, 'store'])
             ->name('lowongan.store');
 
-        Route::get('/lowongan/{id}', [LowonganController::class, 'show'])
+        Route::get(PENYEDIA_LOWONGAN_ID_URI, [LowonganController::class, 'show'])
             ->name('lowongan.show');
 
-        Route::get('/lowongan/{id}/edit', [LowonganController::class, 'edit'])
+        Route::get(PENYEDIA_LOWONGAN_ID_URI . '/edit', [LowonganController::class, 'edit'])
             ->name('lowongan.edit');
 
-        Route::put('/lowongan/{id}', [LowonganController::class, 'update'])
+        Route::put(PENYEDIA_LOWONGAN_ID_URI, [LowonganController::class, 'update'])
             ->name('lowongan.update');
         
-        Route::patch('/lowongan/{id}/status', [LowonganController::class, 'toggleStatus'])
+        Route::patch(PENYEDIA_LOWONGAN_ID_URI . '/status', [LowonganController::class, 'toggleStatus'])
             ->name('lowongan.toggle-status');
 
-        Route::delete('/lowongan/{id}', [LowonganController::class, 'destroy'])
+        Route::delete(PENYEDIA_LOWONGAN_ID_URI, [LowonganController::class, 'destroy'])
             ->name('lowongan.destroy');
 
-        Route::get('/lowongan/{id}/pelamar', function ($id) {
+        Route::get(PENYEDIA_LOWONGAN_ID_URI . '/pelamar', function ($id) {
             $user = Auth::user();
             $profil = $user->penyediaProfile;
             abort_unless($profil, 404);
