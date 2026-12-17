@@ -18,7 +18,7 @@ class LowonganTersimpanController extends Controller
     }
 
     /**
-     * F-15: Mengambil daftar lowongan yang disimpan oleh mahasiswa.
+     * F-15 / PBI-25: Mengambil daftar lowongan yang disimpan oleh mahasiswa beserta ringkasan dan filter.
      * GET /api/mahasiswa/lowongan-tersimpan
      */
     public function index(Request $request): JsonResponse
@@ -26,13 +26,24 @@ class LowonganTersimpanController extends Controller
         $user = $request->user();
         $mahasiswa = $this->service->getMahasiswaProfile($user);
 
-        $savedList = $this->service->getSavedLowonganList($mahasiswa, $request->all());
+        $filters = $request->only([
+            'jenis_pekerjaan',
+            'kategori_id',
+            'kategori_slug',
+            'status_aktif',
+            'search',
+            'keyword',
+        ]);
+
+        $savedList = $this->service->getSavedLowonganList($mahasiswa, $filters);
+        $summary = $this->service->getSavedLowonganSummary($mahasiswa);
 
         return response()->json([
             'success' => true,
             'message' => 'Daftar lowongan tersimpan berhasil diambil.',
             'data'    => $savedList,
             'total'   => $savedList->count(),
+            'summary' => $summary,
         ], 200);
     }
 

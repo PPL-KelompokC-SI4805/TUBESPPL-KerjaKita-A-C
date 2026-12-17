@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\KategoriLowongan;
+use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\MahasiswaProfile;
 use App\Models\PenyediaProfile;
@@ -219,5 +220,100 @@ class LowonganTest extends TestCase
     {
         $response = $this->getJson('/api/mahasiswa/lowongan');
         $response->assertStatus(401);
+    }
+
+    /**
+     * PBI-22: Daftar lowongan menyertakan indikator kecocokan keahlian & waktu kerja profil mahasiswa.
+     */
+    public function test_daftar_lowongan_menyertakan_indikator_kecocokan_profil(): void
+    {
+        $this->mahasiswaProfile->update([
+            'keahlian'           => 'React, Figma',
+            'ketersediaan_waktu' => '20 Jam/Minggu',
+        ]);
+
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan?keyword=Frontend');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.kecocokan_profil.keahlian.jumlah_cocok', 1)
+            ->assertJsonPath('data.0.kecocokan_profil.keahlian.skill_cocok', ['React'])
+            ->assertJsonPath('data.0.kecocokan_profil.waktu.cocok', true)
+            ->assertJsonPath('data.0.kecocokan_profil.waktu.status', 'sesuai');
+    }
+
+    /**
+     * PBI-22: Detail lowongan menyertakan indikator kecocokan dan status kelengkapan profil wajib.
+     */
+    public function test_detail_lowongan_menyertakan_kecocokan_dan_status_kelengkapan_profil_wajib(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan/' . $this->activeJob1->id);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.kecocokan_profil.keahlian.status', 'belum_diisi')
+            ->assertJsonPath('data.kecocokan_profil.waktu.status', 'belum_diisi')
+            ->assertJsonPath('data.kelengkapan_profil_wajib.lengkap', false);
+
+        $kekuranganKeys = array_column($response->json('data.kelengkapan_profil_wajib.kekurangan'), 'key');
+        $this->assertContains('program_studi', $kekuranganKeys);
+        $this->assertContains('keahlian', $kekuranganKeys);
+        $this->assertContains('ketersediaan_waktu', $kekuranganKeys);
+        $this->assertContains('cv_file_path', $kekuranganKeys);
+    }
+
+    /**
+     * M5: Mahasiswa dapat mengambil daftar kategori aktif dan memfilter berdasarkan waktu kerja.
+     */
+    public function test_mahasiswa_can_fetch_categories_and_filter_by_waktu_kerja(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        $catResponse = $this->getJson('/api/mahasiswa/lowongan/categories');
+        $catResponse->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $categories = collect($catResponse->json('data'))->keyBy('slug');
+        $this->assertEquals(1, $categories['software-data']['lowongan_count']);
+        $this->assertEquals(1, $categories['ui-ux-design']['lowongan_count']);
+
+        $filterResponse = $this->getJson('/api/mahasiswa/lowongan?waktu_kerja=15-20');
+        $filterResponse->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+        $this->assertEquals('Frontend Developer Intern', $filterResponse->json('data.0.judul_posisi'));
+    }
+
+    /**
+     * M5 / PBI-25: Status sudah_dilamar pada detail lowongan mengecualikan lamaran berstatus Dibatalkan.
+     */
+    public function test_lowongan_sudah_dilamar_excludes_cancelled_lamaran(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        Lamaran::create([
+            'lowongan_id'      => $this->activeJob1->id,
+            'mahasiswa_id'     => $this->mahasiswaProfile->id,
+            'surat_lamaran'    => 'Lamaran dibatalkan',
+            'cv_snapshot_path' => null,
+            'status_lamaran'   => Lamaran::STATUS_DIBATALKAN,
+        ]);
+
+        Lamaran::create([
+            'lowongan_id'      => $this->activeJob2->id,
+            'mahasiswa_id'     => $this->mahasiswaProfile->id,
+            'surat_lamaran'    => 'Lamaran aktif terkirim',
+            'cv_snapshot_path' => 'lamaran_cv/sample.pdf',
+            'status_lamaran'   => Lamaran::STATUS_TERKIRIM,
+        ]);
+
+        $resCancelled = $this->getJson('/api/mahasiswa/lowongan/' . $this->activeJob1->id);
+        $resCancelled->assertStatus(200)
+            ->assertJsonPath('data.sudah_dilamar', false);
+
+        $resActive = $this->getJson('/api/mahasiswa/lowongan/' . $this->activeJob2->id);
+        $resActive->assertStatus(200)
+            ->assertJsonPath('data.sudah_dilamar', true);
     }
 }

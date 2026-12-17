@@ -26,9 +26,11 @@
     <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
         <div class="flex items-center gap-8">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-500/20">KK</div>
-                <span class="font-bold text-xl text-slate-800">KerjaKita</span>
-            </a>
+              <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
+            <img src="{{ asset('images/kerjakita-icon.png') }}"
+                alt="Logo KerjaKita"
+                class="w-10 h-10 object-contain">
+        </a>
             <div class="hidden md:flex items-center gap-2">
                 <a href="{{ route('dashboard') }}" class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition">Beranda</a>
                 <a href="{{ route('penyedia.lowongan.index') }}" class="px-3 py-1.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 transition">Kelola Lowongan</a>

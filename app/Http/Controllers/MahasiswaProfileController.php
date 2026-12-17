@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateMahasiswaProfileRequest;
 use App\Http\Requests\UploadCvRequest;
 use App\Services\MahasiswaProfileService;
+use App\Services\ProfilSinkronisasiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,9 +16,14 @@ class MahasiswaProfileController extends Controller
      */
     protected MahasiswaProfileService $service;
 
-    public function __construct(MahasiswaProfileService $service)
-    {
-        $this->service = $service;
+    protected ProfilSinkronisasiService $sinkronisasiService;
+
+    public function __construct(
+        MahasiswaProfileService $service,
+        ?ProfilSinkronisasiService $sinkronisasiService = null
+    ) {
+        $this->service             = $service;
+        $this->sinkronisasiService = $sinkronisasiService ?? new ProfilSinkronisasiService();
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -38,8 +44,9 @@ class MahasiswaProfileController extends Controller
             'success' => true,
             'message' => 'Data profil mahasiswa berhasil diambil.',
             'data'    => [
-                'email' => $user->email,
+                'email'                    => $user->email,
                 ...$profile->toArray(),
+                'kelengkapan_profil_wajib' => $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($profile),
             ],
         ], 200);
     }
@@ -60,8 +67,9 @@ class MahasiswaProfileController extends Controller
             'success' => true,
             'message' => 'Profil mahasiswa berhasil diperbarui.',
             'data'    => [
-                'email' => $request->user()->email,
+                'email'                    => $request->user()->email,
                 ...$profile->toArray(),
+                'kelengkapan_profil_wajib' => $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($profile),
             ],
         ], 200);
     }

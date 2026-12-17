@@ -9,7 +9,11 @@
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 border border-slate-200">
         <div class="text-center mb-6">
-            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white font-bold text-xl flex items-center justify-center mx-auto mb-3">KK</div>
+           <img
+            src="{{ asset('images/kerjakita-icon.png') }}"
+            alt="Logo KerjaKita"
+            class="h-20 w-20 object-contain mx-auto mb-3"
+            >
             <h1 class="text-2xl font-bold text-slate-800">Masuk ke KerjaKita</h1>
             <p class="text-xs text-slate-500 mt-1">Portal Karir & Magang Mahasiswa</p>
         </div>

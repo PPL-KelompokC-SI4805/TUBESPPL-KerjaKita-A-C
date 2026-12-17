@@ -14,6 +14,13 @@ use Illuminate\Validation\ValidationException;
 
 class LamaranService
 {
+    protected ProfilSinkronisasiService $sinkronisasiService;
+
+    public function __construct(?ProfilSinkronisasiService $sinkronisasiService = null)
+    {
+        $this->sinkronisasiService = $sinkronisasiService ?? new ProfilSinkronisasiService();
+    }
+
     public function getMahasiswaProfile(User $user): MahasiswaProfile
     {
         return MahasiswaProfile::firstOrCreate(
@@ -22,46 +29,73 @@ class LamaranService
         );
     }
 
-    // ───────────── Pengajuan lamaran ─────────────
+// ───────────── Pengajuan lamaran ─────────────
     public function ajukan(User $user, int $lowonganId, ?string $surat): Lamaran
     {
-        $mhs      = $this->getMahasiswaProfile($user);
-        $lowongan = Lowongan::findOrFail($lowonganId);
+    $mhs      = $this->getMahasiswaProfile($user);
+    $lowongan = Lowongan::findOrFail($lowonganId);
 
-        if (!$lowongan->isAktif()) {
-            $this->gagal('lowongan_id', 'Lowongan ini sudah ditutup.');
-        }
-
-        $this->pastikanCvAda($mhs);
-
-        $existing = Lamaran::milik($mhs->id)->where('lowongan_id', $lowongan->id)->first();
-
-        if ($existing && $existing->status_lamaran !== Lamaran::STATUS_DIBATALKAN) {
-            $this->gagal('lowongan_id', 'Anda sudah melamar ke lowongan ini.');
-        }
-
-        return DB::transaction(function () use ($mhs, $lowongan, $surat, $existing) {
-            $data = [
-                'surat_lamaran'    => $surat,
-                'cv_snapshot_path' => $this->buatSnapshotCv($mhs, $lowongan),
-                'status_lamaran'   => Lamaran::STATUS_TERKIRIM,
-            ];
-
-            // Tabel punya unique(mahasiswa_id, lowongan_id): lamaran yang pernah
-            // dibatalkan "dihidupkan lagi", bukan dibuat baris baru.
-            if ($existing) {
-                $existing->update($data);
-                $lamaran = $existing;
-            } else {
-                $lamaran = Lamaran::create($data + [
-                    'mahasiswa_id' => $mhs->id,
-                    'lowongan_id'  => $lowongan->id,
-                ]);
-            }
-
-            return $lamaran->load('lowongan.penyedia');
-        });
+    // Periksa status lowongan.
+    if (!$lowongan->isAktif()) {
+        $this->gagal('lowongan_id', 'Lowongan ini sudah ditutup.');
     }
+
+    // Periksa periode pendaftaran.
+    $hariIni = now()->toDateString();
+
+    if (
+        $lowongan->tanggal_mulai_pendaftaran &&
+        $hariIni < $lowongan->tanggal_mulai_pendaftaran->toDateString()
+    ) {
+        $this->gagal(
+            'lowongan_id',
+            'Pendaftaran lowongan ini belum dibuka.'
+        );
+    }
+
+    if (
+        $lowongan->tanggal_deadline &&
+        $hariIni > $lowongan->tanggal_deadline->toDateString()
+    ) {
+        $this->gagal(
+            'lowongan_id',
+            'Batas akhir pendaftaran lowongan ini sudah lewat.'
+        );
+    }
+
+    $this->pastikanCvAda($mhs);
+    $this->pastikanProfilWajibLengkap($mhs);
+
+    $existing = Lamaran::milik($mhs->id)
+        ->where('lowongan_id', $lowongan->id)
+        ->first();
+
+    if ($existing && $existing->status_lamaran !== Lamaran::STATUS_DIBATALKAN) {
+        $this->gagal('lowongan_id', 'Anda sudah melamar ke lowongan ini.');
+    }
+
+    return DB::transaction(function () use ($mhs, $lowongan, $surat, $existing) {
+        $data = [
+            'surat_lamaran'    => $surat,
+            'cv_snapshot_path' => $this->buatSnapshotCv($mhs, $lowongan),
+            'status_lamaran'   => Lamaran::STATUS_TERKIRIM,
+        ];
+
+        // Lamaran yang pernah dibatalkan diaktifkan kembali.
+        if ($existing) {
+            $existing->update($data);
+            $lamaran = $existing;
+        } else {
+            $lamaran = Lamaran::create($data + [
+                'mahasiswa_id' => $mhs->id,
+                'lowongan_id'  => $lowongan->id,
+            ]);
+        }
+
+        return $lamaran->load('lowongan.penyedia');
+    });
+}
+
 
     // ───────────── Riwayat lamaran ─────────────
     public function riwayat(User $user, ?string $status = null): Collection
@@ -198,6 +232,16 @@ class LamaranService
     {
         if (!$mhs->cv_file_path || !Storage::disk('public')->exists($mhs->cv_file_path)) {
             $this->gagal('cv', 'Unggah CV terlebih dahulu di halaman profil sebelum melamar.');
+        }
+    }
+
+    /** Validasi kelengkapan profil wajib mahasiswa sebelum melamar (PBI-22). */
+    private function pastikanProfilWajibLengkap(MahasiswaProfile $mhs): void
+    {
+        $evaluasi = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mhs, true);
+
+        if (!$evaluasi['lengkap']) {
+            $this->gagal('profil', $evaluasi['pesan'] ?? 'Lengkapi profil wajib Anda sebelum melamar.');
         }
     }
 
