@@ -9,6 +9,10 @@ if (! defined('ROUTE_LOGIN')) {
     define('ROUTE_LOGIN', '/login');
 }
 
+if (! defined('MAHASISWA_ONLY_ERROR_MESSAGE')) {
+    define('MAHASISWA_ONLY_ERROR_MESSAGE', 'Halaman ini khusus untuk peran mahasiswa.');
+}
+
 Route::get('/', function () {
     return redirect(ROUTE_LOGIN);
 });
