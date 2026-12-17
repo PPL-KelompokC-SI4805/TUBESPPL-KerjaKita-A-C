@@ -8,13 +8,15 @@
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col">
     <!-- Navbar (Menyesuaikan status login pengguna) -->
-    <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
-        <div class="flex items-center gap-8">
-            <a href="{{ Auth::check() ? route('dashboard') : route('login') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-500/20">KK</div>
-                <span class="font-bold text-xl text-slate-800">KerjaKita</span>
-            </a>
-
+  <nav class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
+    <div class="flex items-center gap-5">
+        <a href="{{ route('dashboard') }}" class="flex items-center">
+            <img
+                src="{{ asset('images/kerjakita-icon.png') }}"
+                alt="Logo KerjaKita"
+                class="w-9 h-9 object-contain"
+            >
+        </a>
             @auth
                 @if(Auth::user()->role === 'mahasiswa')
                 <div class="hidden md:flex items-center gap-2">
