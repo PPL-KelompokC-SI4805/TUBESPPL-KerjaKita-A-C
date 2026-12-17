@@ -40,11 +40,20 @@ class Lowongan extends Model
     }
 
     /**
-     * Cek apakah lowongan aktif.
+     * Cek apakah tanggal akhir pendaftaran lowongan sudah melewati hari ini.
+     */
+    public function isKedaluwarsa(): bool
+    {
+        return $this->tanggal_deadline !== null
+            && $this->tanggal_deadline->toDateString() < now()->toDateString();
+    }
+
+    /**
+     * Cek apakah lowongan aktif dan belum melewati tanggal deadline.
      */
     public function isAktif(): bool
     {
-        return (bool) $this->status_aktif;
+        return (bool) $this->status_aktif && !$this->isKedaluwarsa();
     }
 
     /**
@@ -57,11 +66,28 @@ class Lowongan extends Model
     }
 
     /**
-     * Scope untuk mengambil lowongan aktif saja.
+     * Menutup otomatis seluruh lowongan aktif yang sudah melewati tanggal deadline.
+     */
+    public static function tutupKedaluwarsa(?int $penyediaId = null): int
+    {
+        return static::query()
+            ->when($penyediaId !== null, fn (Builder $q) => $q->where('penyedia_id', $penyediaId))
+            ->where('status_aktif', true)
+            ->whereNotNull('tanggal_deadline')
+            ->whereDate('tanggal_deadline', '<', now()->toDateString())
+            ->update(['status_aktif' => false]);
+    }
+
+    /**
+     * Scope untuk mengambil lowongan aktif yang belum melewati deadline.
      */
     public function scopeAktif(Builder $query): Builder
     {
-        return $query->where('status_aktif', true);
+        return $query->where('status_aktif', true)
+            ->where(function (Builder $q) {
+                $q->whereNull('tanggal_deadline')
+                    ->orWhereDate('tanggal_deadline', '>=', now()->toDateString());
+            });
     }
 
     /**

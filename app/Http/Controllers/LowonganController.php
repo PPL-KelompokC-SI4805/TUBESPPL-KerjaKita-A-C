@@ -68,6 +68,8 @@ class LowonganController extends Controller
                 );
         }
 
+        Lowongan::tutupKedaluwarsa($penyedia->id);
+
         $lowongan = $penyedia->lowongan()->latest()->get();
 
         return view('penyedia.lowongan-index', compact('lowongan'));
@@ -96,6 +98,8 @@ class LowonganController extends Controller
 
         // Web Penyedia
         $penyedia = auth()->user()->penyediaProfile;
+
+        Lowongan::tutupKedaluwarsa($penyedia->id);
 
         $lowongan = $penyedia->lowongan()
             ->with('kategori')
@@ -197,7 +201,12 @@ class LowonganController extends Controller
             'kompensasi' => 'nullable|string|max:255',
         ]);
 
-        $lowongan->update($validated);
+        $payload = $validated;
+        if (\Illuminate\Support\Carbon::parse($validated['tanggal_deadline'])->toDateString() < now()->toDateString()) {
+            $payload['status_aktif'] = false;
+        }
+
+        $lowongan->update($payload);
 
         return redirect()
             ->route('penyedia.lowongan.show', $lowongan->id)
@@ -212,6 +221,12 @@ class LowonganController extends Controller
         $penyedia = auth()->user()->penyediaProfile;
 
         $lowongan = $penyedia->lowongan()->findOrFail($id);
+
+        if (!$lowongan->status_aktif && $lowongan->isKedaluwarsa()) {
+            return redirect()
+                ->route('penyedia.lowongan.index')
+                ->with('error', 'Lowongan tidak dapat diaktifkan karena tanggal akhir pendaftaran sudah lewat. Perbarui tanggal deadline terlebih dahulu.');
+        }
 
         $lowongan->update([
             'status_aktif' => !$lowongan->status_aktif,
