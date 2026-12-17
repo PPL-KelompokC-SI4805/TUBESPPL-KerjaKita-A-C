@@ -405,4 +405,33 @@ class LowonganTersimpanTest extends TestCase
             ->assertJson(['success' => true, 'total' => 1]);
         $this->assertEquals('Product Designer Freelance', $resCombined->json('data.0.lowongan.judul_posisi'));
     }
+
+    /**
+     * PBI-25: Lowongan tersimpan dengan lamaran berstatus Dibatalkan tetap boleh dilamar ulang (bisa_dilamar = true).
+     */
+    public function test_cancelled_lamaran_still_marks_saved_lowongan_as_bisa_dilamar(): void
+    {
+        Sanctum::actingAs($this->mahasiswaUser);
+
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $this->mahasiswaProfile->id,
+            'lowongan_id'  => $this->job->id,
+        ]);
+
+        Lamaran::create([
+            'lowongan_id'      => $this->job->id,
+            'mahasiswa_id'     => $this->mahasiswaProfile->id,
+            'surat_lamaran'    => 'Lamaran lama yang dibatalkan',
+            'cv_snapshot_path' => null,
+            'status_lamaran'   => Lamaran::STATUS_DIBATALKAN,
+        ]);
+
+        $response = $this->getJson('/api/mahasiswa/lowongan-tersimpan');
+        $response->assertStatus(200);
+
+        $item = $response->json('data.0');
+        $this->assertFalse($item['sudah_dilamar']);
+        $this->assertTrue($item['bisa_dilamar']);
+        $this->assertEquals(Lamaran::STATUS_DIBATALKAN, $item['status_lamaran']);
+    }
 }
