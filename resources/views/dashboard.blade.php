@@ -8,14 +8,15 @@
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col">
     <!-- Navbar -->
-    <a href="{{ route('dashboard') }}"
-    class="flex items-center shrink-0">
-    <img
-        src="{{ asset('images/kerjakita-logo.png') }}"
-        alt="Logo KerjaKita"
-        class="h-14 w-auto object-contain"
-    >
-</a>
+    <nav class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-6">
+            <a href="{{ route('dashboard') }}" class="flex items-center shrink-0">
+                <img
+                    src="{{ asset('images/kerjakita-logo.png') }}"
+                    alt="Logo KerjaKita"
+                    class="h-10 w-auto object-contain"
+                >
+            </a>
 
             @if(Auth::user()->role === 'mahasiswa')
             <div class="hidden md:flex items-center gap-2">
