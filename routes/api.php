@@ -9,6 +9,8 @@ use App\Http\Controllers\LowonganTersimpanController;
 use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\PelamarController;
 
+const API_PROFILE = '/profile';
+
 // ─── Route yang memerlukan autentikasi (Sanctum) ─────────────────────
 Route::middleware('auth:sanctum')->group(function () {
 
@@ -17,10 +19,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:mahasiswa')->prefix('mahasiswa')->group(function () {
 
         // F-04: Melihat profil mahasiswa
-        Route::get('/profile', [MahasiswaProfileController::class, 'show']);
+        Route::get(API_PROFILE, [MahasiswaProfileController::class, 'show']);
 
         // F-05: Mengubah profil mahasiswa
-        Route::put('/profile', [MahasiswaProfileController::class, 'update']);
+        Route::put(API_PROFILE, [MahasiswaProfileController::class, 'update']);
 
         // F-06: Unggah / ganti CV
         Route::post('/profile/cv', [MahasiswaProfileController::class, 'uploadCv']);
@@ -61,10 +63,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:penyedia')->prefix('penyedia')->group(function () {
 
         // F-07: Melihat profil organisasi
-        Route::get('/profile', [PenyediaProfileController::class, 'show']);
+        Route::get(API_PROFILE, [PenyediaProfileController::class, 'show']);
 
         // F-08: Mengubah profil organisasi
-        Route::put('/profile', [PenyediaProfileController::class, 'update']);
+        Route::put(API_PROFILE, [PenyediaProfileController::class, 'update']);
 
         // F-09: Unggah / ganti logo
         Route::post('/profile/logo', [PenyediaProfileController::class, 'uploadLogo']);
@@ -80,4 +82,5 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa
     Route::get('/dashboard-stats', [MahasiswaProfileController::class, 'dashboardStats']);
+
 });

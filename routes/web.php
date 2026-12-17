@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LowonganController;
 
+const ROUTE_LOGIN = '/login';
+
 Route::get('/', function () {
-    return redirect('/login');
+    return redirect(ROUTE_LOGIN);
 });
 
 // M7: Halaman Bantuan & Panduan Registrasi / Kemitraan (F-21 / PBI-21)
@@ -17,8 +19,8 @@ Route::get('/bantuan', function () {
 
 // Guest Routes (Belum Login)
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::get(ROUTE_LOGIN, [AuthController::class, 'showLogin'])->name('login');
+    Route::post(ROUTE_LOGIN, [AuthController::class, 'login']);
     
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
@@ -91,7 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mahasiswa/profil', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {
-            return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran mahasiswa.');
+            return redirect()->route('dashboard')->with('error', MAHASISWA_ONLY_ERROR_MESSAGE);
         }
 
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
@@ -163,7 +165,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mahasiswa/lowongan', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {
-            return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran mahasiswa.');
+            return redirect()->route('dashboard')->with('error', MAHASISWA_ONLY_ERROR_MESSAGE);
         }
 
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
@@ -178,7 +180,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mahasiswa/lowongan-tersimpan', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {
-            return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran mahasiswa.');
+            return redirect()->route('dashboard')->with('error', MAHASISWA_ONLY_ERROR_MESSAGE);
         }
 
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
@@ -193,7 +195,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mahasiswa/lamaran', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {
-            return redirect()->route('dashboard')->with('error', 'Halaman ini khusus untuk peran mahasiswa.');
+            return redirect()->route('dashboard')->with('error', MAHASISWA_ONLY_ERROR_MESSAGE);
         }
 
         $token = $user->createToken('web-session-' . $user->id)->plainTextToken;
