@@ -126,11 +126,14 @@ class Lowongan extends Model
     }
 
     /**
-     * Cek apakah lowongan sudah pernah dilamar oleh mahasiswa tertentu (F-16).
+     * Cek apakah lowongan memiliki lamaran aktif (bukan Dibatalkan) dari mahasiswa tertentu (F-16 / PBI-25).
      */
     public function sudahDilamar(int $mahasiswaId): bool
     {
-        return $this->lamaran()->where('mahasiswa_id', $mahasiswaId)->exists();
+        return $this->lamaran()
+            ->where('mahasiswa_id', $mahasiswaId)
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->exists();
     }
 
     /**

@@ -53,8 +53,8 @@
                         <a href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="px-3 py-2 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition flex items-center gap-1.5">
                             Lowongan Tersimpan
                         </a>
-                        <a href="{{ route('mahasiswa.lamaran') }}" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition py-5">
-                        Riwayat Lamaran
+                        <a href="{{ route('mahasiswa.lamaran') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5">
+                            Riwayat Lamaran
                         </a>
                         <a href="{{ route('mahasiswa.profil') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition">
                             Profil Mahasiswa
@@ -87,6 +87,7 @@
     <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-around text-xs font-semibold">
         <a href="{{ route('mahasiswa.lowongan') }}" class="text-slate-600">Cari Lowongan</a>
         <a href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="text-blue-600 font-bold border-b-2 border-blue-600 pb-1">Tersimpan</a>
+        <a href="{{ route('mahasiswa.lamaran') }}" class="text-slate-600">Lamaran</a>
         <a href="{{ route('mahasiswa.profil') }}" class="text-slate-600">Profil</a>
     </div>
 
@@ -350,6 +351,57 @@
                     </button>
                     <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
                         Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL: AJUKAN LAMARAN CEPAT (PBI-25 / M6: F-16)                -->
+    <!-- ============================================================== -->
+    <div id="applySavedJobModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">Ajukan Lamaran Cepat</h3>
+                </div>
+                <button type="button" onclick="closeApplySavedModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 mb-4 text-xs">
+                <p class="font-extrabold text-slate-900" id="applySavedJobTitle">-</p>
+                <p class="text-slate-500 mt-0.5" id="applySavedCompanyName">-</p>
+            </div>
+
+            <div id="applySavedErrorBox" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                <p id="applySavedErrorText" class="font-semibold"></p>
+                <a id="applySavedProfileLink" href="{{ route('mahasiswa.profil') }}" class="hidden mt-2 inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">
+                    Lengkapi Profil &amp; Unggah CV &rarr;
+                </a>
+            </div>
+
+            <form id="applySavedJobForm" onsubmit="handleApplySavedSubmit(event)" class="space-y-4">
+                <input type="hidden" id="applySavedJobId" value="">
+                <div>
+                    <label for="applySavedSuratLamaran" class="block text-xs font-bold text-slate-700 mb-1">
+                        Surat Lamaran / Pengantar Singkat untuk Mitra
+                    </label>
+                    <textarea id="applySavedSuratLamaran" rows="4" maxlength="3000"
+                              placeholder="Perkenalkan diri Anda secara singkat, jelaskan ketertarikan pada posisi ini, dan relevansi keahlian Anda..."
+                              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></textarea>
+                    <p class="text-[10px] text-slate-400 mt-1">CV PDF aktif di profil Anda akan otomatis dilampirkan sebagai snapshot saat lamaran dikirim.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeApplySavedModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitApplySaved" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5">
+                        <span id="btnSubmitApplySavedText">Kirim Lamaran Sekarang</span>
                     </button>
                 </div>
             </form>
@@ -622,11 +674,23 @@
 
                         <!-- Right Actions -->
                         <div class="flex items-center gap-2 sm:self-start shrink-0">
-                            <button type="button" onclick="handleApplyDirect('${job.judul_posisi}', '${job.penyedia?.nama_organisasi || ''}')" 
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
-                                <span>Ajukan Lamaran</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </button>
+                            ${sudahDilamar
+                                ? `<button type="button" disabled
+                                        class="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
+                                    <span>&#10003; Sudah Dilamar</span>
+                                </button>`
+                                : (!isAktif
+                                    ? `<button type="button" disabled title="Lowongan ini sudah ditutup oleh penyedia"
+                                            class="px-4 py-2 bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
+                                        <span>Lowongan Ditutup</span>
+                                    </button>`
+                                    : `<button type="button" onclick="openApplySavedModal(${job.id})"
+                                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                        <span>Ajukan Lamaran</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                    </button>`
+                                )
+                            }
 
                             <!-- Edit Note Button -->
                             <button type="button" onclick="openEditNoteModal(${item.id}, ${job.id}, '${escapeHtml(job.judul_posisi)}', '${escapeHtml(item.catatan_pribadi || '')}')" 
@@ -662,13 +726,15 @@
                         <textarea
                             id="inline-note-${job.id}"
                             rows="2"
+                            maxlength="2000"
                             oninput="handleInlineNoteInput(${item.id}, ${job.id})"
                             onblur="saveInlineNote(${item.id}, ${job.id})"
                             placeholder="Tulis catatan persiapan, deadline, portofolio, atau jadwal kuliah di sini..."
                             class="w-full p-2.5 bg-white/90 border border-blue-200/80 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-none"
                         >${escapeHtml(item.catatan_pribadi || '')}</textarea>
+                        <p id="inline-note-error-${job.id}" class="hidden mt-1 text-[10px] font-semibold text-rose-600"></p>
                         <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                            <span>Tersimpan otomatis secara real-time. Hanya terlihat oleh Anda.</span>
+                            <span>Tersimpan otomatis secara real-time. <span id="inline-note-count-${job.id}" class="font-semibold text-slate-600">${(item.catatan_pribadi || '').length}/2000</span> karakter</span>
                             <button type="button" id="btn-save-inline-note-${job.id}" onclick="saveInlineNote(${item.id}, ${job.id}, true)" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition">
                                 Simpan Catatan
                             </button>
@@ -756,6 +822,7 @@
         // ==========================================
         // EDIT CATATAN PRIBADI REAL-TIME INLINE (PBI-25)
         // ==========================================
+        const MAX_NOTE_LENGTH = 2000;
         const inlineNoteTimers = {};
 
         function setInlineNoteStatus(jobId, text, tone = 'slate') {
@@ -773,7 +840,42 @@
             badge.innerText = text;
         }
 
+        function setInlineNoteError(jobId, message = '') {
+            const errEl = document.getElementById(`inline-note-error-${jobId}`);
+            if (!errEl) return;
+
+            if (message) {
+                errEl.innerText = message;
+                errEl.classList.remove('hidden');
+            } else {
+                errEl.innerText = '';
+                errEl.classList.add('hidden');
+            }
+        }
+
+        function updateInlineNoteCounter(jobId, length) {
+            const countEl = document.getElementById(`inline-note-count-${jobId}`);
+            if (!countEl) return;
+
+            countEl.innerText = `${length}/${MAX_NOTE_LENGTH}`;
+            countEl.className = length > MAX_NOTE_LENGTH
+                ? 'font-bold text-rose-600'
+                : (length >= MAX_NOTE_LENGTH - 150 ? 'font-semibold text-amber-600' : 'font-semibold text-slate-600');
+        }
+
         function handleInlineNoteInput(savedId, jobId) {
+            const textarea = document.getElementById(`inline-note-${jobId}`);
+            const len = textarea ? textarea.value.length : 0;
+            updateInlineNoteCounter(jobId, len);
+
+            if (len > MAX_NOTE_LENGTH) {
+                setInlineNoteStatus(jobId, 'Melebihi batas', 'rose');
+                setInlineNoteError(jobId, `Catatan pribadi maksimal ${MAX_NOTE_LENGTH.toLocaleString('id-ID')} karakter.`);
+                clearTimeout(inlineNoteTimers[jobId]);
+                return;
+            }
+
+            setInlineNoteError(jobId, '');
             setInlineNoteStatus(jobId, 'Mengetik...', 'amber');
 
             clearTimeout(inlineNoteTimers[jobId]);
@@ -789,6 +891,15 @@
             if (!textarea) return;
 
             const newNote = textarea.value.trim();
+            updateInlineNoteCounter(jobId, textarea.value.length);
+
+            if (newNote.length > MAX_NOTE_LENGTH) {
+                setInlineNoteStatus(jobId, 'Melebihi batas', 'rose');
+                setInlineNoteError(jobId, `Catatan pribadi maksimal ${MAX_NOTE_LENGTH.toLocaleString('id-ID')} karakter.`);
+                return;
+            }
+
+            setInlineNoteError(jobId, '');
             const item = allSavedItems.find(i => i.id == savedId || i.lowongan_id == jobId);
             const currentSavedNote = (item?.catatan_pribadi || '').trim();
 
@@ -815,8 +926,12 @@
                 }
             } catch (error) {
                 console.error('Error auto-saving note:', error);
+                const errMsg = error.response?.data?.errors?.catatan_pribadi?.[0]
+                    || error.response?.data?.message
+                    || 'Gagal memperbarui catatan pribadi.';
                 setInlineNoteStatus(jobId, 'Gagal menyimpan', 'rose');
-                showToast('Galat', 'Gagal memperbarui catatan pribadi.', 'error');
+                setInlineNoteError(jobId, errMsg);
+                showToast('Galat', errMsg, 'error');
             }
         }
 
@@ -881,8 +996,102 @@
             }
         }
 
-        function handleApplyDirect(jobTitle, company) {
-            alert(`Anda memilih untuk melamar posisi "${jobTitle}" di ${company}.\n\nFormulir pengajuan lamaran interaktif berada pada Modul M6 (F-16: Mengajukan Lamaran).`);
+        // ==========================================
+        // PENGAJUAN LAMARAN CEPAT (PBI-25 / M6: F-16)
+        // ==========================================
+        function openApplySavedModal(jobId) {
+            const item = allSavedItems.find(i => i.lowongan_id == jobId || i.lowongan?.id == jobId);
+            const job = item?.lowongan;
+            if (!job) return;
+
+            if (!job.status_aktif) {
+                showToast('Lowongan Ditutup', 'Lowongan ini sudah ditutup oleh penyedia sehingga tidak dapat dilamar.', 'error');
+                return;
+            }
+
+            if (item?.sudah_dilamar) {
+                showToast('Sudah Dilamar', 'Anda sudah mengajukan lamaran pada lowongan ini.');
+                return;
+            }
+
+            document.getElementById('applySavedJobId').value = job.id;
+            document.getElementById('applySavedJobTitle').innerText = job.judul_posisi || '-';
+            document.getElementById('applySavedCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applySavedSuratLamaran').value = '';
+
+            const errBox = document.getElementById('applySavedErrorBox');
+            const errText = document.getElementById('applySavedErrorText');
+            const profileLink = document.getElementById('applySavedProfileLink');
+            if (errBox) errBox.classList.add('hidden');
+            if (errText) errText.innerText = '';
+            if (profileLink) profileLink.classList.add('hidden');
+
+            document.getElementById('applySavedJobModal').classList.remove('hidden');
+        }
+
+        function closeApplySavedModal() {
+            document.getElementById('applySavedJobModal').classList.add('hidden');
+        }
+
+        async function handleApplySavedSubmit(event) {
+            event.preventDefault();
+
+            const jobId = Number(document.getElementById('applySavedJobId').value);
+            const suratLamaran = document.getElementById('applySavedSuratLamaran').value.trim();
+            const submitBtn = document.getElementById('btnSubmitApplySaved');
+            const submitText = document.getElementById('btnSubmitApplySavedText');
+
+            submitBtn.disabled = true;
+            submitText.innerText = 'Mengirim...';
+
+            try {
+                const response = await axios.post('/api/mahasiswa/lamaran', {
+                    lowongan_id: jobId,
+                    surat_lamaran: suratLamaran || null
+                });
+
+                if (response.data && response.data.success) {
+                    closeApplySavedModal();
+                    showToast('Lamaran Terkirim', response.data.message || 'Lamaran berhasil dikirim ke mitra.');
+
+                    const item = allSavedItems.find(i => i.lowongan_id == jobId || i.lowongan?.id == jobId);
+                    if (item) {
+                        item.sudah_dilamar = true;
+                        item.status_lamaran = response.data.data?.status_lamaran || 'Terkirim';
+                        item.bisa_dilamar = false;
+                        if (item.lowongan) {
+                            item.lowongan.sudah_dilamar = true;
+                        }
+                    }
+                    renderSavedList();
+                }
+            } catch (error) {
+                console.error('Error submitting quick application:', error);
+                const errors = error.response?.data?.errors || {};
+                const errMsg = Object.keys(errors).length > 0
+                    ? Object.values(errors).flat()[0]
+                    : (error.response?.data?.message || 'Gagal mengirim lamaran.');
+
+                const errBox = document.getElementById('applySavedErrorBox');
+                const errText = document.getElementById('applySavedErrorText');
+                const profileLink = document.getElementById('applySavedProfileLink');
+
+                if (errBox && errText) {
+                    errText.innerText = errMsg;
+                    errBox.classList.remove('hidden');
+                }
+
+                const needsProfileOrCv = Boolean(errors.cv || errors.profil)
+                    || /cv|profil/i.test(errMsg);
+                if (profileLink) {
+                    profileLink.classList.toggle('hidden', !needsProfileOrCv);
+                }
+
+                showToast('Gagal Mengajukan Lamaran', errMsg, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitText.innerText = 'Kirim Lamaran Sekarang';
+            }
         }
 
         function showNotice(msg) {
