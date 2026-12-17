@@ -115,7 +115,7 @@
         @if(Auth::user()->role === 'mahasiswa' && !empty($dashboardData))
 
         <!-- PBI-20: Panel Dashboard Statistik Mahasiswa -->
-        <section class="mb-8">
+        <section class="mb-8" dusk="panel-statistik">
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-lg font-bold text-slate-800">
@@ -143,7 +143,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
 
                 <!-- Metrik 1 -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div dusk="stat-kelengkapan" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                             Kelengkapan Profil
@@ -166,7 +166,7 @@
                 </div>
 
                 <!-- Metrik 2 -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div dusk="stat-total-lamaran" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                             Total Lamaran
@@ -189,7 +189,7 @@
                 </div>
 
                 <!-- Metrik 3 -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div dusk="stat-diterima" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                             Sudah Diterima
@@ -212,7 +212,7 @@
                 </div>
 
                 <!-- Metrik 4 -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div dusk="stat-belum-diterima" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                             Belum Diterima
@@ -239,7 +239,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                 <!-- Kelengkapan Profil -->
-                <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div dusk="checklist-profil" class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <h3 class="font-bold text-slate-800 text-sm">
@@ -270,7 +270,7 @@
                 </div>
 
                 <!-- Lamaran Terbaru -->
-                <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div dusk="lamaran-terbaru" class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <div>
@@ -321,7 +321,7 @@
 
                     <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
                         <span class="text-slate-500">Arsip Lowongan Tersimpan:</span>
-                        <a href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="font-bold text-indigo-600 hover:text-indigo-700">
+                        <a dusk="link-lowongan-tersimpan" href="{{ route('mahasiswa.lowongan_tersimpan') }}" class="font-bold text-indigo-600 hover:text-indigo-700">
                             {{ $dashboardData['lowongan_simpan'] }} Lowongan &rarr;
                         </a>
                     </div>
