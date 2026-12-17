@@ -9,7 +9,9 @@ use App\Http\Controllers\LowonganTersimpanController;
 use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\PelamarController;
 
-const API_PROFILE = '/profile';
+if (! defined('API_PROFILE')) {
+    define('API_PROFILE', '/profile');
+}
 
 // ─── Route yang memerlukan autentikasi (Sanctum) ─────────────────────
 Route::middleware('auth:sanctum')->group(function () {

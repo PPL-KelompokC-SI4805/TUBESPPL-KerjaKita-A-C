@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LowonganController;
 
-const ROUTE_LOGIN = '/login';
+if (! defined('ROUTE_LOGIN')) {
+    define('ROUTE_LOGIN', '/login');
+}
 
 Route::get('/', function () {
     return redirect(ROUTE_LOGIN);
