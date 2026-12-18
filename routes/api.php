@@ -88,6 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/lowongan/{id}/pelamar', [PelamarController::class, 'index']);
         
         Route::get(API_LAMARAN_ID_URI . '/cv', [PelamarController::class, 'unduhCv']);
+        Route::patch(API_LAMARAN_ID_URI . '/status', [PelamarController::class, 'updateStatus']);
     });
 
     // F-20 (PBI-20): Dashboard Statistik & Overview Mahasiswa

@@ -79,6 +79,7 @@ class LamaranService
             'surat_lamaran'    => $surat,
             'cv_snapshot_path' => $this->buatSnapshotCv($mhs, $lowongan),
             'status_lamaran'   => Lamaran::STATUS_TERKIRIM,
+            'catatan_penyedia' => null,
         ];
 
         // Lamaran yang pernah dibatalkan diaktifkan kembali.
@@ -175,11 +176,12 @@ class LamaranService
             ->latest()
             ->get()
             ->map(fn (Lamaran $l) => [
-                'id'             => $l->id,
-                'status_lamaran' => $l->status_lamaran,
-                'surat_lamaran'  => $l->surat_lamaran,
-                'ada_cv'         => $this->snapshotAda($l),
-                'tanggal_lamar'  => $l->created_at,
+                'id'               => $l->id,
+                'status_lamaran'   => $l->status_lamaran,
+                'catatan_penyedia' => $l->catatan_penyedia,
+                'surat_lamaran'    => $l->surat_lamaran,
+                'ada_cv'           => $this->snapshotAda($l),
+                'tanggal_lamar'    => $l->created_at,
                 'mahasiswa'      => [
                     'nama_lengkap'       => $l->mahasiswa->nama_lengkap,
                     'email'              => $l->mahasiswa->user->email ?? null,
@@ -200,19 +202,14 @@ class LamaranService
         return ['lowongan' => $lowongan, 'pelamar' => $pelamar];
     }
 
-    // ───────────── PBI-26: Unduh snapshot CV pelamar ─────────────
+    // ───────────── PBI-26: Unduh snapshot CV & ubah status pelamar ─────────────
     /**
      * Mengembalikan lamaran yang CV-nya boleh diunduh penyedia ini.
      * 404 jika lamaran bukan milik lowongan penyedia, sudah dibatalkan, atau file hilang.
      */
     public function cvPelamar(User $penyediaUser, int $lamaranId): Lamaran
     {
-        $penyedia = PenyediaProfile::where('user_id', $penyediaUser->id)->firstOrFail();
-
-        $lamaran = Lamaran::with('mahasiswa')
-            ->whereHas('lowongan', fn ($q) => $q->where('penyedia_id', $penyedia->id))
-            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
-            ->findOrFail($lamaranId);
+        $lamaran = $this->cariLamaranMilikPenyedia($penyediaUser, $lamaranId);
 
         if (!$this->snapshotAda($lamaran)) {
             abort(404, 'File CV pelamar tidak ditemukan.');
@@ -221,7 +218,42 @@ class LamaranService
         return $lamaran;
     }
 
+    /**
+     * Memperbarui status lamaran dan catatan feedback opsional oleh penyedia pemilik lowongan.
+     * 404 jika lamaran bukan milik lowongan penyedia atau sudah dibatalkan mahasiswa.
+     *
+     * @param  array{status_lamaran: string, catatan_penyedia?: string|null}  $data
+     */
+    public function ubahStatusPelamar(User $penyediaUser, int $lamaranId, array $data): Lamaran
+    {
+        $statusBaru = $data['status_lamaran'] ?? '';
+        if (!in_array($statusBaru, Lamaran::STATUS_PENYEDIA, true)) {
+            $this->gagal('status_lamaran', 'Status lamaran tidak valid.');
+        }
+
+        $lamaran = $this->cariLamaranMilikPenyedia($penyediaUser, $lamaranId);
+
+        $perubahan = ['status_lamaran' => $statusBaru];
+        if (array_key_exists('catatan_penyedia', $data)) {
+            $catatan = is_string($data['catatan_penyedia']) ? trim($data['catatan_penyedia']) : null;
+            $perubahan['catatan_penyedia'] = $catatan !== '' ? $catatan : null;
+        }
+
+        $lamaran->update($perubahan);
+
+        return $lamaran->fresh('mahasiswa');
+    }
+
     // ───────────── Helper ─────────────
+    private function cariLamaranMilikPenyedia(User $penyediaUser, int $lamaranId): Lamaran
+    {
+        $penyedia = PenyediaProfile::where('user_id', $penyediaUser->id)->firstOrFail();
+
+        return Lamaran::with('mahasiswa')
+            ->whereHas('lowongan', fn ($q) => $q->where('penyedia_id', $penyedia->id))
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->findOrFail($lamaranId);
+    }
     private function snapshotAda(Lamaran $lamaran): bool
     {
         return $lamaran->cv_snapshot_path

@@ -358,7 +358,7 @@
                 const tanggal = item.created_at
                     ? new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
                     : '-';
-                const bisaUbah = ['Terkirim', 'Ditinjau'].includes(item.status_lamaran);
+                const bisaUbah = item.status_lamaran === 'Terkirim';
 
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs hover:border-blue-300 transition">
@@ -412,9 +412,30 @@
                                 <p class="text-xs text-slate-600 whitespace-pre-line leading-relaxed">${escapeHtml(item.surat_lamaran)}</p>
                             </div>
                         ` : ''}
+
+                        ${renderFeedbackMitra(item)}
                     </div>
                 `;
             }).join('');
+        }
+
+        function renderFeedbackMitra(item) {
+            if (!item.catatan_penyedia) return '';
+
+            const tema = {
+                'Diterima': 'bg-emerald-50/80 border-emerald-200 text-emerald-900',
+                'Ditolak': 'bg-red-50/80 border-red-200 text-red-900',
+                'Ditinjau': 'bg-amber-50/80 border-amber-200 text-amber-900',
+            }[item.status_lamaran] || 'bg-blue-50/70 border-blue-200 text-slate-800';
+
+            return `
+                <div class="mt-4 p-4 rounded-2xl border ${tema}">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider opacity-80 mb-1">
+                        Keterangan / Feedback dari Mitra
+                    </p>
+                    <p class="text-xs whitespace-pre-line leading-relaxed">${escapeHtml(item.catatan_penyedia)}</p>
+                </div>
+            `;
         }
 
         function getStatusBadge(status) {

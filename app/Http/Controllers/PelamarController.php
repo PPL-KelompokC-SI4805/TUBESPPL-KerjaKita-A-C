@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateStatusLamaranRequest;
 use App\Services\LamaranService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,5 +44,25 @@ class PelamarController extends Controller
             'CV_' . $nama . '.pdf',
             ['Content-Type' => 'application/pdf']
         );
+    }
+
+    // PATCH /api/penyedia/lamaran/{id}/status
+    public function updateStatus(UpdateStatusLamaranRequest $request, int $id): JsonResponse
+    {
+        $lamaran = $this->service->ubahStatusPelamar(
+            $request->user(),
+            $id,
+            $request->validated()
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status lamaran berhasil diperbarui menjadi ' . $lamaran->status_lamaran . '.',
+            'data'    => [
+                'id'               => $lamaran->id,
+                'status_lamaran'   => $lamaran->status_lamaran,
+                'catatan_penyedia' => $lamaran->catatan_penyedia,
+            ],
+        ]);
     }
 }

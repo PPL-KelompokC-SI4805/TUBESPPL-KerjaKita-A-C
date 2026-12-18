@@ -175,6 +175,59 @@ class DaftarPelamarPenyediaTest extends DuskTestCase
     }
 
     /**
+     * PBI-26: Penyedia dapat mengubah status lamaran pelamar melalui dropdown tabel
+     * maupun tombol keputusan di modal Lihat Profil, serta status baru tercermin
+     * dan mengunci aksi edit/batal pada halaman riwayat mahasiswa.
+     */
+    public function test_penyedia_dapat_mengubah_status_pelamar_dari_tabel_dan_modal(): void
+    {
+        $lowongan = $this->buatLowonganMitra('Fullstack Engineer Intern');
+        $pelamar = $this->buatPelamar(['nama_lengkap' => self::NAMA_PELAMAR_UTAMA]);
+
+        $lamaran = Lamaran::create([
+            'lowongan_id'    => $lowongan->id,
+            'mahasiswa_id'   => $pelamar->id,
+            'surat_lamaran'  => 'Siap mengikuti seluruh tahapan seleksi.',
+            'status_lamaran' => Lamaran::STATUS_TERKIRIM,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($lowongan, $pelamar, $lamaran) {
+            $selectBaris = 'select[data-aksi="status"][data-id="' . $lamaran->id . '"]';
+            $feedbackMitra = 'Selamat! Silakan cek email kampus untuk jadwal onboarding Senin pukul 09.00 WIB.';
+
+            // 1. Ubah status dari Terkirim -> Ditinjau lewat dropdown tabel (tanpa catatan)
+            $browser->loginAs($lowongan->penyedia->user)
+                ->visit($this->urlDaftarPelamar($lowongan))
+                ->waitForText(self::NAMA_PELAMAR_UTAMA, 15)
+                ->select($selectBaris, Lamaran::STATUS_DITINJAU)
+                ->waitForText('Status lamaran berhasil diperbarui menjadi Ditinjau.', 10)
+                ->assertSelected($selectBaris, Lamaran::STATUS_DITINJAU);
+
+            // 2. Buka modal Lihat Profil, tulis feedback opsional, lalu tetapkan keputusan Terima
+            $browser->click('button[data-aksi="profil"]')
+                ->waitFor('#m-nama', 5)
+                ->assertSeeIn('#m-status-badge', Lamaran::STATUS_DITINJAU)
+                ->type('#m-catatan', $feedbackMitra)
+                ->click('#m-btn-terima')
+                ->waitForDialog(5)
+                ->acceptDialog()
+                ->waitForText('Status lamaran berhasil diperbarui menjadi Diterima.', 10)
+                ->assertSeeIn('#m-status-badge', Lamaran::STATUS_DITERIMA)
+                ->click('#m-tutup2')
+                ->assertSee('Ada catatan');
+
+            // 3. Verifikasi dari sisi Mahasiswa: status Diterima, feedback mitra tampil, & aksi terkunci
+            $browser->loginAs($pelamar->user)
+                ->visit('/mahasiswa/lamaran')
+                ->waitForText($lowongan->judul_posisi, 15)
+                ->assertSee(Lamaran::STATUS_DITERIMA)
+                ->assertSee($feedbackMitra)
+                ->assertDontSee('Edit Surat')
+                ->assertDontSee('Batalkan');
+        });
+    }
+
+    /**
      * PBI-26 (RBAC): Penyedia lain ditolak (404) saat mencoba membuka halaman pelamar
      * untuk lowongan yang bukan miliknya.
      */
