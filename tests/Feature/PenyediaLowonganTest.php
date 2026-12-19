@@ -282,6 +282,52 @@ class PenyediaLowonganTest extends TestCase
         $this->assertTrue($lain->fresh()->status_aktif);
     }
 
+    public function test_lowongan_kedaluwarsa_otomatis_ditutup_saat_daftar_dibuka(): void
+    {
+        $expired = $this->lowonganMilikSendiri([
+            'judul_posisi'     => 'Lowongan Lewat Deadline',
+            'tanggal_deadline' => now()->subDay()->toDateString(),
+            'status_aktif'     => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/penyedia/lowongan')
+            ->assertOk()
+            ->assertSee('Lowongan Lewat Deadline')
+            ->assertSee('Ditutup');
+
+        $this->assertFalse($expired->fresh()->status_aktif);
+    }
+
+    public function test_update_dengan_deadline_lewat_otomatis_menutup_lowongan(): void
+    {
+        $lowongan = $this->lowonganMilikSendiri(['status_aktif' => true]);
+
+        $this->actingAs($this->user)
+            ->put("/penyedia/lowongan/{$lowongan->id}", $this->dataLowongan([
+                'tanggal_mulai_pendaftaran' => now()->subDays(5)->toDateString(),
+                'tanggal_deadline'          => now()->subDay()->toDateString(),
+            ]))
+            ->assertRedirect(route('penyedia.lowongan.show', $lowongan->id));
+
+        $this->assertFalse($lowongan->fresh()->status_aktif);
+    }
+
+    public function test_lowongan_kedaluwarsa_tidak_dapat_diaktifkan_sebelum_deadline_diperbarui(): void
+    {
+        $expired = $this->lowonganMilikSendiri([
+            'tanggal_deadline' => now()->subDay()->toDateString(),
+            'status_aktif'     => false,
+        ]);
+
+        $this->actingAs($this->user)
+            ->patch("/penyedia/lowongan/{$expired->id}/status")
+            ->assertRedirect(route('penyedia.lowongan.index'))
+            ->assertSessionHas('error');
+
+        $this->assertFalse($expired->fresh()->status_aktif);
+    }
+
     public function test_penyedia_dapat_menghapus_lowongan(): void
     {
         $lowongan = $this->lowonganMilikSendiri();
