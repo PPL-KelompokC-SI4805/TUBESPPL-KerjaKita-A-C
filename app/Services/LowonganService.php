@@ -46,6 +46,28 @@ class LowonganService
     }
 
     /**
+     * Mengambil daftar lowongan aktif terbaru untuk panel dashboard mahasiswa.
+     */
+    public function getLatestActiveLowongan(int $limit = 5): Collection
+    {
+        Lowongan::tutupKedaluwarsa();
+
+        return Lowongan::query()
+            ->with(['penyedia:id,nama_organisasi,kota', 'kategori:id,nama_kategori,slug'])
+            ->aktif()
+            ->latest()
+            ->orderByDesc('id')
+            ->take($limit)
+            ->get()
+            ->each(function (Lowongan $job) {
+                $job->setAttribute(
+                    'detail_url',
+                    route('mahasiswa.lowongan', ['lowongan_id' => $job->id])
+                );
+            });
+    }
+
+    /**
      * Mengambil daftar lowongan aktif dengan fitur pencarian kata kunci,
      * filter kategori/jenis/lokasi, pagination, dan indikator simpanan mahasiswa (F-13, F-14).
      *

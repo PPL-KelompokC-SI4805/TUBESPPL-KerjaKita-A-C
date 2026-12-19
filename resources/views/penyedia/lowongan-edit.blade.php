@@ -212,11 +212,19 @@
                                     Tanggal Akhir Pendaftaran <span class="text-red-500">*</span>
                                 </label>
 
+                                @php
+                                    $basisMulaiEdit = old('tanggal_mulai_pendaftaran', $lowongan->tanggal_mulai_pendaftaran?->format('Y-m-d'));
+                                    $batasMaksEdit = $basisMulaiEdit
+                                        ? \Illuminate\Support\Carbon::parse($basisMulaiEdit)->addMonthsNoOverflow(3)->format('Y-m-d')
+                                        : null;
+                                @endphp
+
                                 <input type="date"
                                        id="tanggal_deadline"
                                        name="tanggal_deadline"
                                        value="{{ old('tanggal_deadline', $lowongan->tanggal_deadline?->format('Y-m-d')) }}"
-                                       min="{{ old('tanggal_mulai_pendaftaran', $lowongan->tanggal_mulai_pendaftaran?->format('Y-m-d')) }}"
+                                       min="{{ $basisMulaiEdit }}"
+                                       @if ($batasMaksEdit) max="{{ $batasMaksEdit }}" @endif
                                        required
                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
 
@@ -225,7 +233,7 @@
                                 @enderror
 
                                 <p class="text-[11px] text-slate-400 mt-1">
-                                    Tentukan batas akhir pendaftaran lowongan.
+                                    Tentukan batas akhir pendaftaran lowongan (maksimal 3 bulan dari tanggal mulai pendaftaran).
                                 </p>
                             </div>
 
@@ -346,14 +354,36 @@
         const tanggalMulai = document.getElementById('tanggal_mulai_pendaftaran');
         const tanggalDeadline = document.getElementById('tanggal_deadline');
 
-        // Menyesuaikan tanggal minimum deadline berdasarkan tanggal mulai.
+        function hitungBatasMaksimalDeadline(tanggalMulaiStr) {
+            if (!tanggalMulaiStr) return '';
+            const [tahun, bulan, hari] = tanggalMulaiStr.split('-').map(Number);
+            if (!tahun || !bulan || !hari) return '';
+
+            const targetTotalBulan = (tahun * 12) + (bulan - 1) + 3;
+            const targetTahun = Math.floor(targetTotalBulan / 12);
+            const targetBulanIndex = targetTotalBulan % 12;
+            const hariTerakhirBulan = new Date(targetTahun, targetBulanIndex + 1, 0).getDate();
+            const targetHari = Math.min(hari, hariTerakhirBulan);
+
+            const mm = String(targetBulanIndex + 1).padStart(2, '0');
+            const dd = String(targetHari).padStart(2, '0');
+            return `${targetTahun}-${mm}-${dd}`;
+        }
+
+        // Menyesuaikan batas minimum dan maksimum (3 bulan) deadline berdasarkan tanggal mulai.
         function perbaruiBatasDeadline() {
             tanggalDeadline.min = tanggalMulai.value;
+            const maxDeadline = hitungBatasMaksimalDeadline(tanggalMulai.value);
+            if (maxDeadline) {
+                tanggalDeadline.max = maxDeadline;
+            } else {
+                tanggalDeadline.removeAttribute('max');
+            }
 
             if (
                 tanggalMulai.value &&
                 tanggalDeadline.value &&
-                tanggalDeadline.value < tanggalMulai.value
+                (tanggalDeadline.value < tanggalMulai.value || (maxDeadline && tanggalDeadline.value > maxDeadline))
             ) {
                 tanggalDeadline.value = '';
             }
@@ -361,7 +391,7 @@
 
         tanggalMulai.addEventListener('change', perbaruiBatasDeadline);
 
-        // Memastikan tanggal deadline tidak lebih awal dari tanggal mulai.
+        // Memastikan tanggal deadline tidak lebih awal dari tanggal mulai dan maksimal 3 bulan setelahnya.
         formEdit.addEventListener('submit', function (event) {
             if (
                 tanggalMulai.value &&
@@ -370,6 +400,18 @@
             ) {
                 event.preventDefault();
                 alert('Tanggal akhir pendaftaran tidak boleh lebih awal dari tanggal mulai pendaftaran.');
+                return;
+            }
+
+            const maxDeadline = hitungBatasMaksimalDeadline(tanggalMulai.value);
+            if (
+                tanggalMulai.value &&
+                tanggalDeadline.value &&
+                maxDeadline &&
+                tanggalDeadline.value > maxDeadline
+            ) {
+                event.preventDefault();
+                alert('Tanggal akhir pendaftaran maksimal 3 bulan setelah tanggal mulai pendaftaran.');
             }
         });
     </script>

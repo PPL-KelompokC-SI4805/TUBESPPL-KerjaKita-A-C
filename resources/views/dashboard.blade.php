@@ -297,7 +297,7 @@
                                             {{ $lamaran->lowongan->judul_posisi ?? '-' }}
                                         </p>
                                         <p class="text-[11px] text-slate-500 truncate">
-                                            {{ $lamaran->created_at ? $lamaran->created_at->format('d M Y') : '-' }}
+                                            {{ $lamaran->created_at ? $lamaran->created_at->copy()->locale('id')->translatedFormat('j M Y') : '-' }}
                                         </p>
                                     </div>
 
@@ -325,6 +325,82 @@
                         </a>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Lowongan Aktif Terbaru (Auto-Update via Polling) -->
+        <section class="mb-8" dusk="panel-lowongan-terbaru" id="panelLowonganTerbaru">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">
+                        Lowongan Terbaru
+                    </h2>
+                    <p class="text-xs text-slate-500">
+                        Peluang kerja dan magang aktif terbaru dari mitra — diperbarui otomatis.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span id="latestJobsSyncBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                        <span id="latestJobsSyncText">Auto-Update Aktif</span>
+                    </span>
+
+                    <a href="{{ route('mahasiswa.lowongan') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                        Semua Lowongan &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div id="latestJobsGrid" dusk="list-lowongan-terbaru" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @forelse($dashboardData['lowongan_terbaru'] as $job)
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="{{ $job->id }}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
+                                    {{ ucfirst(str_replace('_', ' ', $job->jenis_pekerjaan)) }}
+                                </span>
+                                <span class="text-[10px] font-semibold text-slate-500 uppercase">
+                                    {{ $job->tipe_lokasi }}
+                                </span>
+                            </div>
+
+                            <h3 class="text-sm font-bold text-slate-800 leading-snug">
+                                {{ $job->judul_posisi }}
+                            </h3>
+
+                            <p class="text-xs font-semibold text-slate-600 mt-1">
+                                {{ $job->penyedia->nama_organisasi ?? 'Mitra KerjaKita' }}
+                            </p>
+
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Lokasi: {{ $job->lokasi_kota ?: 'Indonesia' }}
+                            </p>
+
+                            @if($job->tanggal_deadline)
+                                <p class="text-[11px] text-amber-700 font-medium mt-1.5">
+                                    Deadline: {{ $job->formatTanggal('tanggal_deadline', 'j M Y') }}
+                                </p>
+                            @endif
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-blue-600 truncate">
+                                {{ $job->kompensasi ?: 'Sesuai Kesepakatan' }}
+                            </span>
+                            <a href="{{ route('mahasiswa.lowongan', ['lowongan_id' => $job->id]) }}"
+                               class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl transition">
+                                Lihat Detail / Lamar &rarr;
+                            </a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="col-span-full bg-white p-6 rounded-2xl border border-dashed border-slate-200 text-center">
+                        <p class="text-xs text-slate-500">
+                            Belum ada lowongan aktif terbaru saat ini.
+                        </p>
+                    </div>
+                @endforelse
             </div>
         </section>
         @endif
@@ -447,5 +523,169 @@
             @endif
         </div>
     </main>
+
+    @if(Auth::user()->role === 'mahasiswa')
+    <script>
+        (function () {
+            const LATEST_JOBS_URL = @json(route('mahasiswa.lowongan.terbaru', ['limit' => 5]));
+            const DETAIL_BASE_URL = @json(route('mahasiswa.lowongan'));
+            const POLL_INTERVAL_MS = 5000;
+
+            const gridEl = document.getElementById('latestJobsGrid');
+            const syncTextEl = document.getElementById('latestJobsSyncText');
+            if (!gridEl) return;
+
+            let lastSignature = @json(
+                collect($dashboardData['lowongan_terbaru'] ?? [])
+                    ->map(fn ($j) => $j->id . '|' . $j->judul_posisi . '|' . ($j->updated_at?->toIso8601String() ?? ''))
+                    ->implode(',')
+            );
+            let isFetching = false;
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text ?? '';
+                return div.innerHTML;
+            }
+
+            function formatJenis(jenis) {
+                const teks = String(jenis || '').replace('_', ' ');
+                return teks ? teks.charAt(0).toUpperCase() + teks.slice(1) : '-';
+            }
+
+            function formatDeadline(dateValue) {
+                if (!dateValue) return '';
+                const raw = String(dateValue).trim();
+                const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                    ? new Date(`${raw}T00:00:00+07:00`)
+                    : new Date(raw);
+
+                if (Number.isNaN(dateObj.getTime())) return '';
+
+                return dateObj.toLocaleDateString('id-ID', {
+                    timeZone: 'Asia/Jakarta',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                });
+            }
+
+            function buildSignature(jobs) {
+                return jobs
+                    .map(j => `${j.id}|${j.judul_posisi}|${j.updated_at || ''}`)
+                    .join(',');
+            }
+
+            function renderLatestJobs(jobs) {
+                if (!Array.isArray(jobs) || jobs.length === 0) {
+                    gridEl.innerHTML = `
+                        <div class="col-span-full bg-white p-6 rounded-2xl border border-dashed border-slate-200 text-center">
+                            <p class="text-xs text-slate-500">
+                                Belum ada lowongan aktif terbaru saat ini.
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                gridEl.innerHTML = jobs.map(job => {
+                    const detailUrl = job.detail_url || `${DETAIL_BASE_URL}?lowongan_id=${encodeURIComponent(job.id)}`;
+                    const namaPerusahaan = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+                    const lokasi = job.lokasi_kota || 'Indonesia';
+                    const tipeLokasi = String(job.tipe_lokasi || '-').toUpperCase();
+                    const deadline = formatDeadline(job.tanggal_deadline);
+
+                    return `
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="${escapeHtml(String(job.id))}">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
+                                        ${escapeHtml(formatJenis(job.jenis_pekerjaan))}
+                                    </span>
+                                    <span class="text-[10px] font-semibold text-slate-500 uppercase">
+                                        ${escapeHtml(tipeLokasi)}
+                                    </span>
+                                </div>
+
+                                <h3 class="text-sm font-bold text-slate-800 leading-snug">
+                                    ${escapeHtml(job.judul_posisi)}
+                                </h3>
+
+                                <p class="text-xs font-semibold text-slate-600 mt-1">
+                                    ${escapeHtml(namaPerusahaan)}
+                                </p>
+
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Lokasi: ${escapeHtml(lokasi)}
+                                </p>
+
+                                ${deadline ? `
+                                    <p class="text-[11px] text-amber-700 font-medium mt-1.5">
+                                        Deadline: ${escapeHtml(deadline)}
+                                    </p>
+                                ` : ''}
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-blue-600 truncate">
+                                    ${escapeHtml(job.kompensasi || 'Sesuai Kesepakatan')}
+                                </span>
+                                <a href="${escapeHtml(detailUrl)}"
+                                   class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl transition">
+                                    Lihat Detail / Lamar &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function pollLatestJobs() {
+                if (isFetching || document.hidden) return;
+                isFetching = true;
+
+                try {
+                    const response = await fetch(LATEST_JOBS_URL, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!response.ok) return;
+                    const payload = await response.json();
+                    if (!payload || !payload.success || !Array.isArray(payload.data)) return;
+
+                    const signature = buildSignature(payload.data);
+                    if (signature !== lastSignature) {
+                        lastSignature = signature;
+                        renderLatestJobs(payload.data);
+                    }
+
+                    if (syncTextEl) {
+                        const waktu = new Date().toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                        });
+                        syncTextEl.textContent = `Auto-Update Aktif (${waktu})`;
+                    }
+                } catch (err) {
+                    console.error('Gagal memperbarui lowongan terbaru:', err);
+                } finally {
+                    isFetching = false;
+                }
+            }
+
+            setInterval(pollLatestJobs, POLL_INTERVAL_MS);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    pollLatestJobs();
+                }
+            });
+        })();
+    </script>
+    @endif
 </body>
 </html>

@@ -195,6 +195,36 @@ class PenyediaLowonganTest extends TestCase
         $this->assertDatabaseCount('lowongan', 1);
     }
 
+    public function test_tanggal_deadline_tepat_tiga_bulan_dari_tanggal_mulai_diperbolehkan(): void
+    {
+        $mulai = now()->toDateString();
+        $tepatTigaBulan = now()->addMonthsNoOverflow(3)->toDateString();
+
+        $this->actingAs($this->user)
+            ->post('/penyedia/lowongan', $this->dataLowongan([
+                'tanggal_mulai_pendaftaran' => $mulai,
+                'tanggal_deadline'          => $tepatTigaBulan,
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('lowongan', 1);
+    }
+
+    public function test_tanggal_deadline_melebihi_tiga_bulan_ditolak_saat_tambah(): void
+    {
+        $mulai = now()->toDateString();
+        $lewatTigaBulan = now()->addMonthsNoOverflow(3)->addDay()->toDateString();
+
+        $this->actingAs($this->user)
+            ->post('/penyedia/lowongan', $this->dataLowongan([
+                'tanggal_mulai_pendaftaran' => $mulai,
+                'tanggal_deadline'          => $lewatTigaBulan,
+            ]))
+            ->assertSessionHasErrors('tanggal_deadline');
+
+        $this->assertDatabaseCount('lowongan', 0);
+    }
+
     // ───────── F-11: Ubah lowongan ─────────
 
     public function test_halaman_edit_lowongan_dapat_dibuka_pemilik(): void
@@ -244,6 +274,22 @@ class PenyediaLowonganTest extends TestCase
             ->assertNotFound();
 
         $this->assertDatabaseMissing('lowongan', ['judul_posisi' => 'Dibajak']);
+    }
+
+    public function test_update_ditolak_jika_deadline_melebihi_tiga_bulan_dari_tanggal_mulai(): void
+    {
+        $lowongan = $this->lowonganMilikSendiri();
+        $mulai = now()->toDateString();
+        $deadlineAsli = $lowongan->tanggal_deadline?->toDateString();
+
+        $this->actingAs($this->user)
+            ->put("/penyedia/lowongan/{$lowongan->id}", $this->dataLowongan([
+                'tanggal_mulai_pendaftaran' => $mulai,
+                'tanggal_deadline'          => now()->addMonthsNoOverflow(3)->addDay()->toDateString(),
+            ]))
+            ->assertSessionHasErrors('tanggal_deadline');
+
+        $this->assertSame($deadlineAsli, $lowongan->fresh()->tanggal_deadline?->toDateString());
     }
 
     // ───────── F-12: Tutup / aktifkan & hapus ─────────
@@ -326,6 +372,28 @@ class PenyediaLowonganTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertFalse($expired->fresh()->status_aktif);
+    }
+
+    public function test_halaman_daftar_dan_detail_menampilkan_bulan_bahasa_indonesia(): void
+    {
+        $lowongan = $this->lowonganMilikSendiri([
+            'judul_posisi'              => 'QA Automation Intern',
+            'tanggal_mulai_pendaftaran' => '2027-08-25',
+            'tanggal_deadline'          => '2027-10-15',
+            'status_aktif'              => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/penyedia/lowongan')
+            ->assertOk()
+            ->assertSee('25 Agt 2027')
+            ->assertSee('15 Okt 2027');
+
+        $this->actingAs($this->user)
+            ->get("/penyedia/lowongan/{$lowongan->id}")
+            ->assertOk()
+            ->assertSee('25 Agustus 2027')
+            ->assertSee('15 Oktober 2027');
     }
 
     public function test_penyedia_dapat_menghapus_lowongan(): void

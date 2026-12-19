@@ -294,4 +294,85 @@ class LowonganTersimpanTest extends DuskTestCase
             }
         }
     }
+
+    public function test_kartu_lowongan_tersimpan_menampilkan_periode_pendaftaran_deadline_dan_sisa_hari(): void
+    {
+        $mhs = $this->buatMahasiswa();
+        $kategori = KategoriLowongan::factory()->bernama('Software & Data')->create();
+        $penyedia = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Deadline Tracker']);
+
+        $mulaiHariIni = now()->toDateString();
+        $deadlineHariIni = now()->toDateString();
+        $deadlineTigaHari = now()->addDays(3)->toDateString();
+        $deadlineLewat = now()->subDay()->toDateString();
+
+        $jobHariIni = Lowongan::factory()->magang()->create([
+            'penyedia_id'               => $penyedia->id,
+            'kategori_id'               => $kategori->id,
+            'judul_posisi'              => 'Frontend Deadline Hari Ini',
+            'tanggal_mulai_pendaftaran' => $mulaiHariIni,
+            'tanggal_deadline'          => $deadlineHariIni,
+            'status_aktif'              => true,
+        ]);
+
+        $jobTigaHari = Lowongan::factory()->freelance()->create([
+            'penyedia_id'               => $penyedia->id,
+            'kategori_id'               => $kategori->id,
+            'judul_posisi'              => 'UI Designer Sisa Tiga Hari',
+            'tanggal_mulai_pendaftaran' => $mulaiHariIni,
+            'tanggal_deadline'          => $deadlineTigaHari,
+            'status_aktif'              => true,
+        ]);
+
+        $jobKedaluwarsa = Lowongan::factory()->magang()->create([
+            'penyedia_id'               => $penyedia->id,
+            'kategori_id'               => $kategori->id,
+            'judul_posisi'              => 'Backend Sudah Lewat Deadline',
+            'tanggal_mulai_pendaftaran' => now()->subDays(10)->toDateString(),
+            'tanggal_deadline'          => $deadlineLewat,
+            'status_aktif'              => true,
+        ]);
+
+        $savedHariIni = LowonganTersimpan::create(['mahasiswa_id' => $mhs->id, 'lowongan_id' => $jobHariIni->id]);
+        $savedTigaHari = LowonganTersimpan::create(['mahasiswa_id' => $mhs->id, 'lowongan_id' => $jobTigaHari->id]);
+        $savedKedaluwarsa = LowonganTersimpan::create(['mahasiswa_id' => $mhs->id, 'lowongan_id' => $jobKedaluwarsa->id]);
+
+        $this->browse(function (Browser $browser) use (
+            $mhs,
+            $savedHariIni,
+            $savedTigaHari,
+            $savedKedaluwarsa,
+            $mulaiHariIni,
+            $deadlineHariIni,
+            $deadlineTigaHari,
+            $deadlineLewat
+        ) {
+            $browser->loginAs($mhs->user)
+                ->visit('/mahasiswa/lowongan-tersimpan')
+                ->waitForText('Frontend Deadline Hari Ini', 10);
+
+            $formatDiBrowser = function (string $tanggalIso) use ($browser): string {
+                return (string) $browser->script(
+                    "return new Date(" . json_encode($tanggalIso . 'T00:00:00+07:00') . ").toLocaleDateString('id-ID', {"
+                    . "timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric'"
+                    . "});"
+                )[0];
+            };
+
+            $labelMulai = $formatDiBrowser($mulaiHariIni);
+            $labelDeadlineHariIni = $formatDiBrowser($deadlineHariIni);
+            $labelDeadlineTigaHari = $formatDiBrowser($deadlineTigaHari);
+            $labelDeadlineLewat = $formatDiBrowser($deadlineLewat);
+
+            $browser->assertSeeIn("#saved-item-{$savedHariIni->id}", "Mulai: {$labelMulai}")
+                ->assertSeeIn("#saved-item-{$savedHariIni->id}", "Deadline: {$labelDeadlineHariIni}")
+                ->assertSeeIn("#saved-item-{$savedHariIni->id}", 'Berakhir Hari Ini')
+                ->assertSeeIn("#saved-item-{$savedTigaHari->id}", "Mulai: {$labelMulai}")
+                ->assertSeeIn("#saved-item-{$savedTigaHari->id}", "Deadline: {$labelDeadlineTigaHari}")
+                ->assertSeeIn("#saved-item-{$savedTigaHari->id}", 'Sisa 3 Hari')
+                ->assertSeeIn("#saved-item-{$savedKedaluwarsa->id}", "Deadline: {$labelDeadlineLewat}")
+                ->assertSeeIn("#saved-item-{$savedKedaluwarsa->id}", 'Lowongan Ditutup')
+                ->assertDontSeeIn("#saved-item-{$savedKedaluwarsa->id}", 'Berakhir Hari Ini');
+        });
+    }
 }

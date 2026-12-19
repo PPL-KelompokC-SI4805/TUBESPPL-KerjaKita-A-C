@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Lowongan extends Model
 {
@@ -37,6 +38,19 @@ class Lowongan extends Model
             'tanggal_mulai_pendaftaran' => 'date',
             'tanggal_deadline' => 'date',
         ];
+    }
+
+    /**
+     * Memformat kolom tanggal milik lowongan ke format Bahasa Indonesia.
+     */
+    public function formatTanggal(string $kolom, string $format = 'd M Y', string $fallback = '-'): string
+    {
+        $nilai = $this->getAttribute($kolom);
+        if (!$nilai) {
+            return $fallback;
+        }
+
+        return Carbon::parse($nilai)->locale('id')->translatedFormat($format);
     }
 
     /**
