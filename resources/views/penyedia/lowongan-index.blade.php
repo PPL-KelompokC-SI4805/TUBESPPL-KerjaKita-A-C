@@ -153,17 +153,11 @@
                                     <!-- Periode Pendaftaran -->
                                     <td class="py-4 px-5 text-slate-600 whitespace-nowrap">
                                         <div class="font-semibold text-slate-800">
-                                            Mulai:
-                                            {{ $item->tanggal_mulai_pendaftaran
-                                                ? \Carbon\Carbon::parse($item->tanggal_mulai_pendaftaran)->format('d M Y')
-                                                : '-' }}
+                                            Mulai: {{ $item->formatTanggal('tanggal_mulai_pendaftaran') }}
                                         </div>
 
                                         <div class="text-[11px] text-slate-500 mt-1">
-                                            Deadline:
-                                            {{ $item->tanggal_deadline
-                                                ? \Carbon\Carbon::parse($item->tanggal_deadline)->format('d M Y')
-                                                : '-' }}
+                                            Deadline: {{ $item->formatTanggal('tanggal_deadline') }}
                                         </div>
                                     </td>
 

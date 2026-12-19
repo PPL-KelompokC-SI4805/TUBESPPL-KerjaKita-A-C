@@ -374,6 +374,28 @@ class PenyediaLowonganTest extends TestCase
         $this->assertFalse($expired->fresh()->status_aktif);
     }
 
+    public function test_halaman_daftar_dan_detail_menampilkan_bulan_bahasa_indonesia(): void
+    {
+        $lowongan = $this->lowonganMilikSendiri([
+            'judul_posisi'              => 'QA Automation Intern',
+            'tanggal_mulai_pendaftaran' => '2027-08-25',
+            'tanggal_deadline'          => '2027-10-15',
+            'status_aktif'              => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/penyedia/lowongan')
+            ->assertOk()
+            ->assertSee('25 Agt 2027')
+            ->assertSee('15 Okt 2027');
+
+        $this->actingAs($this->user)
+            ->get("/penyedia/lowongan/{$lowongan->id}")
+            ->assertOk()
+            ->assertSee('25 Agustus 2027')
+            ->assertSee('15 Oktober 2027');
+    }
+
     public function test_penyedia_dapat_menghapus_lowongan(): void
     {
         $lowongan = $this->lowonganMilikSendiri();

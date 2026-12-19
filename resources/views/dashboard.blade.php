@@ -297,7 +297,7 @@
                                             {{ $lamaran->lowongan->judul_posisi ?? '-' }}
                                         </p>
                                         <p class="text-[11px] text-slate-500 truncate">
-                                            {{ $lamaran->created_at ? $lamaran->created_at->format('d M Y') : '-' }}
+                                            {{ $lamaran->created_at ? $lamaran->created_at->copy()->locale('id')->translatedFormat('j M Y') : '-' }}
                                         </p>
                                     </div>
 
@@ -379,7 +379,7 @@
 
                             @if($job->tanggal_deadline)
                                 <p class="text-[11px] text-amber-700 font-medium mt-1.5">
-                                    Deadline: {{ $job->tanggal_deadline->format('d M Y') }}
+                                    Deadline: {{ $job->formatTanggal('tanggal_deadline', 'j M Y') }}
                                 </p>
                             @endif
                         </div>

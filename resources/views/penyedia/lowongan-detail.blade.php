@@ -156,9 +156,7 @@
                         </span>
 
                         <strong class="text-sm font-bold text-slate-800">
-                            {{ $lowongan->tanggal_mulai_pendaftaran
-                                ? \Carbon\Carbon::parse($lowongan->tanggal_mulai_pendaftaran)->format('d F Y')
-                                : 'Belum ditentukan' }}
+                            {{ $lowongan->formatTanggal('tanggal_mulai_pendaftaran', 'd F Y', 'Belum ditentukan') }}
                         </strong>
                     </div>
 
@@ -168,9 +166,7 @@
                         </span>
 
                         <strong class="text-sm font-bold text-slate-800">
-                            {{ $lowongan->tanggal_deadline
-                                ? \Carbon\Carbon::parse($lowongan->tanggal_deadline)->format('d F Y')
-                                : 'Belum ditentukan' }}
+                            {{ $lowongan->formatTanggal('tanggal_deadline', 'd F Y', 'Belum ditentukan') }}
                         </strong>
                     </div>
 

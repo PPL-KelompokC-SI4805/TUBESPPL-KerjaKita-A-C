@@ -532,12 +532,17 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
         ]);
 
         $this->browse(function (Browser $browser) use ($penyedia, $lowonganLengkap, $lowonganTanpaTanggal, $mulai, $deadline) {
+            $mulaiPendek = $mulai->copy()->locale('id')->translatedFormat('d M Y');
+            $deadlinePendek = $deadline->copy()->locale('id')->translatedFormat('d M Y');
+            $mulaiPanjang = $mulai->copy()->locale('id')->translatedFormat('d F Y');
+            $deadlinePanjang = $deadline->copy()->locale('id')->translatedFormat('d F Y');
+
             $browser->loginAs($penyedia->user)
                 ->visit('/penyedia/lowongan')
                 ->assertSee('PERIODE PENDAFTARAN')
                 ->assertSee('Cloud Engineer Intern')
-                ->assertSee('Mulai: ' . $mulai->format('d M Y'))
-                ->assertSee('Deadline: ' . $deadline->format('d M Y'))
+                ->assertSee('Mulai: ' . $mulaiPendek)
+                ->assertSee('Deadline: ' . $deadlinePendek)
                 ->assertSee('Lowongan Tanpa Periode')
                 ->assertSee('Mulai: -')
                 ->assertSee('Deadline: -')
@@ -545,8 +550,8 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
                 ->assertSee('Periode Pendaftaran')
                 ->assertSee('Tanggal Mulai Pendaftaran')
                 ->assertSee('Tanggal Deadline')
-                ->assertSee($mulai->format('d F Y'))
-                ->assertSee($deadline->format('d F Y'))
+                ->assertSee($mulaiPanjang)
+                ->assertSee($deadlinePanjang)
                 ->visit("/penyedia/lowongan/{$lowonganTanpaTanggal->id}")
                 ->assertSee('Periode Pendaftaran')
                 ->assertSee('Belum ditentukan');
