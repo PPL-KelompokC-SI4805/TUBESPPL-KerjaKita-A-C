@@ -38,8 +38,10 @@ class LowonganService
      */
     public function getCategories(): Collection
     {
+        Lowongan::tutupKedaluwarsa();
+
         return KategoriLowongan::withCount([
-            'lowongan' => fn($q) => $q->where('status_aktif', true),
+            'lowongan' => fn($q) => $q->aktif(),
         ])->get();
     }
 
@@ -54,6 +56,8 @@ class LowonganService
      */
     public function getLowonganList(MahasiswaProfile $mahasiswa, array $params = [], int $perPage = 10): LengthAwarePaginator
     {
+        Lowongan::tutupKedaluwarsa();
+
         $keyword = $params['search'] ?? $params['keyword'] ?? null;
 
         $query = Lowongan::query()
@@ -98,6 +102,8 @@ class LowonganService
      */
     public function getLowonganDetail(int $lowonganId, MahasiswaProfile $mahasiswa): Lowongan
     {
+        Lowongan::tutupKedaluwarsa();
+
         $lowongan = Lowongan::with(['penyedia', 'kategori'])
             ->aktif()
             ->find($lowonganId);
@@ -132,6 +138,8 @@ class LowonganService
      */
     public function getSavedLowonganList(MahasiswaProfile $mahasiswa, array $params = []): Collection
     {
+        Lowongan::tutupKedaluwarsa();
+
         $query = LowonganTersimpan::query()
             ->with(['lowongan' => fn($q) => $q->with(['penyedia', 'kategori'])])
             ->where('mahasiswa_id', $mahasiswa->id)
@@ -172,6 +180,8 @@ class LowonganService
      */
     public function getSavedLowonganSummary(MahasiswaProfile $mahasiswa): array
     {
+        Lowongan::tutupKedaluwarsa();
+
         $items = LowonganTersimpan::query()
             ->with('lowongan:id,jenis_pekerjaan,status_aktif')
             ->where('mahasiswa_id', $mahasiswa->id)

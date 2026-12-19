@@ -36,7 +36,7 @@ class LamaranService
     $lowongan = Lowongan::findOrFail($lowonganId);
 
     // Periksa status lowongan.
-    if (!$lowongan->isAktif()) {
+    if (!$lowongan->status_aktif) {
         $this->gagal('lowongan_id', 'Lowongan ini sudah ditutup.');
     }
 
@@ -53,10 +53,8 @@ class LamaranService
         );
     }
 
-    if (
-        $lowongan->tanggal_deadline &&
-        $hariIni > $lowongan->tanggal_deadline->toDateString()
-    ) {
+    if ($lowongan->isKedaluwarsa()) {
+        $lowongan->tutup();
         $this->gagal(
             'lowongan_id',
             'Batas akhir pendaftaran lowongan ini sudah lewat.'
