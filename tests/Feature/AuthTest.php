@@ -234,6 +234,40 @@ class AuthTest extends TestCase
             ->assertSessionHasErrors(['email', 'password']);
     }
 
+    public function test_login_diblokir_setelah_5_kali_gagal(): void
+    {
+        $this->buatUser('mahasiswa', 'mhs@x.com', 'password123');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'salah-total']);
+        }
+
+        // Percobaan ke-6 dengan kata sandi BENAR tetap ditolak sementara
+        $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'password123'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertStringStartsWith('Terlalu banyak percobaan masuk.', session('errors')->first('email'));
+
+        $this->assertGuest();
+    }
+
+    public function test_login_berhasil_mereset_hitungan_percobaan_gagal(): void
+    {
+        $this->buatUser('mahasiswa', 'mhs@x.com', 'password123');
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'salah-total']);
+        }
+        $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'password123'])->assertRedirect('/dashboard');
+        $this->post('/logout');
+
+        // Setelah berhasil login, hitungan kembali ke 0: 4 kali gagal lagi belum diblokir
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'salah-total']);
+        }
+        $this->post('/login', ['email' => 'mhs@x.com', 'password' => 'password123'])->assertRedirect('/dashboard');
+    }
+
     // ───────── PBI-03: Lupa / Ganti Password ─────────
 
     public function test_reset_password_memperbarui_kata_sandi(): void
@@ -242,6 +276,7 @@ class AuthTest extends TestCase
 
         $this->post('/forgot-password', [
             'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => 'Pengguna Uji',
             'new_password'              => 'password-baru',
             'new_password_confirmation' => 'password-baru',
         ])->assertRedirect(route('login'))->assertSessionHas('success');
@@ -255,6 +290,7 @@ class AuthTest extends TestCase
 
         $this->post('/forgot-password', [
             'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => 'Pengguna Uji',
             'new_password'              => 'password-baru',
             'new_password_confirmation' => 'password-baru',
         ]);
@@ -269,6 +305,7 @@ class AuthTest extends TestCase
     {
         $this->post('/forgot-password', [
             'email'                     => 'tidakada@x.com',
+            'nama_terdaftar'            => 'Pengguna Uji',
             'new_password'              => 'password-baru',
             'new_password_confirmation' => 'password-baru',
         ])->assertSessionHasErrors('email');
@@ -280,9 +317,85 @@ class AuthTest extends TestCase
 
         $this->post('/forgot-password', [
             'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => 'Pengguna Uji',
             'new_password'              => 'password-baru',
             'new_password_confirmation' => 'beda-sendiri',
         ])->assertSessionHasErrors('new_password');
+
+        $this->assertTrue(Hash::check('password-lama', $user->fresh()->password));
+    }
+
+    public function test_reset_password_gagal_jika_nama_terdaftar_tidak_cocok(): void
+    {
+        $user = $this->buatUser('mahasiswa', 'mhs@x.com', 'password-lama');
+
+        $this->from('/forgot-password')->post('/forgot-password', [
+            'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => 'Orang Lain',
+            'new_password'              => 'password-baru',
+            'new_password_confirmation' => 'password-baru',
+        ])->assertRedirect('/forgot-password')->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('password-lama', $user->fresh()->password));
+    }
+
+    public function test_reset_password_wajib_mengisi_nama_terdaftar(): void
+    {
+        $this->buatUser('mahasiswa', 'mhs@x.com', 'password-lama');
+
+        $this->post('/forgot-password', [
+            'email'                     => 'mhs@x.com',
+            'new_password'              => 'password-baru',
+            'new_password_confirmation' => 'password-baru',
+        ])->assertSessionHasErrors('nama_terdaftar');
+    }
+
+    public function test_reset_password_nama_tidak_peka_huruf_besar_kecil_dan_spasi(): void
+    {
+        $user = $this->buatUser('mahasiswa', 'mhs@x.com', 'password-lama');
+
+        $this->post('/forgot-password', [
+            'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => '  pengguna   UJI ',
+            'new_password'              => 'password-baru',
+            'new_password_confirmation' => 'password-baru',
+        ])->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check('password-baru', $user->fresh()->password));
+    }
+
+    public function test_reset_password_dapat_memakai_nama_organisasi_di_profil_penyedia(): void
+    {
+        $this->post('/register', $this->dataRegistrasiPenyedia());
+        $this->post('/logout');
+
+        $this->post('/forgot-password', [
+            'email'                     => 'mitra@x.com',
+            'nama_terdaftar'            => 'PT Maju Bersama',
+            'new_password'              => 'password-baru',
+            'new_password_confirmation' => 'password-baru',
+        ])->assertRedirect(route('login'))->assertSessionHas('success');
+    }
+
+    public function test_reset_password_diblokir_setelah_5_kali_gagal(): void
+    {
+        $user = $this->buatUser('mahasiswa', 'mhs@x.com', 'password-lama');
+        $dataSalah = [
+            'email'                     => 'mhs@x.com',
+            'nama_terdaftar'            => 'Orang Lain',
+            'new_password'              => 'password-baru',
+            'new_password_confirmation' => 'password-baru',
+        ];
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/forgot-password', $dataSalah);
+        }
+
+        // Percobaan ke-6 dengan nama yang BENAR tetap ditolak sementara
+        $this->post('/forgot-password', array_merge($dataSalah, ['nama_terdaftar' => 'Pengguna Uji']))
+            ->assertSessionHasErrors('email');
+
+        $this->assertStringStartsWith('Terlalu banyak percobaan atur ulang kata sandi.', session('errors')->first('email'));
 
         $this->assertTrue(Hash::check('password-lama', $user->fresh()->password));
     }

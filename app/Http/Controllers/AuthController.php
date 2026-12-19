@@ -9,9 +9,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    // Batas percobaan login (PBI-02): 5 kali gagal per 60 detik per email + IP
+    private const LOGIN_MAX_ATTEMPTS = 5;
+    private const LOGIN_DECAY_SECONDS = 60;
+
+    // Batas percobaan reset kata sandi (PBI-03): 5 kali gagal per 10 menit per email + IP
+    private const RESET_MAX_ATTEMPTS = 5;
+    private const RESET_DECAY_SECONDS = 600;
+
     // Tampilkan Halaman Login
     public function showLogin()
     {
@@ -21,14 +31,31 @@ class AuthController extends Controller
     // Proses Login (PBI-02) -> Langsung ke Halaman Utama
     public function login(Request $request)
     {
-        $credentials =$request->validate([
+        $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        if (Auth::attempt($credentials)) {$request->session()->regenerate();
+        $throttleKey = $this->throttleKey('login', $request);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::LOGIN_MAX_ATTEMPTS)) {
+            return back()->withErrors([
+                'email' => $this->pesanTerlaluBanyak('masuk', $throttleKey),
+            ])->onlyInput('email');
+        }
+
+        if (Auth::attempt($credentials)) {
+            RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
+
             return redirect()->intended('/dashboard')->with('success', 'Selamat datang kembali di KerjaKita!');
         }
+
+        RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
         return back()->withErrors([
             'email' => 'Email atau kata sandi yang Anda masukkan salah.',
@@ -54,6 +81,17 @@ class AuthController extends Controller
             'program_studi' => 'nullable|string|max:255',
             'nama_organisasi' => 'required_if:role,penyedia|nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'role.required' => 'Pilih peran akun terlebih dahulu.',
+            'role.in' => 'Peran akun tidak valid.',
+            'nama_lengkap.required_if' => 'Nama lengkap wajib diisi untuk akun mahasiswa.',
+            'nama_organisasi.required_if' => 'Nama perusahaan / organisasi wajib diisi untuk akun mitra.',
         ]);
 
         $user = DB::transaction(function () use ($request) {$newUser = User::create([
@@ -97,13 +135,42 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
+            'nama_terdaftar' => 'required|string|max:255',
             'new_password' => 'required|string|min:8|confirmed',
         ], [
-            'email.exists' => 'Email tersebut tidak terdaftar di sistem KerjaKita.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'nama_terdaftar.required' => 'Nama lengkap / nama organisasi terdaftar wajib diisi.',
+            'new_password.required' => 'Kata sandi baru wajib diisi.',
+            'new_password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'new_password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
         ]);
 
-        $user = User::where('email', $request->email)->first();$user->update([
+        $throttleKey = $this->throttleKey('reset', $request);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::RESET_MAX_ATTEMPTS)) {
+            return back()->withErrors([
+                'email' => $this->pesanTerlaluBanyak('atur ulang kata sandi', $throttleKey),
+            ])->onlyInput('email', 'nama_terdaftar');
+        }
+
+        $user = User::with(['mahasiswaProfile', 'penyediaProfile'])
+            ->where('email', $request->email)
+            ->first();
+
+        // Pesan dibuat sama untuk email tidak terdaftar maupun nama tidak cocok,
+        // agar tidak bisa dipakai untuk menebak email yang terdaftar.
+        if (! $user || ! $this->namaCocok($user, $request->nama_terdaftar)) {
+            RateLimiter::hit($throttleKey, self::RESET_DECAY_SECONDS);
+
+            return back()->withErrors([
+                'email' => 'Email atau nama terdaftar tidak cocok dengan data akun KerjaKita.',
+            ])->onlyInput('email', 'nama_terdaftar');
+        }
+
+        RateLimiter::clear($throttleKey);
+        $user->update([
             'password' => Hash::make($request->new_password),
         ]);
 
@@ -114,7 +181,42 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Auth::logout();
-        $request->session()->invalidate();$request->session()->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect('/login');
+    }
+
+    // Kunci rate limiter: jenis aksi + email (huruf kecil) + alamat IP
+    private function throttleKey(string $aksi, Request $request): string
+    {
+        return $aksi . '|' . Str::transliterate(Str::lower((string) $request->input('email'))) . '|' . $request->ip();
+    }
+
+    private function pesanTerlaluBanyak(string $aksi, string $throttleKey): string
+    {
+        $detik = RateLimiter::availableIn($throttleKey);
+
+        return "Terlalu banyak percobaan {$aksi}. Silakan coba lagi dalam {$detik} detik.";
+    }
+
+    // Cocokkan nama yang diketik dengan nama akun / nama di profil (tidak peka huruf besar-kecil & spasi)
+    private function namaCocok(User $user, string $namaDiketik): bool
+    {
+        $normal = fn (?string $nama) => Str::of((string) $nama)->squish()->lower()->toString();
+
+        $kandidat = array_filter([
+            $user->name,
+            $user->mahasiswaProfile?->nama_lengkap,
+            $user->penyediaProfile?->nama_organisasi,
+        ]);
+
+        foreach ($kandidat as $nama) {
+            if ($normal($nama) !== '' && hash_equals($normal($nama), $normal($namaDiketik))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
