@@ -506,4 +506,109 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
 
         $this->assertFalse($expired->fresh()->status_aktif);
     }
+
+    public function test_halaman_daftar_dan_detail_penyedia_menampilkan_periode_pendaftaran_dan_deadline(): void
+    {
+        [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
+        $mulai = now()->addDay();
+        $deadline = now()->addDays(15);
+
+        $lowonganLengkap = Lowongan::factory()->create([
+            'penyedia_id' => $penyedia->id,
+            'kategori_id' => $kategori->id,
+            'judul_posisi' => 'Cloud Engineer Intern',
+            'tanggal_mulai_pendaftaran' => $mulai->toDateString(),
+            'tanggal_deadline' => $deadline->toDateString(),
+            'status_aktif' => true,
+        ]);
+
+        $lowonganTanpaTanggal = Lowongan::factory()->create([
+            'penyedia_id' => $penyedia->id,
+            'kategori_id' => $kategori->id,
+            'judul_posisi' => 'Lowongan Tanpa Periode',
+            'tanggal_mulai_pendaftaran' => null,
+            'tanggal_deadline' => null,
+            'status_aktif' => true,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($penyedia, $lowonganLengkap, $lowonganTanpaTanggal, $mulai, $deadline) {
+            $browser->loginAs($penyedia->user)
+                ->visit('/penyedia/lowongan')
+                ->assertSee('PERIODE PENDAFTARAN')
+                ->assertSee('Cloud Engineer Intern')
+                ->assertSee('Mulai: ' . $mulai->format('d M Y'))
+                ->assertSee('Deadline: ' . $deadline->format('d M Y'))
+                ->assertSee('Lowongan Tanpa Periode')
+                ->assertSee('Mulai: -')
+                ->assertSee('Deadline: -')
+                ->visit("/penyedia/lowongan/{$lowonganLengkap->id}")
+                ->assertSee('Periode Pendaftaran')
+                ->assertSee('Tanggal Mulai Pendaftaran')
+                ->assertSee('Tanggal Deadline')
+                ->assertSee($mulai->format('d F Y'))
+                ->assertSee($deadline->format('d F Y'))
+                ->visit("/penyedia/lowongan/{$lowonganTanpaTanggal->id}")
+                ->assertSee('Periode Pendaftaran')
+                ->assertSee('Belum ditentukan');
+        });
+    }
+
+    public function test_halaman_eksplorasi_mahasiswa_menampilkan_tanggal_mulai_dan_deadline_pada_kartu_dan_detail(): void
+    {
+        [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
+        $mhs = MahasiswaProfileFactory::new()->lengkap()->create();
+
+        $mulai = now()->toDateString();
+        $deadline = now()->addDays(12)->toDateString();
+        $deadlineTanpaMulai = now()->addDays(20)->toDateString();
+
+        $lowonganLengkap = Lowongan::factory()->create([
+            'penyedia_id' => $penyedia->id,
+            'kategori_id' => $kategori->id,
+            'judul_posisi' => 'DevOps Engineer Intern',
+            'tanggal_mulai_pendaftaran' => $mulai,
+            'tanggal_deadline' => $deadline,
+            'status_aktif' => true,
+        ]);
+
+        $lowonganTanpaMulai = Lowongan::factory()->create([
+            'penyedia_id' => $penyedia->id,
+            'kategori_id' => $kategori->id,
+            'judul_posisi' => 'System Analyst Intern',
+            'tanggal_mulai_pendaftaran' => null,
+            'tanggal_deadline' => $deadlineTanpaMulai,
+            'status_aktif' => true,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($mhs, $lowonganLengkap, $lowonganTanpaMulai, $mulai, $deadline, $deadlineTanpaMulai) {
+            $browser->loginAs($mhs->user)
+                ->visit('/mahasiswa/lowongan')
+                ->waitForText('DevOps Engineer Intern', 10);
+
+            $formatDiBrowser = function (string $tanggalIso) use ($browser): string {
+                return (string) $browser->script(
+                    "return new Date(" . json_encode($tanggalIso . 'T00:00:00+07:00') . ").toLocaleDateString('id-ID', {"
+                    . "timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric'"
+                    . "});"
+                )[0];
+            };
+
+            $labelMulai = $formatDiBrowser($mulai);
+            $labelDeadline = $formatDiBrowser($deadline);
+            $labelDeadlineKedua = $formatDiBrowser($deadlineTanpaMulai);
+
+            $browser->click("#job-card-{$lowonganLengkap->id}")
+                ->waitForTextIn('#detailJobTitle', 'DevOps Engineer Intern')
+                ->assertSeeIn("#job-card-{$lowonganLengkap->id}", "Mulai: {$labelMulai}")
+                ->assertSeeIn("#job-card-{$lowonganLengkap->id}", "Deadline: {$labelDeadline}")
+                ->assertSeeIn('#detailTanggalMulai', $labelMulai)
+                ->assertSeeIn('#detailTanggalDeadline', $labelDeadline)
+                ->click("#job-card-{$lowonganTanpaMulai->id}")
+                ->waitForTextIn('#detailJobTitle', 'System Analyst Intern')
+                ->assertSeeIn("#job-card-{$lowonganTanpaMulai->id}", 'Mulai: -')
+                ->assertSeeIn("#job-card-{$lowonganTanpaMulai->id}", "Deadline: {$labelDeadlineKedua}")
+                ->assertSeeIn('#detailTanggalMulai', 'Belum ditentukan')
+                ->assertSeeIn('#detailTanggalDeadline', $labelDeadlineKedua);
+        });
+    }
 }
