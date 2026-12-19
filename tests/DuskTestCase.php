@@ -19,6 +19,16 @@ abstract class DuskTestCase extends BaseTestCase
     {
         if (! static::runningInSail()) {
             static::startChromeDriver(['--port=9515']);
+
+            // Tunggu hingga ChromeDriver benar-benar siap menerima koneksi di port 9515 (Windows)
+            for ($i = 0; $i < 25; $i++) {
+                $socket = @fsockopen('127.0.0.1', 9515, $errno, $errstr, 0.2);
+                if ($socket) {
+                    fclose($socket);
+                    break;
+                }
+                usleep(200000);
+            }
         }
     }
 

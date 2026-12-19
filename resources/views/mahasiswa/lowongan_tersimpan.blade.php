@@ -631,8 +631,7 @@
 
                 const card = document.createElement('div');
                 card.id = `saved-item-${item.id}`;
-                card.className = isAktifan);
-                const matchBadges = renderSavedMatchBadges
+                card.className = isAktif
                     ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
                     : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
@@ -640,7 +639,8 @@
                 const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
                 const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
 
-                const jenisBadge = formatJenisBadge(job.jenis_pekerja(job.kecocokan_profil);
+                const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
                 const statusBadge = formatStatusBadge(isAktif);
                 const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
                 const kategoriBadge = job.kategori?.nama_kategori
