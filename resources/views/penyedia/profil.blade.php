@@ -96,16 +96,20 @@
         </div>
 
         <!-- Skeleton Loading -->
-        <div id="loadingSkeleton" class="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-pulse">
-            <div class="lg:col-span-8 bg-white p-8 rounded-3xl border border-slate-200 h-96"></div>
-            <div class="lg:col-span-4 bg-white p-8 rounded-3xl border border-slate-200 h-96"></div>
+        <div id="loadingSkeleton" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 animate-pulse">
+            <div class="lg:col-span-7 bg-white p-8 rounded-3xl border border-slate-200 h-[34rem]"></div>
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 h-56"></div>
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 h-52"></div>
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 h-44"></div>
+            </div>
         </div>
 
         <!-- Konten Utama -->
-        <div id="profileContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div id="profileContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
             <!-- PANEL KIRI: Informasi Organisasi (F-07 & F-08) -->
-            <div class="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
 
                 <div class="flex items-center justify-between pb-5 border-b border-slate-100 mb-6">
                     <div>
@@ -195,8 +199,7 @@
                         </div>
                         <textarea id="deskripsi" name="deskripsi" rows="4"
                             class="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-                            placeholder="Ceritakan profil singkat, visi, dan budaya kerja organisasi Anda..."
-                            oninput="updateDeskripsiCounter()"></textarea>
+                            placeholder="Ceritakan profil singkat, visi, dan budaya kerja organisasi Anda..."></textarea>
                         <p class="text-[11px] text-red-500 mt-1 hidden" id="err_deskripsi"></p>
                     </div>
 
@@ -210,16 +213,17 @@
                 </form>
             </div>
 
-            <!-- PANEL KANAN: Kelola Logo (F-09) -->
-            <div class="lg:col-span-4 space-y-6">
+            <!-- PANEL KANAN: Kelola Logo, Kelengkapan Profil, Pratinjau & Tips -->
+            <div class="lg:col-span-5 space-y-6">
 
-                <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm">
+                <!-- 1. Kartu Kelola Logo (F-09) -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Kelola Logo</h2>
                             <p class="text-[11px] text-slate-500 mt-0.5">Tampil pada profil dan lowongan Anda.</p>
                         </div>
-                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">F-09</span>
+                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">F-09</span>
                     </div>
 
                     <!-- Input File Tersembunyi -->
@@ -228,17 +232,17 @@
                     <!-- Status 1: Logo Tersedia -->
                     <div id="logoActiveState" class="hidden space-y-4">
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center">
-                            <img id="logoPreview" src="" alt="Logo organisasi" class="max-h-40 max-w-full rounded-xl object-contain">
+                            <img id="logoPreview" src="" alt="Logo organisasi" class="max-h-36 max-w-full rounded-xl object-contain">
                         </div>
 
-                        <div class="grid grid-cols-1 gap-2 pt-1">
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
                             <button type="button" onclick="triggerLogoUpload()"
                                 class="w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl transition text-center border border-blue-200">
                                 Ganti Logo
                             </button>
 
                             <button type="button" onclick="openDeleteLogoModal()"
-                                class="w-full py-2 px-4 text-red-600 hover:bg-red-50 font-bold text-xs rounded-xl transition text-center">
+                                class="w-full py-2.5 px-4 text-red-600 hover:bg-red-50 font-bold text-xs rounded-xl transition text-center border border-red-100">
                                 Hapus Logo
                             </button>
                         </div>
@@ -248,9 +252,14 @@
                     <div id="logoEmptyState" class="space-y-4">
                         <div onclick="triggerLogoUpload()"
                             class="border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/50 rounded-2xl p-6 text-center cursor-pointer transition group">
+                            <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:border-blue-200 group-hover:bg-blue-50 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                </svg>
+                            </div>
                             <p class="text-xs font-bold text-slate-800">Unggah Logo Organisasi</p>
                             <p class="text-[11px] text-slate-500 mt-1">Klik di sini untuk memilih gambar dari perangkat Anda.</p>
-                            <span class="inline-block mt-3 px-3 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-blue-600">Pilih File Gambar</span>
+                            <span class="inline-block mt-3 px-3 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-blue-600 group-hover:border-blue-200 transition">Pilih File Gambar</span>
                         </div>
                     </div>
 
@@ -267,6 +276,90 @@
                     </div>
                 </div>
 
+                <!-- 2. Kartu Indikator Kelengkapan Profil -->
+                <div id="profileCompletenessCard" class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Kelengkapan Profil</h2>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Diperbarui otomatis saat Anda mengisi data.</p>
+                        </div>
+                        <span id="completenessStatus" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                            Memuat...
+                        </span>
+                    </div>
+
+                    <div class="flex items-baseline justify-between mb-2">
+                        <div class="flex items-baseline gap-2">
+                            <span id="completenessPercent" class="text-2xl font-extrabold text-slate-900">0%</span>
+                            <span id="completenessFraction" class="text-xs text-slate-500">0 dari 8 dilengkapi</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+                        <div id="completenessBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <ul id="completenessChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></ul>
+                </div>
+
+                <!-- 3. Kartu Pratinjau Profil Organisasi (Real-time) -->
+                <div id="profilePreviewCard" class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Pratinjau Profil Organisasi</h2>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tampilan ringkas yang dilihat mahasiswa.</p>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                            Live
+                        </span>
+                    </div>
+
+                    <div class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 space-y-3.5">
+                        <div class="flex items-start gap-3.5">
+                            <!-- Logo / Placeholder -->
+                            <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+                                <img id="previewLogoImg" src="" alt="Pratinjau logo organisasi" class="hidden w-full h-full object-contain p-1.5">
+                                <div id="previewLogoPlaceholder" class="w-full h-full bg-gradient-to-br from-blue-50 to-slate-100 text-blue-700 flex items-center justify-center font-extrabold text-sm tracking-wide">
+                                    <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" />
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <h3 id="previewNamaOrganisasi" class="text-sm font-bold text-slate-900 truncate">
+                                    Nama organisasi belum diisi
+                                </h3>
+                                <p id="previewBidangUsaha" class="text-xs font-medium text-blue-600 mt-0.5 truncate">
+                                    Bidang usaha belum diisi
+                                </p>
+                                <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <span id="previewLokasi" class="truncate">Lokasi belum diisi</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="previewDeskripsi" class="text-xs text-slate-600 leading-relaxed line-clamp-3 border-t border-slate-200/70 pt-3">
+                            Belum ada deskripsi organisasi.
+                        </p>
+
+                        <div id="previewWebsiteWrapper" class="hidden pt-2 border-t border-slate-200/70 flex items-center gap-1.5 text-xs">
+                            <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                            </svg>
+                            <a id="previewWebsiteLink" href="#" target="_blank" rel="noopener noreferrer"
+                               class="text-blue-600 hover:underline font-medium truncate"></a>
+                            <span id="previewWebsiteText" class="hidden text-slate-600 font-medium truncate"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Kartu Tips Profil Organisasi -->
                 <div class="bg-blue-50/70 border border-blue-100 rounded-3xl p-5 text-xs text-blue-900">
                     <p class="font-bold mb-1.5 text-blue-800">Tips Profil Organisasi</p>
                     <ul class="list-disc list-inside space-y-1 text-[11px] text-blue-800/90">
@@ -302,8 +395,18 @@
     <script>
         const API_PROFILE = '/api/penyedia/profile';
         const API_LOGO = '/api/penyedia/profile/logo';
+        const PROFILE_INPUT_IDS = [
+            'nama_organisasi',
+            'bidang_usaha',
+            'kontak',
+            'website',
+            'kota',
+            'alamat',
+            'deskripsi'
+        ];
 
         let currentProfileData = null;
+        let currentLogoDisplayUrl = '';
 
         function getApiClient() {
             const token = window.AUTH_TOKEN || localStorage.getItem('auth_token') || '';
@@ -353,7 +456,7 @@
             if (data.nama_organisasi) {
                 document.getElementById('navUserName').innerText = data.nama_organisasi;
             }
-            updateDeskripsiCounter();
+            syncLiveProfileUI();
         }
 
         function renderLogoSection(data) {
@@ -366,11 +469,14 @@
                 activeState.classList.remove('hidden');
                 const url = data.logo_url || `/storage/${data.logo_path}`;
                 // Cache-buster supaya logo yang baru diganti langsung tampil
-                document.getElementById('logoPreview').src = `${url}?t=${Date.now()}`;
+                currentLogoDisplayUrl = `${url}?t=${Date.now()}`;
+                document.getElementById('logoPreview').src = currentLogoDisplayUrl;
             } else {
                 activeState.classList.add('hidden');
                 emptyState.classList.remove('hidden');
+                currentLogoDisplayUrl = '';
             }
+            syncLiveProfileUI();
         }
 
         // F-08: Mengubah Profil Organisasi (PUT)
@@ -404,6 +510,7 @@
                     showAlert('Profil organisasi berhasil diperbarui!', 'success');
                     currentProfileData = response.data.data;
                     document.getElementById('navUserName').innerText = payload.nama_organisasi;
+                    syncLiveProfileUI();
                 } else {
                     showAlert('Gagal memperbarui profil.', 'error');
                 }
@@ -518,6 +625,170 @@
             }
         }
 
+        // Helper: Snapshot Form, Kelengkapan Profil & Pratinjau Real-time
+        function getFormSnapshot() {
+            const getVal = id => (document.getElementById(id)?.value || '').trim();
+
+            return {
+                nama_organisasi: getVal('nama_organisasi'),
+                bidang_usaha: getVal('bidang_usaha'),
+                kontak: getVal('kontak'),
+                website: getVal('website'),
+                kota: getVal('kota'),
+                alamat: getVal('alamat'),
+                deskripsi: getVal('deskripsi'),
+                hasLogo: Boolean(currentProfileData && currentProfileData.logo_path),
+                logoUrl: currentLogoDisplayUrl
+            };
+        }
+
+        function getInitials(name) {
+            const words = name.split(/\s+/).filter(Boolean);
+            if (words.length === 0) return '';
+            if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+
+        function renderProfileCompleteness(snapshot) {
+            const checklistItems = [
+                { label: 'Nama Organisasi', filled: Boolean(snapshot.nama_organisasi) },
+                { label: 'Bidang Usaha', filled: Boolean(snapshot.bidang_usaha) },
+                { label: 'Kontak', filled: Boolean(snapshot.kontak) },
+                { label: 'Website', filled: Boolean(snapshot.website) },
+                { label: 'Kota', filled: Boolean(snapshot.kota) },
+                { label: 'Alamat Lengkap', filled: Boolean(snapshot.alamat) },
+                { label: 'Deskripsi', filled: Boolean(snapshot.deskripsi) },
+                { label: 'Logo Organisasi', filled: snapshot.hasLogo }
+            ];
+
+            const total = checklistItems.length;
+            const filledCount = checklistItems.filter(item => item.filled).length;
+            const percent = Math.round((filledCount / total) * 100);
+
+            document.getElementById('completenessPercent').textContent = `${percent}%`;
+            document.getElementById('completenessFraction').textContent = `${filledCount} dari ${total} dilengkapi`;
+
+            const bar = document.getElementById('completenessBar');
+            bar.style.width = `${percent}%`;
+            bar.classList.remove('bg-blue-600', 'bg-emerald-500');
+            bar.classList.add(percent === 100 ? 'bg-emerald-500' : 'bg-blue-600');
+
+            const statusBadge = document.getElementById('completenessStatus');
+            statusBadge.classList.remove(
+                'bg-slate-100', 'text-slate-600',
+                'bg-amber-50', 'text-amber-700',
+                'bg-blue-50', 'text-blue-700',
+                'bg-emerald-50', 'text-emerald-700'
+            );
+
+            if (percent === 100) {
+                statusBadge.textContent = 'Profil Lengkap';
+                statusBadge.classList.add('bg-emerald-50', 'text-emerald-700');
+            } else if (percent >= 75) {
+                statusBadge.textContent = 'Hampir Lengkap';
+                statusBadge.classList.add('bg-blue-50', 'text-blue-700');
+            } else {
+                statusBadge.textContent = 'Perlu Dilengkapi';
+                statusBadge.classList.add('bg-amber-50', 'text-amber-700');
+            }
+
+            const listEl = document.getElementById('completenessChecklist');
+            listEl.innerHTML = '';
+
+            checklistItems.forEach(item => {
+                const li = document.createElement('li');
+                li.className = item.filled
+                    ? 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-blue-50/60 text-slate-700 font-medium'
+                    : 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-400';
+
+                const icon = document.createElement('span');
+                icon.className = item.filled
+                    ? 'w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0'
+                    : 'w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[10px] shrink-0';
+                icon.textContent = item.filled ? '✓' : '';
+
+                const label = document.createElement('span');
+                label.className = 'truncate text-[11px]';
+                label.textContent = item.label;
+
+                li.appendChild(icon);
+                li.appendChild(label);
+                listEl.appendChild(li);
+            });
+        }
+
+        function renderProfilePreview(snapshot) {
+            const logoImg = document.getElementById('previewLogoImg');
+            const logoPlaceholder = document.getElementById('previewLogoPlaceholder');
+
+            if (snapshot.hasLogo && snapshot.logoUrl) {
+                logoImg.src = snapshot.logoUrl;
+                logoImg.classList.remove('hidden');
+                logoPlaceholder.classList.add('hidden');
+            } else {
+                logoImg.classList.add('hidden');
+                logoPlaceholder.classList.remove('hidden');
+
+                const initials = getInitials(snapshot.nama_organisasi);
+                if (initials) {
+                    logoPlaceholder.textContent = initials;
+                } else {
+                    logoPlaceholder.innerHTML = `<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" /></svg>`;
+                }
+            }
+
+            const namaEl = document.getElementById('previewNamaOrganisasi');
+            namaEl.textContent = snapshot.nama_organisasi || 'Nama organisasi belum diisi';
+            namaEl.classList.toggle('italic', !snapshot.nama_organisasi);
+            namaEl.classList.toggle('text-slate-400', !snapshot.nama_organisasi);
+            namaEl.classList.toggle('text-slate-900', Boolean(snapshot.nama_organisasi));
+
+            const bidangEl = document.getElementById('previewBidangUsaha');
+            bidangEl.textContent = snapshot.bidang_usaha || 'Bidang usaha belum diisi';
+            bidangEl.classList.toggle('italic', !snapshot.bidang_usaha);
+            bidangEl.classList.toggle('text-slate-400', !snapshot.bidang_usaha);
+            bidangEl.classList.toggle('text-blue-600', Boolean(snapshot.bidang_usaha));
+
+            const lokasiValue = snapshot.kota || snapshot.alamat;
+            const lokasiEl = document.getElementById('previewLokasi');
+            lokasiEl.textContent = lokasiValue || 'Lokasi belum diisi';
+            lokasiEl.classList.toggle('italic', !lokasiValue);
+
+            const deskripsiEl = document.getElementById('previewDeskripsi');
+            deskripsiEl.textContent = snapshot.deskripsi || 'Belum ada deskripsi organisasi. Ceritakan profil singkat, visi, dan budaya kerja Anda.';
+            deskripsiEl.classList.toggle('italic', !snapshot.deskripsi);
+            deskripsiEl.classList.toggle('text-slate-400', !snapshot.deskripsi);
+            deskripsiEl.classList.toggle('text-slate-600', Boolean(snapshot.deskripsi));
+
+            const websiteWrapper = document.getElementById('previewWebsiteWrapper');
+            const websiteLink = document.getElementById('previewWebsiteLink');
+            const websiteText = document.getElementById('previewWebsiteText');
+
+            if (snapshot.website) {
+                websiteWrapper.classList.remove('hidden');
+                const isSafeHttpUrl = /^https?:\/\/.+/i.test(snapshot.website);
+                if (isSafeHttpUrl) {
+                    websiteLink.href = snapshot.website;
+                    websiteLink.textContent = snapshot.website.replace(/^https?:\/\//i, '');
+                    websiteLink.classList.remove('hidden');
+                    websiteText.classList.add('hidden');
+                } else {
+                    websiteText.textContent = snapshot.website;
+                    websiteText.classList.remove('hidden');
+                    websiteLink.classList.add('hidden');
+                }
+            } else {
+                websiteWrapper.classList.add('hidden');
+            }
+        }
+
+        function syncLiveProfileUI() {
+            updateDeskripsiCounter();
+            const snapshot = getFormSnapshot();
+            renderProfileCompleteness(snapshot);
+            renderProfilePreview(snapshot);
+        }
+
         // Helper: Counter, Alerts, Validasi
         function updateDeskripsiCounter() {
             const text = document.getElementById('deskripsi').value || '';
@@ -562,7 +833,19 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', fetchProfileData);
+        function bindLiveFormListeners() {
+            PROFILE_INPUT_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', syncLiveProfileUI);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindLiveFormListeners();
+            fetchProfileData();
+        });
     </script>
 </body>
 </html>
