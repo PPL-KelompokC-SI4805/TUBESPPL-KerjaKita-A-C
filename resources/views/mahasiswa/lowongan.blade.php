@@ -318,6 +318,17 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5 text-xs">
+                            <div class="bg-blue-50/70 p-3 rounded-2xl border border-blue-100 flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-blue-600 uppercase">Tanggal Mulai Pendaftaran</span>
+                                <span id="detailTanggalMulai" class="font-bold text-slate-800">-</span>
+                            </div>
+                            <div class="bg-amber-50/70 p-3 rounded-2xl border border-amber-100 flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-amber-700 uppercase">Tanggal Deadline</span>
+                                <span id="detailTanggalDeadline" class="font-bold text-slate-800">-</span>
+                            </div>
+                        </div>
+
                         <!-- PBI-22: Panel Ringkasan Kecocokan Preferensi Profil -->
                         <div id="detailMatchSummary" class="hidden mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs">
                             <div class="flex items-center justify-between">
@@ -742,6 +753,11 @@
                         <span class="font-extrabold text-blue-600">${job.kompensasi || 'Sesuai Kesepakatan'}</span>
                         <span class="text-[10px] text-slate-400">Aktif &bull; ${job.lokasi_kota || 'Nasional'}</span>
                     </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10px] text-slate-500">
+                        <span>Mulai: <strong class="text-slate-700">${job.tanggal_mulai_pendaftaran ? formatTanggalIndonesia(job.tanggal_mulai_pendaftaran) : '-'}</strong></span>
+                        <span>Deadline: <strong class="text-amber-700">${job.tanggal_deadline ? formatTanggalIndonesia(job.tanggal_deadline) : '-'}</strong></span>
+                    </div>
                 `;
 
                 container.appendChild(card);
@@ -766,6 +782,23 @@
             const div = document.createElement('div');
             div.textContent = text ?? '';
             return div.innerHTML;
+        }
+
+        function formatTanggalIndonesia(dateValue) {
+            if (!dateValue) return 'Belum ditentukan';
+            const raw = String(dateValue).trim();
+            const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                ? new Date(`${raw}T00:00:00+07:00`)
+                : new Date(raw);
+
+            if (Number.isNaN(dateObj.getTime())) return raw;
+
+            return dateObj.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
         }
 
         // PBI-22: Render badge indikator kecocokan keahlian & jam kerja di kartu lowongan
@@ -853,6 +886,8 @@
             document.getElementById('gridJamKerja').innerText = job.waktu_kerja || 'Fleksibel';
             document.getElementById('gridKompensasi').innerText = job.kompensasi || 'Tersedia';
             document.getElementById('gridKategori').innerText = job.kategori?.nama_kategori || 'Umum';
+            document.getElementById('detailTanggalMulai').innerText = formatTanggalIndonesia(job.tanggal_mulai_pendaftaran);
+            document.getElementById('detailTanggalDeadline').innerText = formatTanggalIndonesia(job.tanggal_deadline);
 
             document.getElementById('detailDescription').innerText = job.deskripsi || 'Deskripsi belum tersedia.';
             document.getElementById('detailRequirements').innerText = job.persyaratan || 'Persyaratan terbuka untuk semua mahasiswa aktif.';
