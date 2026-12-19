@@ -641,6 +641,7 @@
 
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
                 const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
+                const deadlineInfo = renderSavedDeadlineInfo(job, isAktif);
                 const statusBadge = formatStatusBadge(isAktif);
                 const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
                 const kategoriBadge = job.kategori?.nama_kategori
@@ -671,6 +672,7 @@
                                     <svg class="w-3.5 h-3.5 ${isAktif ? 'text-slate-400' : 'text-rose-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     ${isAktif ? 'Tersimpan &bull; Pendaftaran masih dibuka' : 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'}
                                 </p>
+                                ${deadlineInfo}
                                 ${matchBadges}
                             </div>
                         </div>
@@ -747,6 +749,63 @@
 
                 container.appendChild(card);
             });
+        }
+
+        function formatTanggalIndonesia(dateValue) {
+            if (!dateValue) return '-';
+            const raw = String(dateValue).trim();
+            const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                ? new Date(`${raw}T00:00:00+07:00`)
+                : new Date(raw);
+
+            if (Number.isNaN(dateObj.getTime())) return raw;
+
+            return dateObj.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
+        }
+
+        // PBI-24: Render informasi tanggal mulai pendaftaran, deadline, dan penanda mendekati tenggat
+        function renderSavedDeadlineInfo(job, isAktif) {
+            const mulaiText = formatTanggalIndonesia(job.tanggal_mulai_pendaftaran);
+            const deadlineText = formatTanggalIndonesia(job.tanggal_deadline);
+
+            let sisaBadge = '';
+            if (job.tanggal_deadline && isAktif) {
+                const raw = String(job.tanggal_deadline).trim();
+                const deadlineDate = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                    ? new Date(`${raw}T00:00:00+07:00`)
+                    : new Date(raw);
+
+                if (!Number.isNaN(deadlineDate.getTime())) {
+                    const nowJakarta = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+                    const todayStart = new Date(nowJakarta.getFullYear(), nowJakarta.getMonth(), nowJakarta.getDate());
+                    const deadlineJakarta = new Date(deadlineDate.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+                    const deadlineStart = new Date(deadlineJakarta.getFullYear(), deadlineJakarta.getMonth(), deadlineJakarta.getDate());
+                    const diffDays = Math.round((deadlineStart - todayStart) / 86400000);
+
+                    if (diffDays === 0) {
+                        sisaBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Berakhir Hari Ini</span>`;
+                    } else if (diffDays > 0 && diffDays <= 7) {
+                        sisaBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Sisa ${diffDays} Hari</span>`;
+                    }
+                }
+            }
+
+            return `
+                <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-600">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50/80 text-blue-700 border border-blue-100 font-semibold">
+                        Mulai: ${escapeHtml(mulaiText)}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isAktif ? 'bg-amber-50/80 text-amber-800 border-amber-200/80' : 'bg-slate-100 text-slate-600 border-slate-200'} border font-semibold">
+                        Deadline: ${escapeHtml(deadlineText)}
+                    </span>
+                    ${sisaBadge}
+                </div>
+            `;
         }
 
         function formatStatusBadge(isAktif) {
