@@ -13,7 +13,18 @@ class Lamaran extends Model
     use HasFactory;
 
     public const STATUS_TERKIRIM   = 'Terkirim';
+    public const STATUS_DITINJAU   = 'Ditinjau';
+    public const STATUS_DITERIMA   = 'Diterima';
+    public const STATUS_DITOLAK    = 'Ditolak';
     public const STATUS_DIBATALKAN = 'Dibatalkan';
+
+    /** Daftar status lamaran yang dapat ditetapkan oleh penyedia lowongan. */
+    public const STATUS_PENYEDIA = [
+        self::STATUS_TERKIRIM,
+        self::STATUS_DITINJAU,
+        self::STATUS_DITERIMA,
+        self::STATUS_DITOLAK,
+    ];
 
     protected $table = 'lamaran';
 
@@ -23,6 +34,7 @@ class Lamaran extends Model
         'surat_lamaran',
         'cv_snapshot_path',
         'status_lamaran',
+        'catatan_penyedia',
     ];
 
     public function mahasiswa(): BelongsTo

@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesLowonganId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SaveLowonganRequest extends FormRequest
 {
+    use ValidatesLowonganId;
+
     /**
      * Tentukan apakah pengguna memiliki izin untuk membuat request ini.
      */
@@ -16,15 +19,11 @@ class SaveLowonganRequest extends FormRequest
 
     /**
      * Aturan validasi untuk menyimpan lowongan (F-15).
-     *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        return [
-            'lowongan_id'     => ['required', 'integer', 'exists:lowongan,id'],
-            'catatan_pribadi' => ['nullable', 'string', 'max:2000'],
-        ];
+        return $this->withLowonganIdRules(['catatan_pribadi' => ['nullable', 'string', 'max:2000']]);
     }
 
     /**

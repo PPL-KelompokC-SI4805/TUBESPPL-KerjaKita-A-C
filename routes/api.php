@@ -88,6 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Unduh CV pelamar
         Route::get(API_LAMARAN_ID_URI . '/cv', [PelamarController::class, 'unduhCv']);
+        Route::patch(API_LAMARAN_ID_URI . '/status', [PelamarController::class, 'updateStatus']);
     });
 
     // Dashboard Statistik & Overview Mahasiswa

@@ -65,6 +65,7 @@
                 <select id="filter-status" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
                     <option value="">Semua</option>
                     <option value="Terkirim">Terkirim</option>
+                    <option value="Ditinjau">Ditinjau</option>
                     <option value="Diterima">Diterima</option>
                     <option value="Ditolak">Ditolak</option>
                 </select>
@@ -105,11 +106,16 @@
             <div class="flex items-start justify-between p-6 border-b border-slate-100">
                 <div>
                     <p class="text-[11px] font-bold tracking-widest text-blue-600 uppercase mb-1">PROFIL PELAMAR</p>
-                    <h2 id="m-nama" class="text-xl font-bold text-slate-800"></h2>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 id="m-nama" class="text-xl font-bold text-slate-800"></h2>
+                        <span id="m-status-badge"></span>
+                    </div>
                     <p id="m-email" class="text-xs text-slate-500 mt-0.5"></p>
                 </div>
                 <button id="m-close" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none" aria-label="Tutup">&times;</button>
             </div>
+
+            <div id="m-alert" class="hidden mx-6 mt-4 p-3 rounded-xl border text-xs font-semibold"></div>
 
             <div class="p-6 space-y-5">
                 <div id="m-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -130,14 +136,47 @@
                     <h3 class="text-sm font-bold text-slate-800 mb-1">Portofolio</h3>
                     <a id="m-portfolio" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline break-all"></a>
                 </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="m-catatan" class="text-sm font-bold text-slate-800">
+                            Catatan / Feedback untuk Pelamar <span class="text-xs font-normal text-slate-400">(Opsional)</span>
+                        </label>
+                        <button id="m-simpan-catatan" type="button"
+                                class="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline transition">
+                            Simpan Catatan Saja
+                        </button>
+                    </div>
+                    <textarea id="m-catatan" rows="3" maxlength="2000"
+                              placeholder="Tuliskan keterangan untuk pelamar (misal: informasi tahap wawancara jika diterima, atau alasan singkat jika belum lolos)..."
+                              class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></textarea>
+                </div>
             </div>
 
-            <div class="p-6 border-t border-slate-100 flex justify-end gap-3">
-                <button id="m-unduh" type="button"
-                        class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition">
-                    Unduh CV (PDF)
-                </button>
-                <button id="m-tutup2" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
+            <div class="p-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Ubah Status:</span>
+                    <button id="m-btn-ditinjau" type="button" data-modal-status="Ditinjau"
+                            class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold transition">
+                        Ditinjau
+                    </button>
+                    <button id="m-btn-terima" type="button" data-modal-status="Diterima"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold transition">
+                        Terima
+                    </button>
+                    <button id="m-btn-tolak" type="button" data-modal-status="Ditolak"
+                            class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold transition">
+                        Tolak
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5">
+                    <button id="m-unduh" type="button"
+                            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+                        Unduh CV (PDF)
+                    </button>
+                    <button id="m-tutup2" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
+                </div>
             </div>
         </div>
     </div>
@@ -151,6 +190,14 @@
         const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const kosong = (v) => (v === null || v === undefined || v === '') ? '-' : v;
 
+        const STATUS_OPSI = ['Terkirim', 'Ditinjau', 'Diterima', 'Ditolak'];
+        const WARNA_STATUS = {
+            Terkirim: 'bg-blue-50 text-blue-700 border-blue-200',
+            Ditinjau: 'bg-amber-50 text-amber-700 border-amber-200',
+            Diterima: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            Ditolak:  'bg-red-50 text-red-700 border-red-200',
+        };
+
         function tampilkanAlert(pesan, ok = false) {
             const el = $('alert');
             el.textContent = pesan;
@@ -160,13 +207,30 @@
             setTimeout(() => el.classList.add('hidden'), 6000);
         }
 
+        function tampilkanAlertModal(pesan, ok = false) {
+            const el = $('m-alert');
+            if (!el) return;
+            el.textContent = pesan;
+            el.className = 'mx-6 mt-4 p-3 rounded-xl border text-xs font-semibold ' +
+                (ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700');
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 5000);
+        }
+
         function badge(status) {
-            const warna = {
-                Terkirim: 'bg-blue-50 text-blue-700 border-blue-100',
-                Diterima: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                Ditolak:  'bg-red-50 text-red-700 border-red-200',
-            }[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+            const warna = WARNA_STATUS[status] || 'bg-slate-100 text-slate-600 border-slate-200';
             return `<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${warna}">${esc(status)}</span>`;
+        }
+
+        function selectStatus(p) {
+            const warna = WARNA_STATUS[p.status_lamaran] || 'bg-slate-100 text-slate-600 border-slate-200';
+            const opsi = STATUS_OPSI.map((s) =>
+                `<option value="${s}" class="bg-white text-slate-800" ${p.status_lamaran === s ? 'selected' : ''}>${s}</option>`
+            ).join('');
+            return `<select data-aksi="status" data-id="${p.id}" aria-label="Status lamaran ${esc(p.mahasiswa.nama_lengkap)}"
+                            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition ${warna}">
+                        ${opsi}
+                    </select>`;
         }
 
         function tanggal(iso) {
@@ -210,7 +274,10 @@
                         <span class="text-slate-500">${esc(kosong(p.mahasiswa.program_studi))}</span>
                     </td>
                     <td class="py-4 px-5 text-slate-600">${tanggal(p.tanggal_lamar)}</td>
-                    <td class="py-4 px-5">${badge(p.status_lamaran)}</td>
+                    <td class="py-4 px-5">
+                        ${selectStatus(p)}
+                        ${p.catatan_penyedia ? '<div class="text-[10px] text-slate-400 font-medium mt-1 pl-1">Ada catatan</div>' : ''}
+                    </td>
                     <td class="py-4 px-5">
                         <div class="flex items-center justify-end gap-2 whitespace-nowrap">
                             <button type="button" data-aksi="profil" data-id="${p.id}"
@@ -254,7 +321,79 @@
             }
 
             $('m-unduh').disabled = !terpilih.ada_cv;
+            $('m-catatan').value = terpilih.catatan_penyedia || '';
+            $('m-alert').classList.add('hidden');
+            sinkronkanModalStatus();
             $('modal').classList.remove('hidden');
+        }
+
+        function sinkronkanModalStatus() {
+            if (!terpilih) return;
+            $('m-status-badge').innerHTML = badge(terpilih.status_lamaran);
+            document.querySelectorAll('button[data-modal-status]').forEach((btn) => {
+                btn.disabled = btn.dataset.modalStatus === terpilih.status_lamaran;
+            });
+        }
+
+        async function ubahStatus(id, statusBaru, selectEl = null, catatanInput = undefined) {
+            const pelamar = daftar.find((p) => p.id === id);
+            if (!pelamar) return;
+
+            const statusBerubah = pelamar.status_lamaran !== statusBaru;
+            if (!statusBerubah && catatanInput === undefined) return;
+
+            if (statusBerubah && ['Diterima', 'Ditolak'].includes(statusBaru)) {
+                const yakin = confirm(`Apakah Anda yakin ingin mengubah status lamaran ${pelamar.mahasiswa.nama_lengkap} menjadi "${statusBaru}"?`);
+                if (!yakin) {
+                    if (selectEl) selectEl.value = pelamar.status_lamaran;
+                    return;
+                }
+            }
+
+            if (selectEl) selectEl.disabled = true;
+
+            const payload = { status_lamaran: statusBaru };
+            if (catatanInput !== undefined) {
+                payload.catatan_penyedia = catatanInput;
+            }
+
+            try {
+                const res = await axios.patch(`/api/penyedia/lamaran/${id}/status`, payload);
+
+                const catatanTersimpan = res.data?.data?.catatan_penyedia ?? pelamar.catatan_penyedia ?? null;
+                const pesan = statusBerubah
+                    ? (res.data?.message || `Status lamaran berhasil diperbarui menjadi ${statusBaru}.`)
+                    : 'Catatan feedback untuk pelamar berhasil disimpan.';
+
+                pelamar.status_lamaran = statusBaru;
+                pelamar.catatan_penyedia = catatanTersimpan;
+
+                if (terpilih && terpilih.id === id) {
+                    terpilih.status_lamaran = statusBaru;
+                    terpilih.catatan_penyedia = catatanTersimpan;
+                    $('m-catatan').value = catatanTersimpan || '';
+                    sinkronkanModalStatus();
+                    tampilkanAlertModal(pesan, true);
+                }
+
+                tampilkanAlert(pesan, true);
+
+                const filterAktif = $('filter-status').value;
+                if (filterAktif && filterAktif !== statusBaru) {
+                    await muat();
+                } else {
+                    render();
+                }
+            } catch (e) {
+                if (selectEl) selectEl.value = pelamar.status_lamaran;
+                const pesan = e.response?.data?.message || 'Gagal memperbarui status lamaran.';
+                if (terpilih && terpilih.id === id && !$('modal').classList.contains('hidden')) {
+                    tampilkanAlertModal(pesan, false);
+                }
+                tampilkanAlert(pesan, false);
+            } finally {
+                if (selectEl) selectEl.disabled = false;
+            }
         }
 
         function tutupProfil() {
@@ -303,6 +442,19 @@
             const id = Number(btn.dataset.id);
             if (btn.dataset.aksi === 'profil') bukaProfil(id);
             if (btn.dataset.aksi === 'unduh') unduhCv(id, btn);
+        });
+        $('rows').addEventListener('change', (ev) => {
+            const sel = ev.target.closest('select[data-aksi="status"]');
+            if (!sel) return;
+            ubahStatus(Number(sel.dataset.id), sel.value, sel);
+        });
+        document.querySelectorAll('button[data-modal-status]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (terpilih) ubahStatus(terpilih.id, btn.dataset.modalStatus, null, $('m-catatan').value);
+            });
+        });
+        $('m-simpan-catatan').addEventListener('click', () => {
+            if (terpilih) ubahStatus(terpilih.id, terpilih.status_lamaran, null, $('m-catatan').value);
         });
         $('m-unduh').addEventListener('click', (ev) => terpilih && unduhCv(terpilih.id, ev.currentTarget));
         $('m-close').addEventListener('click', tutupProfil);
