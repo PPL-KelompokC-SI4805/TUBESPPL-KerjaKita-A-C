@@ -69,8 +69,9 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
     {
         [$penyedia] = $this->buatPenyediaDenganKategori();
         $hariIni = now()->toDateString();
+        $maksTigaBulan = now()->addMonthsNoOverflow(3)->toDateString();
 
-        $this->browse(function (Browser $browser) use ($penyedia, $hariIni) {
+        $this->browse(function (Browser $browser) use ($penyedia, $hariIni, $maksTigaBulan) {
             $browser->loginAs($penyedia->user)
                 ->visit('/penyedia/lowongan/tambah')
                 ->assertRouteIs('penyedia.lowongan.create')
@@ -79,7 +80,8 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
                 ->assertPresent('input[type="date"]#tanggal_mulai_pendaftaran[required]')
                 ->assertPresent('input[type="date"]#tanggal_deadline[required]')
                 ->assertAttribute('#tanggal_mulai_pendaftaran', 'min', $hariIni)
-                ->assertAttribute('#tanggal_deadline', 'min', $hariIni);
+                ->assertAttribute('#tanggal_deadline', 'min', $hariIni)
+                ->assertAttribute('#tanggal_deadline', 'max', $maksTigaBulan);
         });
     }
 
@@ -89,8 +91,9 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
         $hariIni = now()->toDateString();
         $duaHariLagi = now()->addDays(2)->toDateString();
         $limaHariLagi = now()->addDays(5)->toDateString();
+        $maksLimaHariLagi = now()->addDays(5)->addMonthsNoOverflow(3)->toDateString();
 
-        $this->browse(function (Browser $browser) use ($penyedia, $hariIni, $duaHariLagi, $limaHariLagi) {
+        $this->browse(function (Browser $browser) use ($penyedia, $hariIni, $duaHariLagi, $limaHariLagi, $maksLimaHariLagi) {
             $browser->loginAs($penyedia->user)
                 ->visit('/penyedia/lowongan/tambah');
 
@@ -98,10 +101,11 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
             $this->setInputTanggal($browser, '#tanggal_deadline', $duaHariLagi);
             $browser->assertInputValue('#tanggal_deadline', $duaHariLagi);
 
-            // Geser tanggal mulai melampaui deadline sebelumnya -> min berubah & deadline ter-reset
+            // Geser tanggal mulai melampaui deadline sebelumnya -> min & max berubah & deadline ter-reset
             $this->setInputTanggal($browser, '#tanggal_mulai_pendaftaran', $limaHariLagi);
 
             $browser->assertAttribute('#tanggal_deadline', 'min', $limaHariLagi)
+                ->assertAttribute('#tanggal_deadline', 'max', $maksLimaHariLagi)
                 ->assertInputValue('#tanggal_deadline', '');
         });
     }
@@ -215,11 +219,38 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
         $this->assertDatabaseCount('lowongan', 0);
     }
 
+    public function test_validasi_server_menolak_deadline_lebih_dari_tiga_bulan_saat_tambah(): void
+    {
+        [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
+        $tanggalMulai = now()->toDateString();
+        $lewatTigaBulan = now()->addMonthsNoOverflow(3)->addDay()->toDateString();
+
+        $this->browse(function (Browser $browser) use ($penyedia, $kategori, $tanggalMulai, $lewatTigaBulan) {
+            $browser->loginAs($penyedia->user)
+                ->visit('/penyedia/lowongan/tambah');
+
+            $this->isiFieldDasarTambahLowongan($browser, $kategori, 'Lowongan Deadline Terlalu Lama');
+            $this->setInputTanggal($browser, '#tanggal_mulai_pendaftaran', $tanggalMulai);
+
+            $browser->script([
+                "document.getElementById('form-tambah-lowongan').noValidate = true;",
+                "document.getElementById('tanggal_deadline').value = " . json_encode($lewatTigaBulan) . ";",
+            ]);
+
+            $browser->press('Simpan Lowongan')
+                ->waitForText('Tanggal akhir pendaftaran maksimal 3 bulan setelah tanggal mulai pendaftaran.')
+                ->assertRouteIs('penyedia.lowongan.create');
+        });
+
+        $this->assertDatabaseCount('lowongan', 0);
+    }
+
     public function test_halaman_edit_menampilkan_nilai_tanggal_pendaftaran_dan_deadline_tersimpan(): void
     {
         [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
         $mulai = now()->addDay()->toDateString();
         $deadline = now()->addDays(10)->toDateString();
+        $maksTigaBulan = now()->addDay()->addMonthsNoOverflow(3)->toDateString();
 
         $lowongan = Lowongan::factory()->create([
             'penyedia_id' => $penyedia->id,
@@ -229,13 +260,14 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
             'tanggal_deadline' => $deadline,
         ]);
 
-        $this->browse(function (Browser $browser) use ($penyedia, $lowongan, $mulai, $deadline) {
+        $this->browse(function (Browser $browser) use ($penyedia, $lowongan, $mulai, $deadline, $maksTigaBulan) {
             $browser->loginAs($penyedia->user)
                 ->visit("/penyedia/lowongan/{$lowongan->id}/edit")
                 ->assertRouteIs('penyedia.lowongan.edit', ['id' => $lowongan->id])
                 ->assertInputValue('#tanggal_mulai_pendaftaran', $mulai)
                 ->assertInputValue('#tanggal_deadline', $deadline)
-                ->assertAttribute('#tanggal_deadline', 'min', $mulai);
+                ->assertAttribute('#tanggal_deadline', 'min', $mulai)
+                ->assertAttribute('#tanggal_deadline', 'max', $maksTigaBulan);
         });
     }
 
@@ -298,6 +330,40 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
             $browser->press('Simpan Perubahan →')
                 ->waitForDialog()
                 ->assertDialogOpened('Tanggal akhir pendaftaran tidak boleh lebih awal dari tanggal mulai pendaftaran.')
+                ->acceptDialog()
+                ->assertRouteIs('penyedia.lowongan.edit', ['id' => $lowongan->id]);
+        });
+
+        $this->assertSame($deadlineAwal, $lowongan->fresh()->tanggal_deadline?->toDateString());
+    }
+
+    public function test_form_edit_menampilkan_peringatan_alert_jika_deadline_lebih_dari_tiga_bulan(): void
+    {
+        [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
+        $mulaiAwal = now()->toDateString();
+        $deadlineAwal = now()->addDays(10)->toDateString();
+        $lewatTigaBulan = now()->addMonthsNoOverflow(3)->addDay()->toDateString();
+
+        $lowongan = Lowongan::factory()->create([
+            'penyedia_id' => $penyedia->id,
+            'kategori_id' => $kategori->id,
+            'judul_posisi' => 'Product Manager Intern',
+            'tanggal_mulai_pendaftaran' => $mulaiAwal,
+            'tanggal_deadline' => $deadlineAwal,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($penyedia, $lowongan, $lewatTigaBulan) {
+            $browser->loginAs($penyedia->user)
+                ->visit("/penyedia/lowongan/{$lowongan->id}/edit");
+
+            $browser->script([
+                "document.getElementById('form-edit-lowongan').noValidate = true;",
+                "document.getElementById('tanggal_deadline').value = " . json_encode($lewatTigaBulan) . ";",
+            ]);
+
+            $browser->press('Simpan Perubahan →')
+                ->waitForDialog()
+                ->assertDialogOpened('Tanggal akhir pendaftaran maksimal 3 bulan setelah tanggal mulai pendaftaran.')
                 ->acceptDialog()
                 ->assertRouteIs('penyedia.lowongan.edit', ['id' => $lowongan->id]);
         });
