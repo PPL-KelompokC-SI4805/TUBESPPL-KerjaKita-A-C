@@ -316,4 +316,69 @@ class LowonganTest extends TestCase
         $resActive->assertStatus(200)
             ->assertJsonPath('data.sudah_dilamar', true);
     }
+
+    public function test_dashboard_mahasiswa_menampilkan_lowongan_aktif_terbaru(): void
+    {
+        $this->actingAs($this->mahasiswaUser)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Lowongan Terbaru')
+            ->assertSee('Frontend Developer Intern')
+            ->assertSee('UI/UX Designer Part-time')
+            ->assertSee('PT Teknologi Maju Nusantara')
+            ->assertDontSee('Backend Golang Intern (Tutup)');
+    }
+
+    public function test_endpoint_lowongan_terbaru_dashboard_mengembalikan_maksimal_5_lowongan_aktif_terbaru(): void
+    {
+        for ($i = 1; $i <= 4; $i++) {
+            Lowongan::create([
+                'penyedia_id'               => $this->penyediaProfile->id,
+                'kategori_id'               => $this->kategoriSoftware->id,
+                'judul_posisi'              => "Lowongan Baru {$i}",
+                'jenis_pekerjaan'           => 'magang',
+                'tipe_lokasi'               => 'remote',
+                'lokasi_kota'               => 'Bandung',
+                'deskripsi'                 => 'Deskripsi singkat',
+                'tanggal_mulai_pendaftaran' => now()->toDateString(),
+                'tanggal_deadline'          => now()->addDays(10)->toDateString(),
+                'status_aktif'              => 1,
+            ]);
+        }
+
+        // Lowongan kedaluwarsa tidak boleh ikut dikembalikan
+        Lowongan::create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Lowongan Kedaluwarsa Dashboard',
+            'jenis_pekerjaan'           => 'magang',
+            'tipe_lokasi'               => 'onsite',
+            'lokasi_kota'               => 'Jakarta',
+            'deskripsi'                 => 'Sudah lewat deadline',
+            'tanggal_mulai_pendaftaran' => now()->subDays(10)->toDateString(),
+            'tanggal_deadline'          => now()->subDay()->toDateString(),
+            'status_aktif'              => 1,
+        ]);
+
+        $response = $this->actingAs($this->mahasiswaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru?limit=5');
+
+        $response->assertOk()
+            ->assertJson(['success' => true])
+            ->assertJsonCount(5, 'data');
+
+        $titles = collect($response->json('data'))->pluck('judul_posisi');
+        $this->assertEquals('Lowongan Baru 4', $titles->first());
+        $this->assertFalse($titles->contains('Lowongan Kedaluwarsa Dashboard'));
+        $this->assertFalse($titles->contains('Backend Golang Intern (Tutup)'));
+        $this->assertNotEmpty($response->json('data.0.detail_url'));
+        $this->assertEquals('PT Teknologi Maju Nusantara', $response->json('data.0.penyedia.nama_organisasi'));
+    }
+
+    public function test_penyedia_tidak_dapat_mengakses_endpoint_lowongan_terbaru_mahasiswa(): void
+    {
+        $this->actingAs($this->penyediaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru')
+            ->assertForbidden();
+    }
 }

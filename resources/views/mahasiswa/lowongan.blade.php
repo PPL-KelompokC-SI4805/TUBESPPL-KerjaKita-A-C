@@ -549,6 +549,7 @@
         let lastPage = 1;
         let searchTimeout = null;
         let profileCompleteness = null;
+        let initialTargetJobId = Number(new URLSearchParams(window.location.search).get('lowongan_id')) || null;
 
         document.addEventListener('DOMContentLoaded', () => {
             loadProfileCompleteness();
@@ -669,7 +670,11 @@
                     renderJobList(currentJobs);
                     renderPagination(meta);
 
-                    if (currentJobs.length > 0) {
+                    if (initialTargetJobId) {
+                        const targetId = initialTargetJobId;
+                        initialTargetJobId = null;
+                        selectJob(targetId);
+                    } else if (currentJobs.length > 0) {
                         selectJob(currentJobs[0].id);
                     } else {
                         renderEmptyDetail();

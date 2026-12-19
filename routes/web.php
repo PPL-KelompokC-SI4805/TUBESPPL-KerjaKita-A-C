@@ -76,17 +76,20 @@ Route::middleware('auth')->group(function () {
                 ->take(3)
                 ->get();
 
+            $lowonganTerbaru = app(\App\Services\LowonganService::class)->getLatestActiveLowongan(5);
+
             $dashboardData = [
-                'persentase'      => $percentage,
-                'terisi'          => $filledItems,
-                'total'           => $totalItems,
-                'status_label'    => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
-                'checklist'       => $checklist,
-                'total_lamaran'   => $totalLamaran,
-                'sudah_diterima'  => $lamaranDiterima,
-                'belum_diterima'  => $lamaranBelum,
-                'lowongan_simpan' => $totalTersimpan,
-                'lamaran_terbaru' => $lamaranTerbaru,
+                'persentase'       => $percentage,
+                'terisi'           => $filledItems,
+                'total'            => $totalItems,
+                'status_label'     => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
+                'checklist'        => $checklist,
+                'total_lamaran'    => $totalLamaran,
+                'sudah_diterima'   => $lamaranDiterima,
+                'belum_diterima'   => $lamaranBelum,
+                'lowongan_simpan'  => $totalTersimpan,
+                'lamaran_terbaru'  => $lamaranTerbaru,
+                'lowongan_terbaru' => $lowonganTerbaru,
             ];
         }
 
@@ -172,6 +175,9 @@ Route::middleware('auth')->group(function () {
     })->name('penyedia.profil');
 
     // M5: Pencarian & Detail Lowongan Mahasiswa (F-13, F-14)
+    Route::middleware('role:mahasiswa')->get('/mahasiswa/lowongan/terbaru', [LowonganController::class, 'latestForDashboard'])
+        ->name('mahasiswa.lowongan.terbaru');
+
     Route::get('/mahasiswa/lowongan', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {

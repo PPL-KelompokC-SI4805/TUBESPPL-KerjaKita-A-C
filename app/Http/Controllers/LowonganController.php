@@ -124,6 +124,21 @@ class LowonganController extends Controller
     }
 
     /**
+     * Mengambil 3-5 lowongan aktif terbaru untuk auto-refresh dashboard mahasiswa.
+     */
+    public function latestForDashboard(Request $request): JsonResponse
+    {
+        $limit = max(3, min(5, (int) $request->input('limit', 5)));
+        $lowongan = $this->service->getLatestActiveLowongan($limit);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar lowongan terbaru berhasil diambil.',
+            'data' => $lowongan,
+        ], 200);
+    }
+
+    /**
      * Menampilkan formulir tambah lowongan.
      */
     public function create()
