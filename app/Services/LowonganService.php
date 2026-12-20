@@ -253,6 +253,7 @@ class LowonganService
                 $q->where('catatan_pribadi', 'LIKE', $term)
                   ->orWhereHas('lowongan', function (Builder $l) use ($term) {
                       $l->where('judul_posisi', 'LIKE', $term)
+                        ->orWhere('nama_perusahaan', 'LIKE', $term)
                         ->orWhereHas('penyedia', fn(Builder $p) => $p->where('nama_organisasi', 'LIKE', $term));
                   });
             });

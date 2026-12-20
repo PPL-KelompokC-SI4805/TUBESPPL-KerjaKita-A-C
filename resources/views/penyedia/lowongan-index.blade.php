@@ -135,7 +135,10 @@
                                     </td>
 
                                     <td class="py-4 px-5 font-bold text-slate-800">
-                                        {{ $item->judul_posisi }}
+                                        <div>{{ $item->judul_posisi }}</div>
+                                        <div class="text-[11px] font-medium text-slate-500 mt-0.5">
+                                            {{ $item->namaPerusahaanTampil() }}
+                                        </div>
                                     </td>
 
                                     <td class="py-4 px-5 text-slate-600">

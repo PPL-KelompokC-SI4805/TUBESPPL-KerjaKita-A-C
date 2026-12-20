@@ -101,6 +101,15 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
+                    <div class="bg-slate-50 border border-slate-100 p-4 rounded-xl sm:col-span-2">
+                        <span class="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Perusahaan / PT
+                        </span>
+                        <strong class="text-sm font-bold text-slate-800">
+                            {{ $lowongan->namaPerusahaanTampil() }}
+                        </strong>
+                    </div>
+
                     <div class="bg-slate-50 border border-slate-100 p-4 rounded-xl">
                         <span class="block text-[11px] font-semibold text-slate-500 mb-1">
                             Tipe Lokasi

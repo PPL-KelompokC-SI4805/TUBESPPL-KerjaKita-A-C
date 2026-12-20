@@ -231,8 +231,9 @@ class LowonganController extends Controller
             $deadlineRules[] = 'before_or_equal:' . $batasMaksimalDeadline;
         }
 
-        return $request->validate([
+        $validated = $request->validate([
             'judul_posisi' => 'required|string|max:255',
+            'nama_perusahaan' => 'nullable|string|max:255',
             'kategori_id' => 'required|exists:kategori_lowongan,id',
             'jenis_pekerjaan' => 'required|in:magang,freelance,paruh_waktu',
             'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
@@ -247,6 +248,13 @@ class LowonganController extends Controller
             'tanggal_deadline.after_or_equal' => 'Tanggal akhir pendaftaran tidak boleh lebih awal dari tanggal mulai pendaftaran.',
             'tanggal_deadline.before_or_equal' => 'Tanggal akhir pendaftaran maksimal 3 bulan setelah tanggal mulai pendaftaran.',
         ]);
+
+        if (array_key_exists('nama_perusahaan', $validated)) {
+            $nama = trim((string) $validated['nama_perusahaan']);
+            $validated['nama_perusahaan'] = $nama !== '' ? $nama : null;
+        }
+
+        return $validated;
     }
 
     /**

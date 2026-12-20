@@ -17,6 +17,7 @@ class Lowongan extends Model
 
     protected $fillable = [
         'penyedia_id',
+        'nama_perusahaan',
         'kategori_id',
         'judul_posisi',
         'jenis_pekerjaan',
@@ -51,6 +52,19 @@ class Lowongan extends Model
         }
 
         return Carbon::parse($nilai)->locale('id')->translatedFormat($format);
+    }
+
+    /**
+     * Mengambil nama perusahaan yang ditampilkan (nama PT khusus lowongan atau default profil penyedia).
+     */
+    public function namaPerusahaanTampil(): string
+    {
+        $namaKhusus = trim((string) $this->nama_perusahaan);
+        if ($namaKhusus !== '') {
+            return $namaKhusus;
+        }
+
+        return $this->penyedia?->nama_organisasi ?? 'Mitra KerjaKita';
     }
 
     /**
@@ -117,6 +131,7 @@ class Lowongan extends Model
 
         return $query->where(function (Builder $q) use ($term) {
             $q->where('judul_posisi', 'LIKE', $term)
+              ->orWhere('nama_perusahaan', 'LIKE', $term)
               ->orWhereHas('penyedia', function (Builder $p) use ($term) {
                   $p->where('nama_organisasi', 'LIKE', $term);
               });
