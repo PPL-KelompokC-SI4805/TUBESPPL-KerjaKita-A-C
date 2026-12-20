@@ -106,22 +106,31 @@
         <div id="profileContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
             <!-- PANEL KIRI: Informasi Organisasi -->
-            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-sm min-w-0">
+            <div class="lg:col-span-7 overflow-hidden bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/50 rounded-3xl border border-blue-100/90 shadow-md shadow-blue-900/5 min-w-0">
+                <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-500"></div>
 
-                <div class="pb-5 border-b border-slate-100 mb-6">
-                    <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-500 font-bold">*</span> wajib diisi.</p>
+                <div class="px-5 sm:px-8 pt-6 pb-5 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-indigo-50/60 border-b border-blue-100/80 flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-500 font-bold">*</span> wajib diisi.</p>
+                    </div>
                 </div>
 
                 @php
-                    $inputClass = 'w-full px-3.5 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition';
+                    $inputClass = 'w-full px-3.5 py-2.5 text-xs sm:text-sm bg-gradient-to-b from-slate-50/80 to-white border border-slate-300 hover:border-blue-300 focus:bg-white rounded-xl focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition';
+                    $sectionCardClass = 'bg-white/90 rounded-2xl p-4 sm:p-5 border border-blue-100/70 shadow-sm';
                 @endphp
 
-                <form id="profileForm" class="space-y-6" novalidate>
+                <form id="profileForm" class="p-5 sm:p-8 space-y-5" novalidate>
 
                     <!-- Bagian 1: Identitas -->
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">1. Identitas Organisasi</h3>
+                    <div class="{{ $sectionCardClass }}">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">1. Identitas Organisasi</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="nama_organisasi" class="block text-xs font-bold text-slate-700 mb-1">
@@ -139,7 +148,7 @@
                                     <span class="text-[10px] text-slate-400 font-normal">Dari Akun (Tidak dapat diubah)</span>
                                 </label>
                                 <input type="email" id="user_email" readonly
-                                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none">
+                                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100/70 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none">
                             </div>
 
                             <div>
@@ -169,8 +178,8 @@
                     </div>
 
                     <!-- Bagian 2: Lokasi -->
-                    <div class="pt-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">2. Lokasi</h3>
+                    <div class="{{ $sectionCardClass }}">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">2. Lokasi</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="kota" class="block text-xs font-bold text-slate-700 mb-1">Kota</label>
@@ -191,8 +200,8 @@
                     </div>
 
                     <!-- Bagian 3: Deskripsi -->
-                    <div class="pt-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">3. Deskripsi Organisasi</h3>
+                    <div class="{{ $sectionCardClass }}">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">3. Deskripsi Organisasi</h3>
                         <div class="flex justify-between items-center gap-2 mb-1">
                             <label for="deskripsi" class="block text-xs font-bold text-slate-700">Tentang Organisasi</label>
                             <span class="text-[11px] text-slate-400 tabular-nums" id="deskripsiCounter">0 / 2000 karakter</span>
@@ -203,14 +212,14 @@
                         <p class="text-[11px] text-red-500 mt-1 hidden" id="err_deskripsi"></p>
                     </div>
 
-                    <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100">
+                    <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-blue-100/80">
                         <button type="button" id="btnResetChanges"
-                            class="hidden px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition text-center">
+                            class="hidden px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs rounded-xl border border-slate-200 transition text-center">
                             Batalkan Perubahan
                         </button>
 
                         <button type="submit" id="btnSaveProfile"
-                            class="sm:ml-auto w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-sm hover:shadow flex items-center justify-center gap-2">
+                            class="sm:ml-auto w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md shadow-blue-600/20 hover:shadow-lg flex items-center justify-center gap-2">
                             <span id="saveSpinner" class="spinner hidden"></span>
                             <span id="saveBtnText">Simpan Perubahan Profil</span>
                         </button>
