@@ -2,7 +2,6 @@
 
 namespace Tests\Browser;
 
-use App\Models\PenyediaProfile;
 use App\Models\User;
 use Database\Factories\MahasiswaProfileFactory;
 use Database\Factories\PenyediaProfileFactory;
@@ -12,10 +11,11 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * Modul M3 (F-07, F-08, F-09): Profil Organisasi Penyedia & Kelola Logo.
+ * Halaman Profil Organisasi & Kelola Logo Penyedia (F-07, F-08, F-09).
  *
- * Catatan: visibilitas elemen dicek lewat class "hidden" (Tailwind) dengan
- * JavaScript, supaya test tetap stabil walaupun CDN Tailwind lambat dimuat.
+ * Mencakup autentikasi/RBAC, lihat & ubah profil, live preview, indikator
+ * kelengkapan profil, validasi form, pratinjau logo sebelum disimpan,
+ * unggah/ganti/hapus logo, serta peringatan perubahan belum disimpan.
  */
 class PenyediaProfilTest extends DuskTestCase
 {
@@ -147,19 +147,28 @@ class PenyediaProfilTest extends DuskTestCase
                 ->assertInputValue('#kota', $profil->kota)
                 ->assertInputValue('#alamat', $profil->alamat)
                 ->assertInputValue('#deskripsi', $profil->deskripsi)
-                ->assertSeeIn('#deskripsiCounter', strlen($profil->deskripsi) . ' / 2000 karakter');
+                ->assertSeeIn('#deskripsiCounter', strlen($profil->deskripsi) . ' / 2000 karakter')
+                // 7 dari 8 terisi (logo belum ada) = 88%
+                ->assertSeeIn('#completenessPercent', '88%')
+                ->assertSeeIn('#completenessMissingSummary', 'Belum dilengkapi: Logo Organisasi.')
+                // Live preview menampilkan data tersimpan termasuk kota (bukan alamat lengkap)
+                ->assertSeeIn('#previewNamaOrganisasi', 'PT Teknologi Nusantara')
+                ->assertSeeIn('#previewBidangUsaha', 'Teknologi Informasi')
+                ->assertSeeIn('#previewLokasi', 'Bandung')
+                ->assertDontSeeIn('#previewLokasi', 'Telekomunikasi');
 
             // Field email harus bersifat read-only
             $isReadOnly = (bool) $browser->script("return document.getElementById('user_email').readOnly;")[0];
             $this->assertTrue($isReadOnly, 'Input email harus bersifat read-only');
 
-            // Belum ada logo: dropzone tampil, state logo aktif tersembunyi
+            // Belum ada logo: dropzone tampil, state logo aktif & draft tersembunyi
             $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
             $this->assertTrue($this->isHidden($browser, '#logoActiveState'));
+            $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
         });
     }
 
-    public function test_penyedia_dapat_mengubah_profil_organisasi_dan_tersinkronisasi(): void
+    public function test_live_preview_kelengkapan_dan_ubah_profil_tersinkronisasi(): void
     {
         $user = User::factory()->create([
             'role' => 'penyedia',
@@ -179,6 +188,10 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->tungguProfilDimuat($browser);
 
+            // Awalnya hanya nama organisasi yang terisi (1/8 = 13%) dan lokasi belum diisi
+            $browser->assertSeeIn('#completenessPercent', '13%')
+                ->assertSeeIn('#previewLokasi', 'Lokasi belum diisi');
+
             $browser->clear('#nama_organisasi')
                 ->type('#nama_organisasi', 'PT Karya Digital Indonesia')
                 ->type('#bidang_usaha', 'Software Engineering')
@@ -187,14 +200,27 @@ class PenyediaProfilTest extends DuskTestCase
                 ->type('#kota', 'Jakarta')
                 ->type('#alamat', 'Jl. Sudirman Kav. 10, Jakarta Selatan')
                 ->type('#deskripsi', $deskripsiBaru)
+                // Verifikasi perubahan real-time SEBELUM disimpan
                 ->assertSeeIn('#deskripsiCounter', strlen($deskripsiBaru) . ' / 2000 karakter')
-                ->click('#btnSaveProfile')
+                ->assertSeeIn('#completenessPercent', '88%')
+                ->assertSeeIn('#previewNamaOrganisasi', 'PT Karya Digital Indonesia')
+                ->assertSeeIn('#previewBidangUsaha', 'Software Engineering')
+                ->assertSeeIn('#previewLokasi', 'Jakarta')
+                ->assertDontSeeIn('#previewLokasi', 'Sudirman')
+                ->assertSeeIn('#previewDeskripsi', $deskripsiBaru);
+
+            $this->assertFalse($this->isHidden($browser, '#unsavedBadge'));
+
+            $browser->click('#btnSaveProfile')
                 ->waitUntil(
                     "!document.getElementById('alertContainer').classList.contains('hidden')",
                     15
                 )
                 ->assertSeeIn('#alertMessage', 'Profil organisasi berhasil diperbarui!')
                 ->assertSeeIn('#navUserName', 'PT Karya Digital Indonesia');
+
+            // Setelah berhasil disimpan, badge perubahan belum disimpan harus hilang
+            $this->assertTrue($this->isHidden($browser, '#unsavedBadge'));
 
             // Muat ulang halaman untuk memastikan perubahan tersimpan permanen
             $browser->refresh();
@@ -206,7 +232,8 @@ class PenyediaProfilTest extends DuskTestCase
                 ->assertInputValue('#website', 'https://karyadigital.co.id')
                 ->assertInputValue('#kota', 'Jakarta')
                 ->assertInputValue('#alamat', 'Jl. Sudirman Kav. 10, Jakarta Selatan')
-                ->assertInputValue('#deskripsi', $deskripsiBaru);
+                ->assertInputValue('#deskripsi', $deskripsiBaru)
+                ->assertSeeIn('#previewLokasi', 'Jakarta');
         });
 
         // Verifikasi database profil dan sinkronisasi nama pada tabel users
@@ -220,7 +247,7 @@ class PenyediaProfilTest extends DuskTestCase
         $this->assertSame('https://karyadigital.co.id', $profil->website);
     }
 
-    public function test_validasi_gagal_saat_format_website_tidak_valid(): void
+    public function test_validasi_gagal_saat_nama_kosong_atau_format_website_tidak_valid(): void
     {
         $profil = PenyediaProfileFactory::new()->create([
             'nama_organisasi' => 'PT Validasi Website',
@@ -233,10 +260,9 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->tungguProfilDimuat($browser);
 
-            // Nonaktifkan validasi HTML5 bawaan browser agar validasi 422 dari server teruji di UI
-            $browser->script("document.getElementById('profileForm').noValidate = true;");
-
-            $browser->clear('#website')
+            // Uji validasi input wajib nama_organisasi kosong dan website tidak valid
+            $browser->clear('#nama_organisasi')
+                ->clear('#website')
                 ->type('#website', 'bukan-url-valid')
                 ->click('#btnSaveProfile')
                 ->waitUntil(
@@ -244,14 +270,16 @@ class PenyediaProfilTest extends DuskTestCase
                     15
                 )
                 ->assertSeeIn('#alertMessage', 'Mohon periksa kembali kolom input formulir Anda.')
+                ->assertSeeIn('#err_nama_organisasi', 'Nama organisasi wajib diisi.')
                 ->assertSeeIn('#err_website', 'Website harus berupa URL yang valid');
         });
 
-        // Nilai website di database tidak berubah
+        // Nilai di database tidak berubah
+        $this->assertSame('PT Validasi Website', $profil->fresh()->nama_organisasi);
         $this->assertSame('https://valid.test', $profil->fresh()->website);
     }
 
-    public function test_penyedia_dapat_mengunggah_dan_mengganti_logo_organisasi(): void
+    public function test_penyedia_dapat_pratinjau_mengunggah_dan_mengganti_logo_organisasi(): void
     {
         $profil = PenyediaProfileFactory::new()->create([
             'nama_organisasi' => 'PT Logo Kreatif',
@@ -270,8 +298,29 @@ class PenyediaProfilTest extends DuskTestCase
             $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
             $this->assertTrue($this->isHidden($browser, '#logoActiveState'));
 
-            // F-09: Unggah logo pertama
+            // F-09: Pilih file -> tampil pratinjau sebelum disimpan (draft)
             $browser->attach('#logoFileInput', $logoPertama)
+                ->waitUntil(
+                    "!document.getElementById('logoDraftState').classList.contains('hidden')",
+                    10
+                )
+                ->assertSeeIn('#logoDraftState', 'Pratinjau Sebelum Disimpan');
+
+            // Belum tersimpan di database sebelum klik Simpan Logo
+            $this->assertNull($profil->fresh()->logo_path);
+
+            // Uji batal draft kembali ke state kosong
+            $browser->click('#btnCancelLogoDraft');
+            $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
+            $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
+
+            // Pilih ulang lalu klik Simpan Logo
+            $browser->attach('#logoFileInput', $logoPertama)
+                ->waitUntil(
+                    "!document.getElementById('logoDraftState').classList.contains('hidden')",
+                    10
+                )
+                ->click('#btnSaveLogoDraft')
                 ->waitUntil(
                     "!document.getElementById('logoActiveState').classList.contains('hidden')",
                     15
@@ -279,6 +328,7 @@ class PenyediaProfilTest extends DuskTestCase
                 ->assertSeeIn('#alertMessage', 'Logo organisasi berhasil diunggah!');
 
             $this->assertTrue($this->isHidden($browser, '#logoEmptyState'));
+            $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
             $this->assertFalse($this->isHidden($browser, '#logoActiveState'));
 
             $pathPertama = $profil->fresh()->logo_path;
@@ -292,8 +342,13 @@ class PenyediaProfilTest extends DuskTestCase
             // Tunggu 1 detik agar timestamp nama file berbeda saat mengganti logo
             sleep(1);
 
-            // F-09: Ganti logo dengan file kedua
+            // F-09: Ganti logo dengan file kedua (draft -> simpan)
             $browser->attach('#logoFileInput', $logoKedua)
+                ->waitUntil(
+                    "!document.getElementById('logoDraftState').classList.contains('hidden')",
+                    10
+                )
+                ->click('#btnSaveLogoDraft')
                 ->waitUntil(
                     "document.getElementById('alertMessage').textContent.includes('Logo organisasi berhasil diunggah!') && !document.getElementById('logoActiveState').classList.contains('hidden')",
                     15
@@ -332,6 +387,7 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
             $this->assertTrue($this->isHidden($browser, '#logoActiveState'));
+            $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
         });
 
         $this->assertNull($profil->fresh()->logo_path);
@@ -357,14 +413,14 @@ class PenyediaProfilTest extends DuskTestCase
             $this->assertTrue($this->isHidden($browser, '#logoEmptyState'));
 
             // Buka modal konfirmasi lalu klik Batal
-            $browser->press('Hapus Logo');
+            $browser->click('#btnOpenDeleteLogo');
             $this->assertFalse($this->isHidden($browser, '#deleteLogoModal'));
             $browser->assertSeeIn('#deleteLogoModal', 'Hapus Logo Organisasi?')
-                ->press('Batal');
+                ->click('#btnCancelDeleteLogo');
             $this->assertTrue($this->isHidden($browser, '#deleteLogoModal'));
 
             // Buka modal lagi lalu konfirmasi hapus
-            $browser->press('Hapus Logo');
+            $browser->click('#btnOpenDeleteLogo');
             $this->assertFalse($this->isHidden($browser, '#deleteLogoModal'));
 
             $browser->click('#btnConfirmDeleteLogo')
@@ -381,5 +437,42 @@ class PenyediaProfilTest extends DuskTestCase
 
         $this->assertNull($profil->fresh()->logo_path);
         $this->assertFalse(Storage::disk('public')->exists($storagePath));
+    }
+
+    public function test_peringatan_muncul_saat_meninggalkan_halaman_dengan_perubahan_belum_disimpan(): void
+    {
+        $profil = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Uji Peringatan',
+            'kota'            => 'Bandung',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            // Ubah kota tanpa menyimpan
+            $browser->clear('#kota')
+                ->type('#kota', 'Surabaya');
+
+            $this->assertFalse($this->isHidden($browser, '#unsavedBadge'));
+
+            // Klik Kembali ke Dashboard -> modal peringatan muncul
+            $browser->clickLink('← Kembali ke Dashboard');
+            $this->assertFalse($this->isHidden($browser, '#unsavedChangesModal'));
+            $browser->assertSeeIn('#unsavedChangesModal', 'Perubahan Belum Disimpan');
+
+            // Klik Tetap di Halaman -> tetap di halaman profil
+            $browser->click('#btnStayOnPage');
+            $this->assertTrue($this->isHidden($browser, '#unsavedChangesModal'));
+            $browser->assertRouteIs('penyedia.profil');
+
+            // Klik Kembali ke Dashboard lagi lalu klik Tinggalkan -> pindah ke dashboard
+            $browser->clickLink('← Kembali ke Dashboard')
+                ->click('#btnLeavePage')
+                ->waitForRoute('dashboard')
+                ->assertRouteIs('dashboard');
+        });
     }
 }
