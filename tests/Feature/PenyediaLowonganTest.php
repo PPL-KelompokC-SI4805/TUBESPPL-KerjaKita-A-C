@@ -396,6 +396,63 @@ class PenyediaLowonganTest extends TestCase
             ->assertSee('15 Oktober 2027');
     }
 
+    public function test_penyedia_dapat_mengisi_nama_perusahaan_bebas_saat_tambah_dan_edit_lowongan(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/penyedia/lowongan', $this->dataLowongan([
+                'judul_posisi'    => 'Product Designer',
+                'nama_perusahaan' => 'PT Kreatif Bebas Mandiri',
+            ]))
+            ->assertRedirect(route('penyedia.lowongan.index'));
+
+        $lowongan = Lowongan::where('judul_posisi', 'Product Designer')->firstOrFail();
+        $this->assertSame('PT Kreatif Bebas Mandiri', $lowongan->nama_perusahaan);
+        $this->assertSame('PT Kreatif Bebas Mandiri', $lowongan->namaPerusahaanTampil());
+
+        $this->actingAs($this->user)
+            ->get('/penyedia/lowongan')
+            ->assertOk()
+            ->assertSee('PT Kreatif Bebas Mandiri');
+
+        $this->actingAs($this->user)
+            ->get("/penyedia/lowongan/{$lowongan->id}")
+            ->assertOk()
+            ->assertSee('PT Kreatif Bebas Mandiri');
+
+        $this->actingAs($this->user)
+            ->put("/penyedia/lowongan/{$lowongan->id}", $this->dataLowongan([
+                'judul_posisi'    => 'Product Designer',
+                'nama_perusahaan' => 'CV Bintang Terang',
+            ]))
+            ->assertRedirect(route('penyedia.lowongan.show', $lowongan->id));
+
+        $this->assertSame('CV Bintang Terang', $lowongan->fresh()->nama_perusahaan);
+    }
+
+    public function test_mahasiswa_melihat_nama_perusahaan_khusus_lowongan_dan_bisa_mencarinya(): void
+    {
+        $mhs = MahasiswaProfileFactory::new()->lengkap()->create();
+
+        Lowongan::factory()->create([
+            'penyedia_id'     => $this->penyedia->id,
+            'kategori_id'     => $this->kategori->id,
+            'nama_perusahaan' => 'PT Nusantara Ekspres',
+            'judul_posisi'    => 'Backend Laravel Intern',
+            'status_aktif'    => true,
+        ]);
+
+        $this->actingAs($mhs->user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('PT Nusantara Ekspres');
+
+        $this->actingAs($mhs->user)
+            ->getJson('/api/mahasiswa/lowongan?keyword=Nusantara+Ekspres')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nama_perusahaan', 'PT Nusantara Ekspres');
+    }
+
     public function test_penyedia_dapat_menghapus_lowongan(): void
     {
         $lowongan = $this->lowonganMilikSendiri();

@@ -715,7 +715,8 @@
 
                 const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
                 const avatarColor = colors[job.id % colors.length];
-                const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
+                const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+                const initials = getInitials(companyName || 'KK');
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
                 const matchBadges = renderCardMatchBadges(job.kecocokan_profil);
 
@@ -727,7 +728,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-1">
-                                    <span class="text-xs font-bold text-slate-700">${job.penyedia?.nama_organisasi || 'Mitra KerjaKita'}</span>
+                                    <span class="text-xs font-bold text-slate-700">${escapeHtml(companyName)}</span>
                                     <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                 </div>
                                 <h3 class="text-sm font-black text-slate-900 group-hover:text-blue-600 transition leading-snug">${job.judul_posisi}</h3>
@@ -880,12 +881,13 @@
         }
 
         function renderDetailContent(job) {
-            document.getElementById('detailCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('detailCompanyName').innerText = companyName;
             document.getElementById('detailCompanyIndustry').innerText = job.penyedia?.bidang_usaha || 'Perusahaan Mitra';
             document.getElementById('detailJobTitle').innerText = job.judul_posisi;
             document.getElementById('detailCityText').innerText = job.lokasi_kota || 'Indonesia';
             document.getElementById('detailModeText').innerText = (job.tipe_lokasi || 'hybrid').toUpperCase();
-            document.getElementById('detailAvatar').innerText = getInitials(job.penyedia?.nama_organisasi || 'KK');
+            document.getElementById('detailAvatar').innerText = getInitials(companyName || 'KK');
 
             document.getElementById('gridTipePekerjaan').innerText = job.jenis_pekerjaan?.replace('_', ' ') || '-';
             document.getElementById('gridJamKerja').innerText = job.waktu_kerja || 'Fleksibel';
@@ -897,7 +899,7 @@
             document.getElementById('detailDescription').innerText = job.deskripsi || 'Deskripsi belum tersedia.';
             document.getElementById('detailRequirements').innerText = job.persyaratan || 'Persyaratan terbuka untuk semua mahasiswa aktif.';
 
-            document.getElementById('companyAboutName').innerText = job.penyedia?.nama_organisasi || '-';
+            document.getElementById('companyAboutName').innerText = job.nama_perusahaan || job.penyedia?.nama_organisasi || '-';
             document.getElementById('companyAboutAddress').innerText = job.penyedia?.alamat || `${job.lokasi_kota || 'Indonesia'}`;
             const webLink = document.getElementById('companyAboutWebsite');
             if (job.penyedia?.website) {
@@ -1179,7 +1181,7 @@
 
             document.getElementById('applyModalJobId').value = selectedJob.id;
             document.getElementById('applyModalJobTitle').innerText = selectedJob.judul_posisi;
-            document.getElementById('applyModalCompanyName').innerText = selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applyModalCompanyName').innerText = selectedJob.nama_perusahaan || selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySuratLamaran').value = '';
 
             // PBI-22: Validasi kelengkapan profil wajib sebelum melamar

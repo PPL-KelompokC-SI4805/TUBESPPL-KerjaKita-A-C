@@ -370,7 +370,7 @@
                             </h3>
 
                             <p class="text-xs font-semibold text-slate-600 mt-1">
-                                {{ $job->penyedia->nama_organisasi ?? 'Mitra KerjaKita' }}
+                                {{ $job->namaPerusahaanTampil() }}
                             </p>
 
                             <p class="text-[11px] text-slate-500 mt-1">
@@ -572,7 +572,7 @@
 
             function buildSignature(jobs) {
                 return jobs
-                    .map(j => `${j.id}|${j.judul_posisi}|${j.updated_at || ''}`)
+                    .map(j => `${j.id}|${j.judul_posisi}|${j.nama_perusahaan || ''}|${j.updated_at || ''}`)
                     .join(',');
             }
 
@@ -590,7 +590,7 @@
 
                 gridEl.innerHTML = jobs.map(job => {
                     const detailUrl = job.detail_url || `${DETAIL_BASE_URL}?lowongan_id=${encodeURIComponent(job.id)}`;
-                    const namaPerusahaan = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+                    const namaPerusahaan = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
                     const lokasi = job.lokasi_kota || 'Indonesia';
                     const tipeLokasi = String(job.tipe_lokasi || '-').toUpperCase();
                     const deadline = formatDeadline(job.tanggal_deadline);

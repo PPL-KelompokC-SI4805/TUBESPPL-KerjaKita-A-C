@@ -637,7 +637,8 @@
 
                 const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
                 const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
-                const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
+                const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+                const initials = getInitials(companyName || 'KK');
 
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
                 const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
@@ -665,7 +666,7 @@
                                 </div>
                                 <h3 class="text-base font-black text-slate-900">${escapeHtml(job.judul_posisi)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">
-                                    <span class="font-bold text-slate-700">${escapeHtml(job.penyedia?.nama_organisasi || 'Mitra KerjaKita')}</span> &bull; 
+                                    <span class="font-bold text-slate-700">${escapeHtml(companyName)}</span> &bull; 
                                     ${escapeHtml(job.lokasi_kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
                                 </p>
                                 <p class="text-[11px] ${isAktif ? 'text-slate-400' : 'text-rose-500 font-medium'} mt-1 flex items-center gap-1">
@@ -1078,7 +1079,7 @@
 
             document.getElementById('applySavedJobId').value = job.id;
             document.getElementById('applySavedJobTitle').innerText = job.judul_posisi || '-';
-            document.getElementById('applySavedCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applySavedCompanyName').innerText = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySavedSuratLamaran').value = '';
 
             const errBox = document.getElementById('applySavedErrorBox');

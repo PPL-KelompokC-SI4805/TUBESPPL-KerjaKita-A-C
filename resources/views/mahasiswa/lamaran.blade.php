@@ -365,7 +365,7 @@
                         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                             <div class="space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-bold text-blue-600">${penyedia.nama_organisasi || 'Mitra KerjaKita'}</span>
+                                    <span class="text-xs font-bold text-blue-600">${lowongan.nama_perusahaan || penyedia.nama_organisasi || 'Mitra KerjaKita'}</span>
                                     <span class="text-slate-300">&bull;</span>
                                     <span class="text-xs text-slate-500">Dikirim ${tanggal}</span>
                                 </div>
