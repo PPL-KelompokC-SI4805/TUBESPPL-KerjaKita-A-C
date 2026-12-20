@@ -8,6 +8,7 @@ use App\Models\MahasiswaProfile;
 use App\Models\PenyediaProfile;
 use App\Models\User;
 use Facebook\WebDriver\WebDriverBy;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
@@ -23,28 +24,21 @@ use Tests\DuskTestCase;
  */
 class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
 {
+    use DatabaseMigrations;
+
     /** @var list<User> */
     private array $createdUsers = [];
-
-    /** @var list<Lowongan> */
-    private array $createdLowongan = [];
 
     /** @var list<string> */
     private array $createdTempFiles = [];
 
     protected function tearDown(): void
     {
-        foreach ($this->createdLowongan as $lowongan) {
-            $lowongan->delete();
-        }
-
         foreach ($this->createdUsers as $user) {
-            $profile = $user->mahasiswaProfile;
+            $profile = $user->mahasiswaProfile()->first();
             if ($profile && $profile->cv_file_path) {
                 Storage::disk('public')->delete($profile->cv_file_path);
             }
-            $user->tokens()->delete();
-            $user->delete();
         }
 
         foreach ($this->createdTempFiles as $file) {
@@ -94,7 +88,8 @@ class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
         $user = $this->buatMahasiswaSementara();
 
         $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user)
+            $browser->logout()
+                ->loginAs($user)
                 ->visit('/mahasiswa/profil')
                 ->waitFor('#profileContent', 10)
                 ->assertInputValue('#nama_lengkap', $user->name)
@@ -123,7 +118,8 @@ class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
         $pdfPath = $this->buatFilePdfSementara();
 
         $this->browse(function (Browser $browser) use ($user, $pdfPath) {
-            $browser->loginAs($user)
+            $browser->logout()
+                ->loginAs($user)
                 ->visit('/mahasiswa/profil')
                 ->waitFor('#profileContent', 10);
 
@@ -170,7 +166,7 @@ class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
         ]);
 
         $judulLowongan = 'Frontend Developer Dusk ' . $suffix;
-        $lowongan = Lowongan::create([
+        Lowongan::create([
             'penyedia_id'     => $penyediaProfile->id,
             'kategori_id'     => $kategori->id,
             'judul_posisi'    => $judulLowongan,
@@ -183,7 +179,6 @@ class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
             'kompensasi'      => 'Rp 3.500.000 / bln',
             'status_aktif'    => true,
         ]);
-        $this->createdLowongan[] = $lowongan;
 
         $mahasiswaUser = $this->buatMahasiswaSementara([
             'nim'                => '102022400199',
@@ -196,7 +191,8 @@ class ProfilDanSinkronisasiPbi22Test extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($mahasiswaUser, $judulLowongan, $suffix) {
             // 1. Kondisi profil wajib BELUM lengkap -> banner kuning muncul & tombol kirim di modal terkunci
-            $browser->loginAs($mahasiswaUser)
+            $browser->logout()
+                ->loginAs($mahasiswaUser)
                 ->visit('/mahasiswa/lowongan')
                 ->waitFor('#profileWarningBanner', 10)
                 ->assertSeeIn('#profileWarningBanner', 'Profil Wajib Anda Belum Lengkap')
