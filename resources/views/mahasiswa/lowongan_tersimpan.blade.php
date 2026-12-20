@@ -636,10 +636,10 @@
                     ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
                     : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
-                const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
-                const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
-                const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
-                const initials = getInitials(companyName || 'KK');
+                const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
+                const orgName = escapeHtml(job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita');
+                const orgIndustry = escapeHtml(job.penyedia?.bidang_usaha || '');
+                const orgLogoUrl = job.penyedia?.logo_url || defaultOrgLogo;
 
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
                 const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
@@ -653,11 +653,13 @@
                 card.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <!-- Left Info -->
-                        <div class="flex items-start gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl ${avatarColor} text-white font-black flex items-center justify-center text-sm shrink-0 shadow-xs">
-                                ${initials}
+                        <div class="flex items-start gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shrink-0 shadow-xs">
+                                <img src="${escapeHtml(orgLogoUrl)}" alt="Logo ${orgName}"
+                                     onerror="this.onerror=null;this.src='${defaultOrgLogo}';"
+                                     class="w-full h-full object-contain">
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                     ${jenisBadge}
                                     ${kategoriBadge}
@@ -667,8 +669,8 @@
                                 </div>
                                 <h3 class="text-base font-black text-slate-900">${escapeHtml(job.judul_posisi)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">
-                                    <span class="font-bold text-slate-700">${escapeHtml(companyName)}</span> &bull; 
-                                    ${escapeHtml(job.lokasi_kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
+                                    <span class="font-bold text-slate-700">${orgName}</span>${orgIndustry ? ` &bull; <span class="text-blue-600 font-medium">${orgIndustry}</span>` : ''} &bull; 
+                                    ${escapeHtml(job.lokasi_kota || job.penyedia?.kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
                                 </p>
                                 <p class="text-[11px] ${!isAktif ? 'text-rose-500 font-medium' : (belumDibuka ? 'text-amber-700 font-medium' : 'text-slate-400')} mt-1 flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5 ${!isAktif ? 'text-rose-500' : (belumDibuka ? 'text-amber-600' : 'text-slate-400')}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>

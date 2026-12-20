@@ -273,13 +273,15 @@
                     <div id="detailContent" class="hidden">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
                             <div class="flex items-center gap-3">
-                                <div id="detailAvatar" class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-lg shadow-sm">
-                                    TM
+                                <div id="detailAvatar" class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shrink-0 shadow-sm">
+                                    <img id="detailCompanyLogo" src="{{ asset('images/kerjakita-icon.png') }}" alt="Logo Mitra"
+                                        onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
+                                        class="w-full h-full object-contain">
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-1.5">
                                         <h3 id="detailCompanyName" class="text-sm font-bold text-slate-900">-</h3>
-                                        <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                        <svg id="detailVerifiedIcon" class="hidden w-4 h-4 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-label="Mitra Terverifikasi"><title>Mitra Terverifikasi</title><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <p id="detailCompanyIndustry" class="text-[11px] text-slate-500">-</p>
                                 </div>
@@ -415,10 +417,12 @@
                                 <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                                 Informasi Mitra Rekruter
                             </h4>
-                            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/60 text-xs text-slate-600 space-y-1.5">
-                                <p><span class="font-bold text-slate-800">Nama Perusahaan:</span> <span id="companyAboutName"></span></p>
-                                <p><span class="font-bold text-slate-800">Alamat Kantor:</span> <span id="companyAboutAddress"></span></p>
-                                <p><span class="font-bold text-slate-800">Website Resmi:</span> <a id="companyAboutWebsite" href="#" target="_blank" class="text-blue-600 hover:underline"></a></p>
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/60 text-xs text-slate-600 space-y-2">
+                                <p><span class="font-bold text-slate-800">Nama Organisasi:</span> <span id="companyAboutName">-</span></p>
+                                <p><span class="font-bold text-slate-800">Bidang Usaha:</span> <span id="companyAboutIndustry">-</span></p>
+                                <p><span class="font-bold text-slate-800">Lokasi / Kota:</span> <span id="companyAboutAddress">-</span></p>
+                                <p><span class="font-bold text-slate-800">Tentang Organisasi:</span> <span id="companyAboutDescription">-</span></p>
+                                <p><span class="font-bold text-slate-800">Website Resmi:</span> <a id="companyAboutWebsite" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"></a></p>
                             </div>
                         </div>
                     </div>
@@ -713,10 +717,10 @@
                 card.className = `p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer relative bg-white hover:border-blue-400 hover:shadow-md ${isSelected ? 'border-blue-600 ring-2 ring-blue-500/10 shadow-sm' : 'border-slate-200'}`;
                 card.onclick = () => selectJob(job.id);
 
-                const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
-                const avatarColor = colors[job.id % colors.length];
-                const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
-                const initials = getInitials(companyName || 'KK');
+                const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
+                const orgName = escapeHtml(job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita');
+                const orgIndustry = escapeHtml(job.penyedia?.bidang_usaha || '');
+                const orgLogoUrl = job.penyedia?.logo_url || defaultOrgLogo;
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
                 const belumDibuka = Boolean(job.pendaftaran_belum_dibuka);
                 const statusBadge = belumDibuka
@@ -726,16 +730,19 @@
 
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-2xl ${avatarColor} text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-xs">
-                                ${initials}
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-xs">
+                                <img src="${escapeHtml(orgLogoUrl)}" alt="Logo ${orgName}"
+                                     onerror="this.onerror=null;this.src='${defaultOrgLogo}';"
+                                     class="w-full h-full object-contain">
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="flex items-center gap-1">
-                                    <span class="text-xs font-bold text-slate-700">${escapeHtml(companyName)}</span>
-                                    <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    <span class="text-xs font-bold text-slate-700 truncate">${orgName}</span>
+                                    ${job.penyedia?.status_verifikasi === 'verified' ? '<svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-label="Mitra Terverifikasi"><title>Mitra Terverifikasi</title><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>' : ''}
                                 </div>
-                                <h3 class="text-sm font-black text-slate-900 group-hover:text-blue-600 transition leading-snug">${job.judul_posisi}</h3>
+                                ${orgIndustry ? `<p class="text-[10px] font-medium text-blue-600 truncate">${orgIndustry}</p>` : ''}
+                                <h3 class="text-sm font-black text-slate-900 group-hover:text-blue-600 transition leading-snug">${escapeHtml(job.judul_posisi)}</h3>
                             </div>
                         </div>
 
@@ -886,13 +893,27 @@
         }
 
         function renderDetailContent(job) {
-            const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
-            document.getElementById('detailCompanyName').innerText = companyName;
-            document.getElementById('detailCompanyIndustry').innerText = job.penyedia?.bidang_usaha || 'Perusahaan Mitra';
+            const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
+            const orgName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            const orgIndustry = job.penyedia?.bidang_usaha || 'Bidang usaha belum diisi';
+            const orgLocation = job.penyedia?.kota || job.lokasi_kota || 'Lokasi belum diisi';
+            const orgDescription = job.penyedia?.deskripsi || 'Deskripsi organisasi belum tersedia.';
+
+            document.getElementById('detailCompanyName').innerText = orgName;
+            document.getElementById('detailCompanyIndustry').innerText = orgIndustry;
+            const detailVerifiedIcon = document.getElementById('detailVerifiedIcon');
+            if (detailVerifiedIcon) {
+                detailVerifiedIcon.classList.toggle('hidden', job.penyedia?.status_verifikasi !== 'verified');
+            }
             document.getElementById('detailJobTitle').innerText = job.judul_posisi;
-            document.getElementById('detailCityText').innerText = job.lokasi_kota || 'Indonesia';
+            document.getElementById('detailCityText').innerText = job.lokasi_kota || job.penyedia?.kota || 'Indonesia';
             document.getElementById('detailModeText').innerText = (job.tipe_lokasi || 'hybrid').toUpperCase();
-            document.getElementById('detailAvatar').innerText = getInitials(companyName || 'KK');
+
+            const detailLogoImg = document.getElementById('detailCompanyLogo');
+            if (detailLogoImg) {
+                detailLogoImg.src = job.penyedia?.logo_url || defaultOrgLogo;
+                detailLogoImg.alt = `Logo ${orgName}`;
+            }
 
             document.getElementById('gridTipePekerjaan').innerText = job.jenis_pekerjaan?.replace('_', ' ') || '-';
             document.getElementById('gridJamKerja').innerText = job.waktu_kerja || 'Fleksibel';
@@ -904,8 +925,12 @@
             document.getElementById('detailDescription').innerText = job.deskripsi || 'Deskripsi belum tersedia.';
             document.getElementById('detailRequirements').innerText = job.persyaratan || 'Persyaratan terbuka untuk semua mahasiswa aktif.';
 
-            document.getElementById('companyAboutName').innerText = job.nama_perusahaan || job.penyedia?.nama_organisasi || '-';
-            document.getElementById('companyAboutAddress').innerText = job.penyedia?.alamat || `${job.lokasi_kota || 'Indonesia'}`;
+            document.getElementById('companyAboutName').innerText = orgName;
+            document.getElementById('companyAboutIndustry').innerText = orgIndustry;
+            document.getElementById('companyAboutAddress').innerText = job.penyedia?.kota
+                ? (job.penyedia?.alamat ? `${job.penyedia.kota} — ${job.penyedia.alamat}` : job.penyedia.kota)
+                : (job.penyedia?.alamat || orgLocation);
+            document.getElementById('companyAboutDescription').innerText = orgDescription;
             const webLink = document.getElementById('companyAboutWebsite');
             if (job.penyedia?.website) {
                 webLink.href = job.penyedia.website;

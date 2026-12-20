@@ -351,9 +351,14 @@
                 return;
             }
 
+            const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
+
             container.innerHTML = items.map(item => {
                 const lowongan = item.lowongan || {};
                 const penyedia = lowongan.penyedia || {};
+                const orgName = escapeHtml(lowongan.nama_perusahaan || penyedia.nama_organisasi || 'Mitra KerjaKita');
+                const orgIndustry = escapeHtml(penyedia.bidang_usaha || '');
+                const orgLogoUrl = penyedia.logo_url || defaultOrgLogo;
                 const statusBadge = getStatusBadge(item.status_lamaran);
                 const tanggal = item.created_at
                     ? new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -363,21 +368,29 @@
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs hover:border-blue-300 transition">
                         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                            <div class="space-y-1.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-bold text-blue-600">${lowongan.nama_perusahaan || penyedia.nama_organisasi || 'Mitra KerjaKita'}</span>
-                                    <span class="text-slate-300">&bull;</span>
-                                    <span class="text-xs text-slate-500">Dikirim ${tanggal}</span>
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shrink-0 shadow-xs">
+                                    <img src="${escapeHtml(orgLogoUrl)}" alt="Logo ${orgName}"
+                                         onerror="this.onerror=null;this.src='${defaultOrgLogo}';"
+                                         class="w-full h-full object-contain">
                                 </div>
-                                <h3 class="text-lg font-extrabold text-slate-900">${lowongan.judul_posisi || 'Posisi Lowongan'}</h3>
-                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-1">
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold capitalize">
-                                        ${(lowongan.jenis_pekerjaan || '-').replace('_', ' ')}
-                                    </span>
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold uppercase">
-                                        ${lowongan.tipe_lokasi || '-'}
-                                    </span>
-                                    <span>${lowongan.lokasi_kota || 'Nasional'}</span>
+                                <div class="space-y-1.5 min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-bold text-blue-600">${orgName}</span>
+                                        ${orgIndustry ? `<span class="text-slate-300">&bull;</span><span class="text-xs text-slate-600 font-medium">${orgIndustry}</span>` : ''}
+                                        <span class="text-slate-300">&bull;</span>
+                                        <span class="text-xs text-slate-500">Dikirim ${tanggal}</span>
+                                    </div>
+                                    <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(lowongan.judul_posisi || 'Posisi Lowongan')}</h3>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-1">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold capitalize">
+                                            ${escapeHtml((lowongan.jenis_pekerjaan || '-').replace('_', ' '))}
+                                        </span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold uppercase">
+                                            ${escapeHtml(lowongan.tipe_lokasi || '-')}
+                                        </span>
+                                        <span>${escapeHtml(lowongan.lokasi_kota || penyedia.kota || 'Nasional')}</span>
+                                    </div>
                                 </div>
                             </div>
 
