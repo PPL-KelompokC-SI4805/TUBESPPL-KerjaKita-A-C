@@ -490,19 +490,64 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->tungguProfilDimuat($browser);
 
-            // Empty state onboarding tampil untuk profil baru/minimal
+            // Empty state onboarding tampil untuk profil baru/minimal + banner status verifikasi + progressbar a11y
             $this->assertFalse($this->isHidden($browser, '#profileEmptyBanner'));
+            $this->assertFalse($this->isHidden($browser, '#verificationStatusBanner'));
             $browser->assertSeeIn('#profileEmptyBanner', 'Profil Organisasi Anda Masih Kosong')
+                ->assertSeeIn('#verificationStatusBanner', 'Menunggu Verifikasi')
                 ->assertSeeIn('#previewVerificationBadge', 'Menunggu Verifikasi')
-                ->assertSeeIn('#previewLogoDefaultHint', 'Menggunakan logo default KerjaKita');
+                ->assertSeeIn('#previewLogoPlaceholder', 'PM');
 
-            // Pratinjau memakai logo default KerjaKita yang termuat sempurna
-            $previewSrc = (string) $browser->script("return document.getElementById('previewLogoImg').getAttribute('src') || '';")[0];
-            $this->assertStringContainsString('images/kerjakita-icon.png', $previewSrc);
+            $progressNow = (string) $browser->script("return document.getElementById('completenessProgressbar').getAttribute('aria-valuenow');")[0];
+            $this->assertSame('13', $progressNow);
+
+            // Gambar logo tersembunyi sampai penyedia mengunggah logo
+            $this->assertTrue($this->isHidden($browser, '#previewLogoImg'));
+            $this->assertFalse($this->isHidden($browser, '#previewLogoPlaceholder'));
 
             // Begitu mengisi salah satu kolom opsional, empty state otomatis tersembunyi
             $browser->type('#kota', 'Bandung');
             $this->assertTrue($this->isHidden($browser, '#profileEmptyBanner'));
+        });
+    }
+
+    public function test_pbi23_error_state_dan_tombol_muat_ulang_serta_aksesibilitas_validasi(): void
+    {
+        $profil = PenyediaProfileFactory::new()->terverifikasi()->create([
+            'nama_organisasi' => 'PT Aksesibel Nusantara',
+            'kota'            => 'Bandung',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            // Banner status Terverifikasi tampil sesuai database
+            $browser->assertSeeIn('#verificationStatusBanner', 'Terverifikasi');
+
+            // Uji aria-invalid saat input wajib dikosongkan
+            $browser->clear('#nama_organisasi')
+                ->click('#btnSaveProfile')
+                ->waitUntil("!document.getElementById('err_nama_organisasi').classList.contains('hidden')", 10);
+
+            $ariaInvalid = (string) $browser->script("return document.getElementById('nama_organisasi').getAttribute('aria-invalid');")[0];
+            $this->assertSame('true', $ariaInvalid);
+
+            // Simulasikan gagal memuat data API -> error state tampil, lalu pulihkan & klik Coba Muat Ulang
+            $browser->script("window.__origAxiosCreate = axios.create; axios.create = () => ({ get: () => Promise.reject({ response: { data: { message: 'Koneksi server terputus.' } } }) }); document.getElementById('btnRetryFetchProfile').click();");
+
+            $browser->waitUntil("!document.getElementById('profileErrorState').classList.contains('hidden')", 15)
+                ->assertSeeIn('#profileErrorState', 'Gagal Memuat Data Profil Organisasi')
+                ->assertSeeIn('#profileErrorMessage', 'Koneksi server terputus.');
+
+            $browser->script("axios.create = window.__origAxiosCreate;");
+            $browser->click('#btnRetryFetchProfile');
+            $this->tungguProfilDimuat($browser);
+
+            $this->assertTrue($this->isHidden($browser, '#profileErrorState'));
+            $browser->assertInputValue('#nama_organisasi', 'PT Aksesibel Nusantara');
         });
     }
 

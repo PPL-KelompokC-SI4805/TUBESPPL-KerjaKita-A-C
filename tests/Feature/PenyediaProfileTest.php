@@ -189,7 +189,7 @@ class PenyediaProfileTest extends TestCase
             ->assertJsonPath('data.bidang_usaha', 'Fintech')
             ->assertJsonPath('data.kota', 'Bandung')
             ->assertJsonPath('data.verifikasi.status', 'verified')
-            ->assertJsonPath('data.verifikasi.label', 'Mitra Terverifikasi');
+            ->assertJsonPath('data.verifikasi.label', 'Terverifikasi');
 
         $this->actingAs($profilB->user, 'sanctum')
             ->getJson('/api/penyedia/profile')
@@ -197,7 +197,34 @@ class PenyediaProfileTest extends TestCase
             ->assertJsonPath('data.nama_organisasi', 'PT Mitra Beta')
             ->assertJsonPath('data.bidang_usaha', 'Edutech')
             ->assertJsonPath('data.kota', 'Surabaya')
-            ->assertJsonPath('data.verifikasi.status', 'pending');
+            ->assertJsonPath('data.verifikasi.status', 'pending')
+            ->assertJsonPath('data.verifikasi.label', 'Menunggu Verifikasi');
+    }
+
+    public function test_status_verifikasi_belum_diverifikasi_dan_ditolak_terbaca_sesuai_database(): void
+    {
+        $unverified = PenyediaProfileFactory::new()->create([
+            'status_verifikasi' => 'unverified',
+        ]);
+
+        $this->actingAs($unverified->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.verifikasi.status', 'unverified')
+            ->assertJsonPath('data.verifikasi.label', 'Belum Diverifikasi')
+            ->assertJsonPath('data.verifikasi.is_verified', false);
+
+        $rejected = PenyediaProfileFactory::new()->create([
+            'status_verifikasi'  => 'rejected',
+            'catatan_verifikasi' => 'Mohon lengkapi alamat dan website resmi.',
+        ]);
+
+        $this->actingAs($rejected->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.verifikasi.status', 'rejected')
+            ->assertJsonPath('data.verifikasi.label', 'Perlu Perbaikan Verifikasi')
+            ->assertJsonPath('data.verifikasi.catatan', 'Mohon lengkapi alamat dan website resmi.');
     }
 
     public function test_logo_hilang_di_storage_fallback_ke_logo_default_dan_kelengkapan_akurat(): void
