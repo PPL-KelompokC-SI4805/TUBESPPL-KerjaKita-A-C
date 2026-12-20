@@ -93,9 +93,23 @@
         <!-- Hero Banner -->
         <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-lg mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
-                <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide uppercase mb-3">
-                    Portal Karir Kampus • KerjaKita
-                </span>
+                @php
+                    $jam = now()->hour;
+                    $sapaan = match (true) {
+                        $jam < 11 => ['Selamat pagi', '☀️'],
+                        $jam < 15 => ['Selamat siang', '🌤️'],
+                        $jam < 18 => ['Selamat sore', '🌇'],
+                        default   => ['Selamat malam', '🌙'],
+                    };
+                @endphp
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide uppercase">
+                        Portal Karir Kampus • KerjaKita
+                    </span>
+                    <span dusk="sapaan-waktu" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-blue-50">
+                        {{ $sapaan[1] }} {{ $sapaan[0] }} &middot; {{ now()->locale('id')->translatedFormat('l, j F Y') }}
+                    </span>
+                </div>
 
                 <h1 class="text-2xl font-bold mb-2">
                     Selamat Datang di KerjaKita, {{ Auth::user()->role === 'penyedia' ? (Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name) : Auth::user()->name }}!
@@ -173,6 +187,16 @@
                     <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                         <div class="h-full {{ $barColor }} rounded-full transition-all duration-500" style="width: {{ $persen }}%"></div>
                     </div>
+
+                    @php $itemBerikutnya = collect($dashboardData['checklist'])->firstWhere('filled', false); @endphp
+                    @if($itemBerikutnya)
+                        <a dusk="langkah-berikutnya" href="{{ route('mahasiswa.profil') }}" class="mt-3 flex items-center justify-between gap-2 text-[11px] font-semibold text-blue-600 hover:text-blue-700">
+                            <span class="truncate">Berikutnya: lengkapi {{ $itemBerikutnya['label'] }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    @else
+                        <p class="mt-3 text-[11px] font-semibold text-emerald-600">🎉 Profil siap dilirik mitra!</p>
+                    @endif
                 </div>
 
                 <!-- Metrik 2 -->
@@ -267,14 +291,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @foreach($dashboardData['checklist'] as $item)
-                            <div class="flex items-center justify-between px-3 py-2 rounded-xl border {{ $item['filled'] ? 'bg-emerald-50/50 border-emerald-100' : 'bg-slate-50 border-slate-200/80' }}">
-                                <span class="text-xs font-medium {{ $item['filled'] ? 'text-slate-700' : 'text-slate-500' }}">
-                                    {{ $item['label'] }}
-                                </span>
-                                <span class="text-[11px] font-bold {{ $item['filled'] ? 'text-emerald-600' : 'text-amber-600' }}">
-                                    {{ $item['filled'] ? '✓ Lengkap' : 'Belum diisi' }}
-                                </span>
-                            </div>
+                            @if($item['filled'])
+                                <div class="flex items-center justify-between px-3 py-2 rounded-xl border bg-emerald-50/50 border-emerald-100">
+                                    <span class="text-xs font-medium text-slate-700">{{ $item['label'] }}</span>
+                                    <span class="text-[11px] font-bold text-emerald-600">✓ Lengkap</span>
+                                </div>
+                            @else
+                                <a href="{{ route('mahasiswa.profil') }}" title="Lengkapi {{ $item['label'] }} di halaman profil"
+                                   class="group flex items-center justify-between px-3 py-2 rounded-xl border bg-slate-50 border-slate-200/80 hover:border-amber-300 hover:bg-amber-50/60 transition">
+                                    <span class="text-xs font-medium text-slate-500 group-hover:text-slate-700">{{ $item['label'] }}</span>
+                                    <span class="text-[11px] font-bold text-amber-600">Belum diisi <span class="opacity-0 group-hover:opacity-100 transition">&rarr;</span></span>
+                                </a>
+                            @endif
                         @endforeach
                     </div>
                 </div>
@@ -296,10 +324,13 @@
                         <div class="space-y-3">
                             @forelse($dashboardData['lamaran_terbaru'] as $lamaran)
                                 @php
-                                    $isAccepted = $lamaran->status_lamaran === 'Diterima';
-                                    $statusBadge = $isAccepted
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                        : 'bg-blue-50 text-blue-700 border-blue-200';
+                                    $statusBadge = match ($lamaran->status_lamaran) {
+                                        \App\Models\Lamaran::STATUS_DITERIMA   => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                        \App\Models\Lamaran::STATUS_DITINJAU   => 'bg-amber-50 text-amber-700 border-amber-200',
+                                        \App\Models\Lamaran::STATUS_DITOLAK    => 'bg-red-50 text-red-700 border-red-200',
+                                        \App\Models\Lamaran::STATUS_DIBATALKAN => 'bg-slate-100 text-slate-500 border-slate-200',
+                                        default                               => 'bg-blue-50 text-blue-700 border-blue-200',
+                                    };
                                 @endphp
 
                                 <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
@@ -312,16 +343,21 @@
                                         </p>
                                     </div>
 
-                                    <span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-lg border {{ $statusBadge }}">
+                                    <span dusk="status-lamaran-{{ $lamaran->id }}" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-lg border {{ $statusBadge }}">
                                         {{ $lamaran->status_lamaran }}
                                     </span>
                                 </div>
                             @empty
-                                <div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center">
-                                    <p class="text-xs text-slate-500 mb-2">
+                                <div class="p-5 rounded-xl bg-gradient-to-br from-blue-50/80 to-indigo-50/60 border border-dashed border-blue-200 text-center">
+                                    <div class="w-11 h-11 mx-auto mb-2 rounded-full bg-white shadow-sm flex items-center justify-center">
+                                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.09-.78 2.03-1.86 2.18-2.08.28-4.21.42-6.39.42s-4.31-.14-6.39-.42a2.2 2.2 0 01-1.86-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.66V8.71c0-1.07-.77-2-1.83-2.16a48.4 48.4 0 00-3.42-.39m4.5 8a2.18 2.18 0 01-.75.12H4.5c-.27 0-.52-.04-.75-.12m0 0A2.18 2.18 0 013 12.49V8.71c0-1.07.77-2 1.83-2.16a48.4 48.4 0 013.42-.39m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.91m7.5 0a48.7 48.7 0 00-7.5 0"/>
+                                        </svg>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mb-3">
                                         Anda belum mengajukan lamaran pekerjaan.
                                     </p>
-                                    <a href="{{ route('mahasiswa.lowongan') }}" class="text-xs font-bold text-blue-600 hover:underline">
+                                    <a href="{{ route('mahasiswa.lowongan') }}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
                                         Mulai Cari Lowongan &rarr;
                                     </a>
                                 </div>
