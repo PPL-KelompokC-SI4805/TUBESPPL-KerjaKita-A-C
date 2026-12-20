@@ -85,6 +85,36 @@ class Lowongan extends Model
     }
 
     /**
+     * Cek apakah lowongan aktif tetapi tanggal mulai pendaftarannya masih di masa depan.
+     */
+    public function isBelumDibuka(): bool
+    {
+        return $this->isAktif()
+            && $this->tanggal_mulai_pendaftaran !== null
+            && $this->tanggal_mulai_pendaftaran->toDateString() > now()->toDateString();
+    }
+
+    /**
+     * Cek apakah lowongan aktif dan pendaftaran sudah dibuka.
+     */
+    public function isSedangDibuka(): bool
+    {
+        return $this->isAktif() && !$this->isBelumDibuka();
+    }
+
+    /**
+     * Mengembalikan status pendaftaran lowongan: 'dibuka', 'belum_dibuka', atau 'ditutup'.
+     */
+    public function statusPendaftaran(): string
+    {
+        if (!$this->isAktif()) {
+            return 'ditutup';
+        }
+
+        return $this->isBelumDibuka() ? 'belum_dibuka' : 'dibuka';
+    }
+
+    /**
      * Tutup lowongan (F-12).
      */
     public function tutup(): bool

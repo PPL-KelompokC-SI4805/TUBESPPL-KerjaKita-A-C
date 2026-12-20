@@ -61,11 +61,21 @@ class LowonganService
             ->take($limit)
             ->get()
             ->each(function (Lowongan $job) {
+                $this->attachStatusPendaftaran($job);
                 $job->setAttribute(
                     'detail_url',
                     route('mahasiswa.lowongan', ['lowongan_id' => $job->id])
                 );
             });
+    }
+
+    /**
+     * Menyisipkan status periode pendaftaran lowongan untuk UI pelamar.
+     */
+    private function attachStatusPendaftaran(Lowongan $job): void
+    {
+        $job->setAttribute('pendaftaran_belum_dibuka', $job->isBelumDibuka());
+        $job->setAttribute('status_pendaftaran', $job->statusPendaftaran());
     }
 
     /**
@@ -155,6 +165,7 @@ class LowonganService
             $job->catatan_pribadi = $savedRecord?->catatan_pribadi;
             $job->sudah_dilamar = $job->sudahDilamar($mahasiswa->id);
             $job->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $job);
+            $this->attachStatusPendaftaran($job);
 
             return $job;
         });
@@ -195,6 +206,7 @@ class LowonganService
         $lowongan->sudah_dilamar = $lowongan->sudahDilamar($mahasiswa->id);
         $lowongan->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $lowongan);
         $lowongan->kelengkapan_profil_wajib = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mahasiswa);
+        $this->attachStatusPendaftaran($lowongan);
 
         return $lowongan;
     }
@@ -228,13 +240,14 @@ class LowonganService
         $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap, $mahasiswa) {
             $lamaran = $lamaranMap->get($item->lowongan_id);
             $sudahDilamar = $lamaran !== null && $lamaran->status_lamaran !== Lamaran::STATUS_DIBATALKAN;
-            $isAktif = (bool) $item->lowongan?->isAktif();
+            $isSedangDibuka = (bool) $item->lowongan?->isSedangDibuka();
 
             $item->setAttribute('sudah_dilamar', $sudahDilamar);
             $item->setAttribute('status_lamaran', $lamaran?->status_lamaran);
-            $item->setAttribute('bisa_dilamar', $isAktif && !$sudahDilamar);
+            $item->setAttribute('bisa_dilamar', $isSedangDibuka && !$sudahDilamar);
 
             if ($item->lowongan) {
+                $this->attachStatusPendaftaran($item->lowongan);
                 $item->lowongan->setAttribute('sudah_dilamar', $sudahDilamar);
                 $item->lowongan->setAttribute(
                     'kecocokan_profil',
