@@ -203,6 +203,7 @@ class ManajemenLowonganPenyediaTest extends DuskTestCase
                 ->waitForRoute('penyedia.lowongan.create')
                 ->assertSee('Tambah Lowongan')
                 ->type('#judul_posisi', 'Fullstack Developer Intern')
+                ->type('#nama_perusahaan', 'PT Karya Bebas Indonesia')
                 ->select('#kategori_id', (string) $kategori->id)
                 ->select('#jenis_pekerjaan', 'magang')
                 ->select('#tipe_lokasi', 'hybrid')
@@ -221,6 +222,7 @@ class ManajemenLowonganPenyediaTest extends DuskTestCase
                 ->waitForRoute('penyedia.lowongan.index')
                 ->assertSee('Lowongan berhasil ditambahkan.')
                 ->assertSee('Fullstack Developer Intern')
+                ->assertSee('PT Karya Bebas Indonesia')
                 ->assertSee('Software & Data')
                 ->assertSee('Bandung')
                 ->assertSee('Aktif');
@@ -228,6 +230,7 @@ class ManajemenLowonganPenyediaTest extends DuskTestCase
 
         $this->assertDatabaseHas('lowongan', [
             'penyedia_id' => $penyedia->id,
+            'nama_perusahaan' => 'PT Karya Bebas Indonesia',
             'kategori_id' => $kategori->id,
             'judul_posisi' => 'Fullstack Developer Intern',
             'jenis_pekerjaan' => 'magang',

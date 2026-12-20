@@ -113,6 +113,25 @@
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
                     </div>
 
+                    <!-- Nama Perusahaan / PT -->
+                    <div class="md:col-span-2">
+                        <label for="nama_perusahaan" class="block text-xs font-bold text-slate-700 mb-2">
+                            Nama Perusahaan / PT <span class="text-red-500">*</span>
+                        </label>
+
+                        <input type="text"
+                               id="nama_perusahaan"
+                               name="nama_perusahaan"
+                               placeholder="Contoh: PT Karya Digital Mandiri"
+                               value="{{ old('nama_perusahaan') }}"
+                               required
+                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
+
+                        <p class="text-[11px] text-slate-400 mt-1">
+                            Masukkan secara manual nama perusahaan/PT yang membuka lowongan ini.
+                        </p>
+                    </div>
+
                     <!-- Kategori -->
                     <div>
                         <label for="kategori_id" class="block text-xs font-bold text-slate-700 mb-2">
@@ -213,16 +232,24 @@
                             Tanggal Akhir Pendaftaran <span class="text-red-500">*</span>
                         </label>
 
+                        @php
+                            $basisMulaiCreate = old('tanggal_mulai_pendaftaran', now()->toDateString());
+                            $batasMaksCreate = \Illuminate\Support\Carbon::parse($basisMulaiCreate)
+                                ->addMonthsNoOverflow(3)
+                                ->format('Y-m-d');
+                        @endphp
+
                         <input type="date"
                                id="tanggal_deadline"
                                name="tanggal_deadline"
                                value="{{ old('tanggal_deadline') }}"
-                               min="{{ old('tanggal_mulai_pendaftaran', date('Y-m-d')) }}"
+                               min="{{ $basisMulaiCreate }}"
+                               max="{{ $batasMaksCreate }}"
                                required
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
 
                         <p class="text-[11px] text-slate-400 mt-1">
-                            Tentukan batas akhir pendaftaran lowongan.
+                            Tentukan batas akhir pendaftaran lowongan (maksimal 3 bulan dari tanggal mulai pendaftaran).
                         </p>
                     </div>
 
@@ -369,11 +396,34 @@
         const tanggalMulai = document.getElementById('tanggal_mulai_pendaftaran');
         const tanggalDeadline = document.getElementById('tanggal_deadline');
 
-        // Menyesuaikan tanggal minimum deadline berdasarkan tanggal mulai
+        function hitungBatasMaksimalDeadline(tanggalMulaiStr) {
+            if (!tanggalMulaiStr) return '';
+            const [tahun, bulan, hari] = tanggalMulaiStr.split('-').map(Number);
+            if (!tahun || !bulan || !hari) return '';
+
+            const targetTotalBulan = (tahun * 12) + (bulan - 1) + 3;
+            const targetTahun = Math.floor(targetTotalBulan / 12);
+            const targetBulanIndex = targetTotalBulan % 12;
+            const hariTerakhirBulan = new Date(targetTahun, targetBulanIndex + 1, 0).getDate();
+            const targetHari = Math.min(hari, hariTerakhirBulan);
+
+            const mm = String(targetBulanIndex + 1).padStart(2, '0');
+            const dd = String(targetHari).padStart(2, '0');
+            return `${targetTahun}-${mm}-${dd}`;
+        }
+
+        // Menyesuaikan batas minimum dan maksimum (3 bulan) deadline berdasarkan tanggal mulai
         tanggalMulai.addEventListener('change', function () {
             tanggalDeadline.min = this.value;
+            const maxDeadline = hitungBatasMaksimalDeadline(this.value);
+            if (maxDeadline) {
+                tanggalDeadline.max = maxDeadline;
+            }
 
-            if (tanggalDeadline.value && tanggalDeadline.value < this.value) {
+            if (
+                tanggalDeadline.value &&
+                (tanggalDeadline.value < this.value || (maxDeadline && tanggalDeadline.value > maxDeadline))
+            ) {
                 tanggalDeadline.value = '';
             }
         });

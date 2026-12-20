@@ -356,7 +356,7 @@
             container.innerHTML = items.map(item => {
                 const lowongan = item.lowongan || {};
                 const penyedia = lowongan.penyedia || {};
-                const orgName = escapeHtml(penyedia.nama_organisasi || 'Mitra KerjaKita');
+                const orgName = escapeHtml(lowongan.nama_perusahaan || penyedia.nama_organisasi || 'Mitra KerjaKita');
                 const orgIndustry = escapeHtml(penyedia.bidang_usaha || '');
                 const orgLogoUrl = penyedia.logo_url || defaultOrgLogo;
                 const statusBadge = getStatusBadge(item.status_lamaran);

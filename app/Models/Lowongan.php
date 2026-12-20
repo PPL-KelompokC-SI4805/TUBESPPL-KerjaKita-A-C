@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Lowongan extends Model
 {
@@ -16,6 +17,7 @@ class Lowongan extends Model
 
     protected $fillable = [
         'penyedia_id',
+        'nama_perusahaan',
         'kategori_id',
         'judul_posisi',
         'jenis_pekerjaan',
@@ -40,6 +42,32 @@ class Lowongan extends Model
     }
 
     /**
+     * Memformat kolom tanggal milik lowongan ke format Bahasa Indonesia.
+     */
+    public function formatTanggal(string $kolom, string $format = 'd M Y', string $fallback = '-'): string
+    {
+        $nilai = $this->getAttribute($kolom);
+        if (!$nilai) {
+            return $fallback;
+        }
+
+        return Carbon::parse($nilai)->locale('id')->translatedFormat($format);
+    }
+
+    /**
+     * Mengambil nama perusahaan yang ditampilkan (nama PT khusus lowongan atau default profil penyedia).
+     */
+    public function namaPerusahaanTampil(): string
+    {
+        $namaKhusus = trim((string) $this->nama_perusahaan);
+        if ($namaKhusus !== '') {
+            return $namaKhusus;
+        }
+
+        return $this->penyedia?->nama_organisasi ?? 'Mitra KerjaKita';
+    }
+
+    /**
      * Cek apakah tanggal akhir pendaftaran lowongan sudah melewati hari ini.
      */
     public function isKedaluwarsa(): bool
@@ -54,6 +82,36 @@ class Lowongan extends Model
     public function isAktif(): bool
     {
         return (bool) $this->status_aktif && !$this->isKedaluwarsa();
+    }
+
+    /**
+     * Cek apakah lowongan aktif tetapi tanggal mulai pendaftarannya masih di masa depan.
+     */
+    public function isBelumDibuka(): bool
+    {
+        return $this->isAktif()
+            && $this->tanggal_mulai_pendaftaran !== null
+            && $this->tanggal_mulai_pendaftaran->toDateString() > now()->toDateString();
+    }
+
+    /**
+     * Cek apakah lowongan aktif dan pendaftaran sudah dibuka.
+     */
+    public function isSedangDibuka(): bool
+    {
+        return $this->isAktif() && !$this->isBelumDibuka();
+    }
+
+    /**
+     * Mengembalikan status pendaftaran lowongan: 'dibuka', 'belum_dibuka', atau 'ditutup'.
+     */
+    public function statusPendaftaran(): string
+    {
+        if (!$this->isAktif()) {
+            return 'ditutup';
+        }
+
+        return $this->isBelumDibuka() ? 'belum_dibuka' : 'dibuka';
     }
 
     /**
@@ -76,6 +134,16 @@ class Lowongan extends Model
             ->whereNotNull('tanggal_deadline')
             ->whereDate('tanggal_deadline', '<', now()->toDateString())
             ->update(['status_aktif' => false]);
+    }
+
+    /**
+     * Scope untuk menghitung jumlah pelamar aktif (mengecualikan lamaran Dibatalkan).
+     */
+    public function scopeWithJumlahPelamar(Builder $query): Builder
+    {
+        return $query->withCount([
+            'lamaran as jumlah_pelamar' => fn (Builder $q) => $q->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN),
+        ]);
     }
 
     /**
@@ -103,6 +171,7 @@ class Lowongan extends Model
 
         return $query->where(function (Builder $q) use ($term) {
             $q->where('judul_posisi', 'LIKE', $term)
+              ->orWhere('nama_perusahaan', 'LIKE', $term)
               ->orWhereHas('penyedia', function (Builder $p) use ($term) {
                   $p->where('nama_organisasi', 'LIKE', $term);
               });

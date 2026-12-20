@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         $user = Auth::user();
         $dashboardData = null;
+        $penyediaDashboardData = null;
 
         if ($user->role === 'mahasiswa') {
             $profile = \App\Models\MahasiswaProfile::firstOrCreate(['user_id' => $user->id]);
@@ -76,22 +77,40 @@ Route::middleware('auth')->group(function () {
                 ->take(3)
                 ->get();
 
+            $lowonganTerbaru = app(\App\Services\LowonganService::class)->getLatestActiveLowongan(5);
+
             $dashboardData = [
-                'persentase'      => $percentage,
-                'terisi'          => $filledItems,
-                'total'           => $totalItems,
-                'status_label'    => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
-                'checklist'       => $checklist,
-                'total_lamaran'   => $totalLamaran,
-                'sudah_diterima'  => $lamaranDiterima,
-                'belum_diterima'  => $lamaranBelum,
-                'lowongan_simpan' => $totalTersimpan,
-                'lamaran_terbaru' => $lamaranTerbaru,
+                'persentase'       => $percentage,
+                'terisi'           => $filledItems,
+                'total'            => $totalItems,
+                'status_label'     => $percentage === 100 ? 'Profil Lengkap' : ($percentage >= 70 ? 'Hampir Lengkap' : 'Perlu Dilengkapi'),
+                'checklist'        => $checklist,
+                'total_lamaran'    => $totalLamaran,
+                'sudah_diterima'   => $lamaranDiterima,
+                'belum_diterima'   => $lamaranBelum,
+                'lowongan_simpan'  => $totalTersimpan,
+                'lamaran_terbaru'  => $lamaranTerbaru,
+                'lowongan_terbaru' => $lowonganTerbaru,
             ];
+        } elseif ($user->role === 'penyedia') {
+            $penyediaProfile = $user->penyediaProfile;
+            $penyediaDashboardData = $penyediaProfile
+                ? app(\App\Services\LowonganService::class)->getRingkasanPelamarPenyedia($penyediaProfile)
+                : [
+                    'total_lowongan'       => 0,
+                    'lowongan_aktif'       => 0,
+                    'lowongan_ditutup'     => 0,
+                    'total_pelamar'        => 0,
+                    'pelamar_terkirim'     => 0,
+                    'pelamar_ditinjau'     => 0,
+                    'pelamar_diterima'     => 0,
+                    'pelamar_per_lowongan' => [],
+                ];
         }
 
         return view('dashboard', [
-            'dashboardData' => $dashboardData,
+            'dashboardData'         => $dashboardData,
+            'penyediaDashboardData' => $penyediaDashboardData,
         ]);
     })->name('dashboard');
 
@@ -154,6 +173,9 @@ Route::middleware('auth')->group(function () {
                 'lowongan' => $lowongan,
             ]);
         })->name('lowongan.pelamar');
+
+        Route::get('/pelamar/ringkasan', [LowonganController::class, 'ringkasanPelamarPenyedia'])
+            ->name('pelamar.ringkasan');
     });
 
     // M3: Profil Penyedia & Kelola Logo (F-07, F-08, F-09)
@@ -172,6 +194,9 @@ Route::middleware('auth')->group(function () {
     })->name('penyedia.profil');
 
     // M5: Pencarian & Detail Lowongan Mahasiswa (F-13, F-14)
+    Route::middleware('role:mahasiswa')->get('/mahasiswa/lowongan/terbaru', [LowonganController::class, 'latestForDashboard'])
+        ->name('mahasiswa.lowongan.terbaru');
+
     Route::get('/mahasiswa/lowongan', function () {
         $user = Auth::user();
         if ($user->role !== 'mahasiswa') {

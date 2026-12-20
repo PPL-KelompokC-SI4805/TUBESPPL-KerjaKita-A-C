@@ -287,9 +287,9 @@
                                 </div>
                             </div>
 
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Pendaftaran Aktif
+                            <span id="detailStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span id="detailStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="detailStatusText">Pendaftaran Aktif</span>
                             </span>
                         </div>
 
@@ -317,6 +317,17 @@
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200/60">
                                 <p class="text-[10px] font-bold text-slate-400 uppercase">Kategori Bidang</p>
                                 <p id="gridKategori" class="font-bold text-slate-800 mt-0.5 truncate">-</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5 text-xs">
+                            <div class="bg-blue-50/70 p-3 rounded-2xl border border-blue-100 flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-blue-600 uppercase">Tanggal Mulai Pendaftaran</span>
+                                <span id="detailTanggalMulai" class="font-bold text-slate-800">-</span>
+                            </div>
+                            <div class="bg-amber-50/70 p-3 rounded-2xl border border-amber-100 flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-amber-700 uppercase">Tanggal Deadline</span>
+                                <span id="detailTanggalDeadline" class="font-bold text-slate-800">-</span>
                             </div>
                         </div>
 
@@ -542,6 +553,7 @@
         let lastPage = 1;
         let searchTimeout = null;
         let profileCompleteness = null;
+        let initialTargetJobId = Number(new URLSearchParams(window.location.search).get('lowongan_id')) || null;
 
         document.addEventListener('DOMContentLoaded', () => {
             loadProfileCompleteness();
@@ -662,7 +674,11 @@
                     renderJobList(currentJobs);
                     renderPagination(meta);
 
-                    if (currentJobs.length > 0) {
+                    if (initialTargetJobId) {
+                        const targetId = initialTargetJobId;
+                        initialTargetJobId = null;
+                        selectJob(targetId);
+                    } else if (currentJobs.length > 0) {
                         selectJob(currentJobs[0].id);
                     } else {
                         renderEmptyDetail();
@@ -702,10 +718,14 @@
                 card.onclick = () => selectJob(job.id);
 
                 const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
-                const orgName = escapeHtml(job.penyedia?.nama_organisasi || 'Mitra KerjaKita');
+                const orgName = escapeHtml(job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita');
                 const orgIndustry = escapeHtml(job.penyedia?.bidang_usaha || '');
                 const orgLogoUrl = job.penyedia?.logo_url || defaultOrgLogo;
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const belumDibuka = Boolean(job.pendaftaran_belum_dibuka);
+                const statusBadge = belumDibuka
+                    ? `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Belum Dibuka</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pendaftaran Aktif</span>`;
                 const matchBadges = renderCardMatchBadges(job.kecocokan_profil);
 
                 card.innerHTML = `
@@ -736,6 +756,7 @@
 
                     <div class="flex flex-wrap items-center gap-1.5 mt-3">
                         ${jenisBadge}
+                        ${statusBadge}
                         <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 uppercase">
                             ${job.tipe_lokasi}
                         </span>
@@ -748,7 +769,12 @@
 
                     <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
                         <span class="font-extrabold text-blue-600">${job.kompensasi || 'Sesuai Kesepakatan'}</span>
-                        <span class="text-[10px] text-slate-400">Aktif &bull; ${job.lokasi_kota || 'Nasional'}</span>
+                        <span class="text-[10px] ${belumDibuka ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${belumDibuka ? 'Belum Dibuka' : 'Aktif'} &bull; ${job.lokasi_kota || 'Nasional'}</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10px] text-slate-500">
+                        <span>Mulai: <strong class="text-slate-700">${job.tanggal_mulai_pendaftaran ? formatTanggalIndonesia(job.tanggal_mulai_pendaftaran) : '-'}</strong></span>
+                        <span>Deadline: <strong class="text-amber-700">${job.tanggal_deadline ? formatTanggalIndonesia(job.tanggal_deadline) : '-'}</strong></span>
                     </div>
                 `;
 
@@ -774,6 +800,23 @@
             const div = document.createElement('div');
             div.textContent = text ?? '';
             return div.innerHTML;
+        }
+
+        function formatTanggalIndonesia(dateValue) {
+            if (!dateValue) return 'Belum ditentukan';
+            const raw = String(dateValue).trim();
+            const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                ? new Date(`${raw}T00:00:00+07:00`)
+                : new Date(raw);
+
+            if (Number.isNaN(dateObj.getTime())) return raw;
+
+            return dateObj.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
         }
 
         // PBI-22: Render badge indikator kecocokan keahlian & jam kerja di kartu lowongan
@@ -851,7 +894,7 @@
 
         function renderDetailContent(job) {
             const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
-            const orgName = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            const orgName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             const orgIndustry = job.penyedia?.bidang_usaha || 'Bidang usaha belum diisi';
             const orgLocation = job.penyedia?.kota || job.lokasi_kota || 'Lokasi belum diisi';
             const orgDescription = job.penyedia?.deskripsi || 'Deskripsi organisasi belum tersedia.';
@@ -876,6 +919,8 @@
             document.getElementById('gridJamKerja').innerText = job.waktu_kerja || 'Fleksibel';
             document.getElementById('gridKompensasi').innerText = job.kompensasi || 'Tersedia';
             document.getElementById('gridKategori').innerText = job.kategori?.nama_kategori || 'Umum';
+            document.getElementById('detailTanggalMulai').innerText = formatTanggalIndonesia(job.tanggal_mulai_pendaftaran);
+            document.getElementById('detailTanggalDeadline').innerText = formatTanggalIndonesia(job.tanggal_deadline);
 
             document.getElementById('detailDescription').innerText = job.deskripsi || 'Deskripsi belum tersedia.';
             document.getElementById('detailRequirements').innerText = job.persyaratan || 'Persyaratan terbuka untuk semua mahasiswa aktif.';
@@ -895,12 +940,31 @@
                 webLink.parentElement.classList.add('hidden');
             }
 
+            updateDetailStatusBadge(Boolean(job.pendaftaran_belum_dibuka), job.tanggal_mulai_pendaftaran);
             updateDetailBookmarkState(job.is_saved, job.catatan_pribadi);
-            updateDetailApplyState(Boolean(job.sudah_dilamar));
+            updateDetailApplyState(Boolean(job.sudah_dilamar), Boolean(job.pendaftaran_belum_dibuka));
             renderDetailMatchSummary(job.kecocokan_profil);
         }
 
-        function updateDetailApplyState(sudahDilamar) {
+        function updateDetailStatusBadge(belumDibuka, tanggalMulai) {
+            const badge = document.getElementById('detailStatusBadge');
+            const dot = document.getElementById('detailStatusDot');
+            const text = document.getElementById('detailStatusText');
+            if (!badge || !dot || !text) return;
+
+            if (belumDibuka) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                const mulaiText = tanggalMulai ? ` (Mulai ${formatTanggalIndonesia(tanggalMulai)})` : '';
+                text.innerText = `Belum Dibuka${mulaiText}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                text.innerText = 'Pendaftaran Aktif';
+            }
+        }
+
+        function updateDetailApplyState(sudahDilamar, belumDibuka = false) {
             const btn = document.getElementById('btnApplyNow');
             const text = document.getElementById('btnApplyNowText');
             if (!btn || !text) return;
@@ -909,6 +973,10 @@
                 btn.disabled = true;
                 btn.className = 'flex-1 py-3 px-5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold rounded-2xl transition flex items-center justify-center gap-2 cursor-not-allowed';
                 text.innerText = '✓ Sudah Dilamar';
+            } else if (belumDibuka) {
+                btn.disabled = false;
+                btn.className = 'flex-1 py-3 px-5 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2';
+                text.innerText = 'Pendaftaran Belum Dibuka';
             } else {
                 btn.disabled = false;
                 btn.className = 'flex-1 py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2';
@@ -1166,7 +1234,7 @@
 
             document.getElementById('applyModalJobId').value = selectedJob.id;
             document.getElementById('applyModalJobTitle').innerText = selectedJob.judul_posisi;
-            document.getElementById('applyModalCompanyName').innerText = selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applyModalCompanyName').innerText = selectedJob.nama_perusahaan || selectedJob.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySuratLamaran').value = '';
 
             // PBI-22: Validasi kelengkapan profil wajib sebelum melamar

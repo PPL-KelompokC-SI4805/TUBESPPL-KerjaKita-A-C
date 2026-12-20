@@ -222,7 +222,7 @@ class MahasiswaProfileController extends Controller
                 return [
                     'id'             => $item->id,
                     'judul_posisi'   => $item->lowongan->judul_posisi ?? '-',
-                    'perusahaan'     => $item->lowongan->penyedia->nama_organisasi ?? 'Mitra KerjaKita',
+                    'perusahaan'     => $item->lowongan?->namaPerusahaanTampil() ?? 'Mitra KerjaKita',
                     'status_lamaran' => $item->status_lamaran,
                     'tanggal_kirim'  => $item->created_at ? $item->created_at->format('d M Y') : '-',
                 ];
