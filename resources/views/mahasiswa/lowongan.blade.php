@@ -281,7 +281,7 @@
                                 <div>
                                     <div class="flex items-center gap-1.5">
                                         <h3 id="detailCompanyName" class="text-sm font-bold text-slate-900">-</h3>
-                                        <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                        <svg id="detailVerifiedIcon" class="hidden w-4 h-4 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-label="Mitra Terverifikasi"><title>Mitra Terverifikasi</title><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <p id="detailCompanyIndustry" class="text-[11px] text-slate-500">-</p>
                                 </div>
@@ -719,7 +719,7 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1">
                                     <span class="text-xs font-bold text-slate-700 truncate">${orgName}</span>
-                                    <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    ${job.penyedia?.status_verifikasi === 'verified' ? '<svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-label="Mitra Terverifikasi"><title>Mitra Terverifikasi</title><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>' : ''}
                                 </div>
                                 ${orgIndustry ? `<p class="text-[10px] font-medium text-blue-600 truncate">${orgIndustry}</p>` : ''}
                                 <h3 class="text-sm font-black text-slate-900 group-hover:text-blue-600 transition leading-snug">${escapeHtml(job.judul_posisi)}</h3>
@@ -858,6 +858,10 @@
 
             document.getElementById('detailCompanyName').innerText = orgName;
             document.getElementById('detailCompanyIndustry').innerText = orgIndustry;
+            const detailVerifiedIcon = document.getElementById('detailVerifiedIcon');
+            if (detailVerifiedIcon) {
+                detailVerifiedIcon.classList.toggle('hidden', job.penyedia?.status_verifikasi !== 'verified');
+            }
             document.getElementById('detailJobTitle').innerText = job.judul_posisi;
             document.getElementById('detailCityText').innerText = job.lokasi_kota || job.penyedia?.kota || 'Indonesia';
             document.getElementById('detailModeText').innerText = (job.tipe_lokasi || 'hybrid').toUpperCase();

@@ -8,10 +8,10 @@
         </p>
         <div class="flex items-center gap-2">
             <button type="button" id="btnCancelDeleteLogo"
-                class="w-1/2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">Batal</button>
+                class="w-1/2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Batal</button>
             <button type="button" id="btnConfirmDeleteLogo"
-                class="w-1/2 py-2.5 px-4 bg-red-600 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
-                <span id="deleteLogoSpinner" class="spinner hidden"></span>
+                class="w-1/2 py-2.5 px-4 bg-red-600 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
+                <span id="deleteLogoSpinner" class="spinner hidden" aria-hidden="true"></span>
                 <span id="deleteLogoBtnText">Ya, Hapus</span>
             </button>
         </div>
@@ -33,9 +33,9 @@
         </p>
         <div class="flex items-center gap-2">
             <button type="button" id="btnStayOnPage"
-                class="w-1/2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">Tetap di Halaman</button>
+                class="w-1/2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Tetap di Halaman</button>
             <button type="button" id="btnLeavePage"
-                class="w-1/2 py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition shadow-sm">Tinggalkan</button>
+                class="w-1/2 py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">Tinggalkan</button>
         </div>
     </div>
 </div>

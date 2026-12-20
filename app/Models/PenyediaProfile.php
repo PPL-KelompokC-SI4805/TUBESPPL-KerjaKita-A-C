@@ -11,9 +11,10 @@ class PenyediaProfile extends Model
 {
     public const DEFAULT_LOGO_ASSET = 'images/kerjakita-icon.png';
 
-    public const STATUS_PENDING  = 'pending';
-    public const STATUS_VERIFIED = 'verified';
-    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_UNVERIFIED = 'unverified';
+    public const STATUS_PENDING    = 'pending';
+    public const STATUS_VERIFIED   = 'verified';
+    public const STATUS_REJECTED   = 'rejected';
 
     protected $table = 'penyedia_profiles';
 
@@ -68,25 +69,44 @@ class PenyediaProfile extends Model
     }
 
     /**
-     * Ringkasan status verifikasi organisasi berdasarkan data database.
+     * Ringkasan status verifikasi organisasi berdasarkan data aktual di database.
+     * Tidak pernah mengubah atau memalsukan status secara otomatis.
      *
-     * @return array{status: string, label: string, is_verified: bool, catatan: ?string}
+     * @return array{status: string, label: string, description: string, is_verified: bool, catatan: ?string, verified_at: ?string}
      */
     public function verificationMeta(): array
     {
-        $status = $this->status_verifikasi ?: self::STATUS_PENDING;
+        $rawStatus = $this->status_verifikasi;
+        $status = filled($rawStatus) ? $rawStatus : self::STATUS_UNVERIFIED;
 
-        $label = match ($status) {
-            self::STATUS_VERIFIED => 'Mitra Terverifikasi',
-            self::STATUS_REJECTED => 'Perlu Perbaikan Verifikasi',
-            default               => 'Menunggu Verifikasi',
+        [$label, $description] = match ($status) {
+            self::STATUS_VERIFIED => [
+                'Terverifikasi',
+                $this->verified_at
+                    ? 'Profil organisasi Anda telah diverifikasi pada ' . $this->verified_at->format('d M Y') . '.'
+                    : 'Profil organisasi Anda telah diverifikasi sebagai mitra resmi KerjaKita.',
+            ],
+            self::STATUS_PENDING => [
+                'Menunggu Verifikasi',
+                'Data profil organisasi Anda tercatat dan sedang menunggu proses verifikasi.',
+            ],
+            self::STATUS_REJECTED => [
+                'Perlu Perbaikan Verifikasi',
+                'Verifikasi organisasi memerlukan pembaruan data sesuai catatan di bawah ini.',
+            ],
+            default => [
+                'Belum Diverifikasi',
+                'Profil organisasi Anda belum melalui proses verifikasi. Lengkapi data profil terlebih dahulu.',
+            ],
         };
 
         return [
             'status'      => $status,
             'label'       => $label,
+            'description' => $description,
             'is_verified' => $status === self::STATUS_VERIFIED,
             'catatan'     => $this->catatan_verifikasi,
+            'verified_at' => $this->verified_at?->toIso8601String(),
         ];
     }
 

@@ -20,6 +20,9 @@
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col font-sans text-slate-800">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-blue-600 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg">
+        Langsung ke konten utama
+    </a>
 
     <!-- Inject Bearer Token dari Controller Blade -->
     <script>
@@ -35,7 +38,7 @@
             <div class="flex justify-between h-16 items-center gap-3">
                 <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                     <a href="{{ route('dashboard') }}" data-guard-nav
-                       class="flex items-center justify-center shrink-0 group">
+                       class="flex items-center justify-center shrink-0 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                         <img
                             src="{{ asset('images/kerjakita-icon.png') }}"
                             alt="Logo KerjaKita"
@@ -43,10 +46,10 @@
                         >
                     </a>
 
-                    <span class="text-slate-300">|</span>
+                    <span class="text-slate-300" aria-hidden="true">|</span>
 
                     <a href="{{ route('dashboard') }}" data-guard-nav
-                       class="text-xs font-semibold text-slate-500 hover:text-blue-600 transition flex items-center gap-1 truncate">
+                       class="text-xs font-semibold text-slate-600 hover:text-blue-700 transition flex items-center gap-1 truncate rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                         &larr; Kembali ke Dashboard
                     </a>
                 </div>
@@ -54,11 +57,11 @@
                 <div class="flex items-center gap-3 sm:gap-4 shrink-0">
                     <div class="hidden sm:block text-right">
                         <p class="text-xs font-bold text-slate-800" id="navUserName">{{ Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name }}</p>
-                        <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider">Penyedia</p>
+                        <p class="text-[10px] font-semibold text-blue-700 uppercase tracking-wider">Penyedia</p>
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-3.5 py-1.5 bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 text-xs font-bold rounded-xl border border-slate-200 transition">
+                        <button type="submit" class="px-3.5 py-1.5 bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
                             Logout
                         </button>
                     </form>
@@ -68,27 +71,38 @@
     </nav>
 
     <!-- Main Container -->
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+    <main id="main-content" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
 
         <!-- Page Header & Alert -->
         <div class="mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                     <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Profil Organisasi & Kelola Logo</h1>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Kelola informasi organisasi dan logo agar mahasiswa dapat mengenali Anda saat melihat lowongan.</p>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Kelola informasi organisasi dan logo agar mahasiswa dapat mengenali Anda saat melihat lowongan.</p>
                 </div>
 
-                <span id="unsavedBadge" class="hidden self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span id="unsavedBadge" role="status" aria-live="polite" class="hidden self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
                     Perubahan belum disimpan
                 </span>
+            </div>
+
+            <!-- Banner Status Verifikasi Profil (Data Aktual dari Database) -->
+            <div id="verificationStatusBanner" role="status" aria-live="polite"
+                class="hidden mt-4 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-sm">
+                <div class="flex items-start sm:items-center gap-3 min-w-0">
+                    <span id="verificationStatusBadge" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border">
+                        Menunggu Verifikasi
+                    </span>
+                    <p id="verificationStatusDescription" class="text-xs leading-relaxed"></p>
+                </div>
             </div>
 
             <div id="alertContainer" role="alert" aria-live="polite"
                 class="hidden mt-4 p-4 rounded-2xl text-xs sm:text-sm font-medium border flex items-start justify-between gap-3 shadow-sm transition">
                 <div class="flex items-center gap-2" id="alertMessage"></div>
                 <button type="button" id="btnCloseAlert" aria-label="Tutup notifikasi"
-                    class="text-slate-400 hover:text-slate-600 text-base leading-none shrink-0">&times;</button>
+                    class="text-slate-600 hover:text-slate-900 text-base leading-none shrink-0 rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">&times;</button>
             </div>
         </div>
 
@@ -162,97 +176,97 @@
 
                     <!-- Bagian 1: Identitas -->
                     <div class="{{ $sectionCardClass }}">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">1. Identitas Organisasi</h3>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-3.5">1. Identitas Organisasi</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="nama_organisasi" class="block text-xs font-bold text-slate-700 mb-1">
-                                    Nama Organisasi <span class="text-red-500">*</span>
+                                <label for="nama_organisasi" class="block text-xs font-bold text-slate-800 mb-1">
+                                    Nama Organisasi <span class="text-red-600" aria-hidden="true">*</span>
                                 </label>
-                                <input type="text" id="nama_organisasi" name="nama_organisasi" required maxlength="255"
+                                <input type="text" id="nama_organisasi" name="nama_organisasi" required aria-required="true" aria-describedby="err_nama_organisasi" maxlength="255"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: PT Teknologi Nusantara">
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_nama_organisasi"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_nama_organisasi" role="alert"></p>
                             </div>
 
                             <div>
-                                <label for="user_email" class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between gap-2">
+                                <label for="user_email" class="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between gap-2">
                                     <span>Alamat Email</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Dari Akun (Tidak dapat diubah)</span>
+                                    <span class="text-[10px] text-slate-500 font-normal">Dari Akun (Tidak dapat diubah)</span>
                                 </label>
-                                <input type="email" id="user_email" readonly
-                                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100/70 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none">
+                                <input type="email" id="user_email" readonly aria-readonly="true"
+                                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100/80 border border-slate-200 rounded-xl text-slate-600 cursor-not-allowed outline-none">
                             </div>
 
                             <div>
-                                <label for="bidang_usaha" class="block text-xs font-bold text-slate-700 mb-1">Bidang Usaha</label>
-                                <input type="text" id="bidang_usaha" name="bidang_usaha" maxlength="255"
+                                <label for="bidang_usaha" class="block text-xs font-bold text-slate-800 mb-1">Bidang Usaha</label>
+                                <input type="text" id="bidang_usaha" name="bidang_usaha" aria-describedby="err_bidang_usaha" maxlength="255"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: Teknologi Informasi">
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_bidang_usaha"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_bidang_usaha" role="alert"></p>
                             </div>
 
                             <div>
-                                <label for="kontak" class="block text-xs font-bold text-slate-700 mb-1">Kontak (Telepon / WhatsApp)</label>
-                                <input type="text" id="kontak" name="kontak" maxlength="100"
+                                <label for="kontak" class="block text-xs font-bold text-slate-800 mb-1">Kontak (Telepon / WhatsApp)</label>
+                                <input type="text" id="kontak" name="kontak" aria-describedby="err_kontak" maxlength="100"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: 081234567890">
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_kontak"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_kontak" role="alert"></p>
                             </div>
 
                             <div class="sm:col-span-2">
-                                <label for="website" class="block text-xs font-bold text-slate-700 mb-1">Website</label>
-                                <input type="url" id="website" name="website" maxlength="255"
+                                <label for="website" class="block text-xs font-bold text-slate-800 mb-1">Website</label>
+                                <input type="url" id="website" name="website" aria-describedby="err_website" maxlength="255"
                                     class="{{ $inputClass }}"
                                     placeholder="https://perusahaan.com">
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_website"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_website" role="alert"></p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Bagian 2: Lokasi -->
                     <div class="{{ $sectionCardClass }}">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">2. Lokasi</h3>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-3.5">2. Lokasi</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="kota" class="block text-xs font-bold text-slate-700 mb-1">Kota</label>
-                                <input type="text" id="kota" name="kota" maxlength="100"
+                                <label for="kota" class="block text-xs font-bold text-slate-800 mb-1">Kota</label>
+                                <input type="text" id="kota" name="kota" aria-describedby="err_kota" maxlength="100"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: Bandung">
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_kota"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_kota" role="alert"></p>
                             </div>
 
                             <div class="sm:col-span-2">
-                                <label for="alamat" class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap</label>
-                                <textarea id="alamat" name="alamat" rows="2" maxlength="1000"
+                                <label for="alamat" class="block text-xs font-bold text-slate-800 mb-1">Alamat Lengkap</label>
+                                <textarea id="alamat" name="alamat" rows="2" aria-describedby="err_alamat" maxlength="1000"
                                     class="{{ $inputClass }}"
                                     placeholder="Jalan, nomor, kecamatan, kode pos..."></textarea>
-                                <p class="text-[11px] text-red-500 mt-1 hidden" id="err_alamat"></p>
+                                <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_alamat" role="alert"></p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Bagian 3: Deskripsi -->
                     <div class="{{ $sectionCardClass }}">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700/80 mb-3.5">3. Deskripsi Organisasi</h3>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-3.5">3. Deskripsi Organisasi</h3>
                         <div class="flex justify-between items-center gap-2 mb-1">
-                            <label for="deskripsi" class="block text-xs font-bold text-slate-700">Tentang Organisasi</label>
-                            <span class="text-[11px] text-slate-400 tabular-nums" id="deskripsiCounter">0 / 2000 karakter</span>
+                            <label for="deskripsi" class="block text-xs font-bold text-slate-800">Tentang Organisasi</label>
+                            <span class="text-[11px] text-slate-600 tabular-nums" id="deskripsiCounter" aria-live="polite">0 / 2000 karakter</span>
                         </div>
-                        <textarea id="deskripsi" name="deskripsi" rows="4"
+                        <textarea id="deskripsi" name="deskripsi" rows="4" aria-describedby="deskripsiCounter err_deskripsi"
                             class="{{ $inputClass }}"
                             placeholder="Ceritakan profil singkat, visi, dan budaya kerja organisasi Anda..."></textarea>
-                        <p class="text-[11px] text-red-500 mt-1 hidden" id="err_deskripsi"></p>
+                        <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_deskripsi" role="alert"></p>
                     </div>
 
                     <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-blue-100/80">
                         <button type="button" id="btnResetChanges"
-                            class="hidden px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs rounded-xl border border-slate-200 transition text-center">
+                            class="hidden px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                             Batalkan Perubahan
                         </button>
 
                         <button type="submit" id="btnSaveProfile"
-                            class="sm:ml-auto w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md shadow-blue-600/20 hover:shadow-lg flex items-center justify-center gap-2">
-                            <span id="saveSpinner" class="spinner hidden"></span>
+                            class="sm:ml-auto w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md shadow-blue-600/20 hover:shadow-lg flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+                            <span id="saveSpinner" class="spinner hidden" aria-hidden="true"></span>
                             <span id="saveBtnText">Simpan Perubahan Profil</span>
                         </button>
                     </div>
@@ -270,7 +284,6 @@
         (() => {
             const API_PROFILE = '/api/penyedia/profile';
             const API_LOGO = '/api/penyedia/profile/logo';
-            const DEFAULT_LOGO_URL = "{{ asset('images/kerjakita-icon.png') }}";
             const MAX_LOGO_BYTES = 2 * 1024 * 1024;
             const MAX_DESKRIPSI_LEN = 2000;
             const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png'];
@@ -294,7 +307,8 @@
                 isSavingProfile: false,
                 isUploadingLogo: false,
                 isDeletingLogo: false,
-                bypassUnloadGuard: false
+                bypassUnloadGuard: false,
+                lastFocusedElement: null
             };
 
             const byId = id => document.getElementById(id);
@@ -329,7 +343,7 @@
                 return {
                     ...values,
                     hasLogo: hasDraftLogo || hasSavedLogo,
-                    logoUrl: hasDraftLogo ? state.pendingLogoObjectUrl : (state.savedLogoUrl || DEFAULT_LOGO_URL)
+                    logoUrl: hasDraftLogo ? state.pendingLogoObjectUrl : state.savedLogoUrl
                 };
             }
 
@@ -383,6 +397,7 @@
                 if (inputEl) {
                     inputEl.classList.toggle('border-red-400', Boolean(message));
                     inputEl.classList.toggle('border-slate-300', !message);
+                    inputEl.setAttribute('aria-invalid', message ? 'true' : 'false');
                 }
             }
 
@@ -449,14 +464,14 @@
                 const len = (byId('deskripsi').value || '').length;
                 const counter = byId('deskripsiCounter');
                 counter.textContent = `${len} / ${MAX_DESKRIPSI_LEN} karakter`;
-                counter.classList.remove('text-slate-400', 'text-amber-600', 'text-red-500', 'font-semibold');
+                counter.classList.remove('text-slate-600', 'text-amber-700', 'text-red-600', 'font-semibold');
 
                 if (len > MAX_DESKRIPSI_LEN) {
-                    counter.classList.add('text-red-500', 'font-semibold');
+                    counter.classList.add('text-red-600', 'font-semibold');
                 } else if (len >= 1800) {
-                    counter.classList.add('text-amber-600', 'font-semibold');
+                    counter.classList.add('text-amber-700', 'font-semibold');
                 } else {
-                    counter.classList.add('text-slate-400');
+                    counter.classList.add('text-slate-600');
                 }
             }
 
@@ -486,6 +501,7 @@
                 bar.style.width = `${percent}%`;
                 bar.classList.remove('bg-blue-600', 'bg-emerald-500');
                 bar.classList.add(percent === 100 ? 'bg-emerald-500' : 'bg-blue-600');
+                byId('completenessProgressbar')?.setAttribute('aria-valuenow', String(percent));
 
                 const statusBadge = byId('completenessStatus');
                 statusBadge.classList.remove(
@@ -542,31 +558,72 @@
             function renderVerificationStatus() {
                 const badgeEl = byId('previewVerificationBadge');
                 const noteEl = byId('previewVerificationNote');
-                const verifikasi = state.profile?.verifikasi || {
-                    status: state.profile?.status_verifikasi || 'pending',
-                    label: state.profile?.status_verifikasi === 'verified'
-                        ? 'Mitra Terverifikasi'
-                        : (state.profile?.status_verifikasi === 'rejected' ? 'Perlu Perbaikan Verifikasi' : 'Menunggu Verifikasi'),
-                    catatan: state.profile?.catatan_verifikasi || null
+                const bannerEl = byId('verificationStatusBanner');
+                const bannerBadgeEl = byId('verificationStatusBadge');
+                const bannerDescEl = byId('verificationStatusDescription');
+
+                const rawStatus = state.profile?.verifikasi?.status ?? state.profile?.status_verifikasi ?? 'unverified';
+                const statusMap = {
+                    verified: {
+                        label: 'Terverifikasi',
+                        description: 'Profil organisasi Anda telah diverifikasi sebagai mitra resmi KerjaKita.',
+                        badge: ['bg-emerald-50', 'text-emerald-800', 'border-emerald-300'],
+                        banner: ['bg-emerald-50/70', 'border-emerald-200', 'text-emerald-900']
+                    },
+                    pending: {
+                        label: 'Menunggu Verifikasi',
+                        description: 'Data profil organisasi Anda tercatat dan sedang menunggu proses verifikasi.',
+                        badge: ['bg-amber-50', 'text-amber-800', 'border-amber-300'],
+                        banner: ['bg-amber-50/70', 'border-amber-200', 'text-amber-900']
+                    },
+                    rejected: {
+                        label: 'Perlu Perbaikan Verifikasi',
+                        description: 'Verifikasi organisasi memerlukan pembaruan data sesuai catatan verifikasi.',
+                        badge: ['bg-rose-50', 'text-rose-800', 'border-rose-300'],
+                        banner: ['bg-rose-50/70', 'border-rose-200', 'text-rose-900']
+                    },
+                    unverified: {
+                        label: 'Belum Diverifikasi',
+                        description: 'Profil organisasi Anda belum melalui proses verifikasi. Lengkapi data profil terlebih dahulu.',
+                        badge: ['bg-slate-100', 'text-slate-700', 'border-slate-300'],
+                        banner: ['bg-slate-100/80', 'border-slate-200', 'text-slate-800']
+                    }
                 };
 
-                badgeEl.textContent = verifikasi.label;
-                badgeEl.classList.remove(
-                    'bg-emerald-50', 'text-emerald-700', 'border-emerald-200',
-                    'bg-amber-50', 'text-amber-700', 'border-amber-200',
-                    'bg-rose-50', 'text-rose-700', 'border-rose-200'
-                );
+                const meta = statusMap[rawStatus] || statusMap.unverified;
+                const label = state.profile?.verifikasi?.label || meta.label;
+                const description = state.profile?.verifikasi?.description || meta.description;
+                const catatan = state.profile?.verifikasi?.catatan ?? state.profile?.catatan_verifikasi ?? null;
 
-                if (verifikasi.status === 'verified') {
-                    badgeEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
-                } else if (verifikasi.status === 'rejected') {
-                    badgeEl.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
-                } else {
-                    badgeEl.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                const allBadgeClasses = [
+                    'bg-emerald-50', 'text-emerald-800', 'border-emerald-300',
+                    'bg-amber-50', 'text-amber-800', 'border-amber-300',
+                    'bg-rose-50', 'text-rose-800', 'border-rose-300',
+                    'bg-slate-100', 'text-slate-700', 'border-slate-300',
+                    'text-emerald-700', 'border-emerald-200', 'text-amber-700', 'border-amber-200', 'text-rose-700', 'border-rose-200'
+                ];
+                const allBannerClasses = [
+                    'bg-emerald-50/70', 'border-emerald-200', 'text-emerald-900',
+                    'bg-amber-50/70', 'border-amber-200', 'text-amber-900',
+                    'bg-rose-50/70', 'border-rose-200', 'text-rose-900',
+                    'bg-slate-100/80', 'border-slate-200', 'text-slate-800'
+                ];
+
+                [badgeEl, bannerBadgeEl].forEach(el => {
+                    if (!el) return;
+                    el.textContent = label;
+                    el.classList.remove(...allBadgeClasses);
+                    el.classList.add(...meta.badge);
+                });
+
+                if (bannerEl && bannerDescEl) {
+                    bannerEl.classList.remove('hidden', ...allBannerClasses);
+                    bannerEl.classList.add(...meta.banner);
+                    bannerDescEl.textContent = catatan ? `${description} Catatan: ${catatan}` : description;
                 }
 
-                if (verifikasi.catatan) {
-                    noteEl.textContent = `Catatan verifikasi: ${verifikasi.catatan}`;
+                if (catatan) {
+                    noteEl.textContent = `Catatan verifikasi: ${catatan}`;
                     noteEl.classList.remove('hidden');
                 } else {
                     noteEl.textContent = '';
@@ -574,16 +631,39 @@
                 }
             }
 
+            function getInitials(name) {
+                const words = name.split(/\s+/).filter(Boolean);
+                if (words.length === 0) return '';
+                if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+                return (words[0][0] + words[1][0]).toUpperCase();
+            }
+
             function renderProfilePreview(snapshot) {
                 const logoImg = byId('previewLogoImg');
-                const defaultHint = byId('previewLogoDefaultHint');
-                const targetLogoSrc = snapshot.hasLogo && snapshot.logoUrl ? snapshot.logoUrl : DEFAULT_LOGO_URL;
+                const logoPlaceholder = byId('previewLogoPlaceholder');
 
-                logoImg.src = targetLogoSrc;
-                logoImg.alt = snapshot.nama_organisasi
-                    ? `Logo ${snapshot.nama_organisasi}`
-                    : 'Logo default KerjaKita';
-                defaultHint.classList.toggle('hidden', snapshot.hasLogo);
+                if (snapshot.hasLogo && snapshot.logoUrl) {
+                    logoImg.onerror = () => {
+                        logoImg.classList.add('hidden');
+                        logoPlaceholder.classList.remove('hidden');
+                    };
+                    logoImg.src = snapshot.logoUrl;
+                    logoImg.alt = snapshot.nama_organisasi
+                        ? `Logo ${snapshot.nama_organisasi}`
+                        : 'Pratinjau logo organisasi';
+                    logoImg.classList.remove('hidden');
+                    logoPlaceholder.classList.add('hidden');
+                } else {
+                    logoImg.classList.add('hidden');
+                    logoPlaceholder.classList.remove('hidden');
+
+                    const initials = getInitials(snapshot.nama_organisasi);
+                    if (initials) {
+                        logoPlaceholder.textContent = initials;
+                    } else {
+                        logoPlaceholder.innerHTML = '<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" /></svg>';
+                    }
+                }
 
                 renderVerificationStatus();
 
@@ -895,12 +975,16 @@
 
             // ── Modals: Hapus Logo & Peringatan Belum Disimpan ────────
             function openDeleteLogoModal() {
+                state.lastFocusedElement = document.activeElement;
                 byId('deleteLogoModal').classList.remove('hidden');
+                byId('btnCancelDeleteLogo')?.focus();
             }
 
             function closeDeleteLogoModal() {
                 if (state.isDeletingLogo) return;
                 byId('deleteLogoModal').classList.add('hidden');
+                state.lastFocusedElement?.focus?.();
+                state.lastFocusedElement = null;
             }
 
             async function handleDeleteLogoConfirm() {
@@ -938,13 +1022,17 @@
             }
 
             function openUnsavedModal(targetUrl) {
+                state.lastFocusedElement = document.activeElement;
                 state.pendingNavigationUrl = targetUrl;
                 byId('unsavedChangesModal').classList.remove('hidden');
+                byId('btnStayOnPage')?.focus();
             }
 
             function closeUnsavedModal() {
                 state.pendingNavigationUrl = null;
                 byId('unsavedChangesModal').classList.add('hidden');
+                state.lastFocusedElement?.focus?.();
+                state.lastFocusedElement = null;
             }
 
             function confirmLeavePage() {
@@ -1011,6 +1099,11 @@
 
                 document.querySelectorAll('a[data-guard-nav]').forEach(link => {
                     link.addEventListener('click', event => {
+                        if (state.isSavingProfile || state.isUploadingLogo) {
+                            event.preventDefault();
+                            showAlert('Proses penyimpanan sedang berlangsung. Mohon tunggu hingga selesai.', 'error');
+                            return;
+                        }
                         if (!hasUnsavedChanges()) return;
                         event.preventDefault();
                         openUnsavedModal(link.href);
@@ -1018,7 +1111,8 @@
                 });
 
                 window.addEventListener('beforeunload', event => {
-                    if (state.bypassUnloadGuard || !hasUnsavedChanges()) return;
+                    if (state.bypassUnloadGuard) return;
+                    if (!hasUnsavedChanges() && !state.isSavingProfile && !state.isUploadingLogo) return;
                     event.preventDefault();
                     event.returnValue = '';
                 });
