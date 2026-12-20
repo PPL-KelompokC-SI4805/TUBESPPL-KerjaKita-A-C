@@ -475,4 +475,82 @@ class PenyediaProfilTest extends DuskTestCase
                 ->assertRouteIs('dashboard');
         });
     }
+
+    public function test_pbi23_profil_kosong_menampilkan_empty_state_logo_default_dan_verifikasi(): void
+    {
+        $profil = PenyediaProfileFactory::new()->minimal()->create([
+            'nama_organisasi'   => 'PT Mitra Pemula',
+            'logo_path'         => null,
+            'status_verifikasi' => 'pending',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            // Empty state onboarding tampil untuk profil baru/minimal
+            $this->assertFalse($this->isHidden($browser, '#profileEmptyBanner'));
+            $browser->assertSeeIn('#profileEmptyBanner', 'Profil Organisasi Anda Masih Kosong')
+                ->assertSeeIn('#previewVerificationBadge', 'Menunggu Verifikasi')
+                ->assertSeeIn('#previewLogoDefaultHint', 'Menggunakan logo default KerjaKita');
+
+            // Pratinjau memakai logo default KerjaKita yang termuat sempurna
+            $previewSrc = (string) $browser->script("return document.getElementById('previewLogoImg').getAttribute('src') || '';")[0];
+            $this->assertStringContainsString('images/kerjakita-icon.png', $previewSrc);
+
+            // Begitu mengisi salah satu kolom opsional, empty state otomatis tersembunyi
+            $browser->type('#kota', 'Bandung');
+            $this->assertTrue($this->isHidden($browser, '#profileEmptyBanner'));
+        });
+    }
+
+    public function test_pbi23_konsistensi_identitas_dan_logo_mitra_di_dashboard_dan_halaman_mahasiswa(): void
+    {
+        $storagePath = 'logo/dusk_konsisten_' . uniqid() . '.png';
+        Storage::disk('public')->put($storagePath, base64_decode(self::TINY_PNG_BASE64));
+        $this->uploadedPaths[] = $storagePath;
+
+        $profil = PenyediaProfileFactory::new()->terverifikasi()->denganLogo($storagePath)->create([
+            'nama_organisasi' => 'PT Harmoni Digital',
+            'bidang_usaha'    => 'AI & Data Science',
+            'kota'            => 'Bandung',
+            'deskripsi'       => 'Riset kecerdasan buatan untuk talenta mahasiswa.',
+        ]);
+
+        $kategori = \App\Models\KategoriLowongan::factory()->bernama('Data')->create();
+        \App\Models\Lowongan::factory()->create([
+            'penyedia_id'  => $profil->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'ML Engineer Intern',
+            'status_aktif' => true,
+        ]);
+
+        $mahasiswa = MahasiswaProfileFactory::new()->create();
+
+        $this->browse(function (Browser $browser) use ($profil, $mahasiswa, $storagePath) {
+            // 1. Cek konsistensi di Dashboard Penyedia
+            $browser->loginAs($profil->user)
+                ->visit('/dashboard')
+                ->assertSee('PT Harmoni Digital')
+                ->assertSee('AI & Data Science')
+                ->assertSee('Bandung');
+
+            // 2. Cek konsistensi di Halaman Pencarian Lowongan Mahasiswa (kartu & panel detail)
+            $browser->loginAs($mahasiswa->user)
+                ->visit('/mahasiswa/lowongan')
+                ->waitForText('ML Engineer Intern', 15)
+                ->assertSee('PT Harmoni Digital')
+                ->assertSee('AI & Data Science')
+                ->assertPresent('img[src*="' . $storagePath . '"]')
+                ->waitForText('Riset kecerdasan buatan untuk talenta mahasiswa.', 15)
+                ->assertSeeIn('#detailCompanyName', 'PT Harmoni Digital')
+                ->assertSeeIn('#detailCompanyIndustry', 'AI & Data Science')
+                ->assertSeeIn('#companyAboutDescription', 'Riset kecerdasan buatan untuk talenta mahasiswa.');
+
+            $detailLogoSrc = (string) $browser->script("return document.getElementById('detailCompanyLogo').getAttribute('src') || '';")[0];
+            $this->assertStringContainsString($storagePath, $detailLogoSrc);
+        });
+    }
 }

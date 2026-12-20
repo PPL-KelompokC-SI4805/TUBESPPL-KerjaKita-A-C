@@ -167,4 +167,94 @@ class PenyediaProfileTest extends TestCase
             ->getJson('/api/penyedia/profile')
             ->assertForbidden();
     }
+
+    public function test_data_profil_tidak_tertukar_antar_akun_penyedia(): void
+    {
+        $profilA = PenyediaProfileFactory::new()->terverifikasi()->create([
+            'nama_organisasi' => 'PT Mitra Alpha',
+            'bidang_usaha'    => 'Fintech',
+            'kota'            => 'Bandung',
+        ]);
+
+        $profilB = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Mitra Beta',
+            'bidang_usaha'    => 'Edutech',
+            'kota'            => 'Surabaya',
+        ]);
+
+        $this->actingAs($profilA->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.nama_organisasi', 'PT Mitra Alpha')
+            ->assertJsonPath('data.bidang_usaha', 'Fintech')
+            ->assertJsonPath('data.kota', 'Bandung')
+            ->assertJsonPath('data.verifikasi.status', 'verified')
+            ->assertJsonPath('data.verifikasi.label', 'Mitra Terverifikasi');
+
+        $this->actingAs($profilB->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.nama_organisasi', 'PT Mitra Beta')
+            ->assertJsonPath('data.bidang_usaha', 'Edutech')
+            ->assertJsonPath('data.kota', 'Surabaya')
+            ->assertJsonPath('data.verifikasi.status', 'pending');
+    }
+
+    public function test_logo_hilang_di_storage_fallback_ke_logo_default_dan_kelengkapan_akurat(): void
+    {
+        Storage::fake('public');
+
+        // Simulasikan logo_path tercatat di DB tetapi file fisiknya tidak ada
+        $profil = PenyediaProfileFactory::new()->minimal()->create([
+            'nama_organisasi' => 'PT Baru Daftar',
+            'logo_path'       => 'logo/file_hilang.png',
+        ]);
+
+        $this->assertNull($profil->logo_url);
+        $this->assertStringContainsString('images/kerjakita-icon.png', $profil->displayLogoUrl());
+
+        $response = $this->actingAs($profil->user, 'sanctum')
+            ->getJson('/api/penyedia/profile');
+
+        $response->assertOk()
+            ->assertJsonPath('data.logo_url', null)
+            ->assertJsonPath('data.kelengkapan.filled', 1)
+            ->assertJsonPath('data.kelengkapan.total', 8)
+            ->assertJsonPath('data.kelengkapan.percentage', 13)
+            ->assertJsonPath('data.kelengkapan.is_empty', true);
+    }
+
+    public function test_endpoint_lowongan_mahasiswa_menyertakan_identitas_dan_logo_url_mitra_secara_konsisten(): void
+    {
+        Storage::fake('public');
+
+        $logoPath = 'logo/mitra_valid.png';
+        Storage::disk('public')->put($logoPath, base64_decode(self::TINY_PNG_BASE64));
+
+        $profil = PenyediaProfileFactory::new()->terverifikasi()->denganLogo($logoPath)->create([
+            'nama_organisasi' => 'PT Konsisten Jaya',
+            'bidang_usaha'    => 'Cloud Computing',
+            'kota'            => 'Yogyakarta',
+            'deskripsi'       => 'Penyedia layanan cloud untuk kampus.',
+        ]);
+
+        $kategori = \App\Models\KategoriLowongan::factory()->bernama('Teknologi')->create();
+        $lowongan = \App\Models\Lowongan::factory()->create([
+            'penyedia_id'  => $profil->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'Cloud Engineer Intern',
+            'status_aktif' => true,
+        ]);
+
+        $mahasiswa = \Database\Factories\MahasiswaProfileFactory::new()->create();
+
+        $this->actingAs($mahasiswa->user, 'sanctum')
+            ->getJson('/api/mahasiswa/lowongan/' . $lowongan->id)
+            ->assertOk()
+            ->assertJsonPath('data.penyedia.nama_organisasi', 'PT Konsisten Jaya')
+            ->assertJsonPath('data.penyedia.bidang_usaha', 'Cloud Computing')
+            ->assertJsonPath('data.penyedia.kota', 'Yogyakarta')
+            ->assertJsonPath('data.penyedia.deskripsi', 'Penyedia layanan cloud untuk kampus.')
+            ->assertJsonPath('data.penyedia.logo_url', asset('storage/' . $logoPath));
+    }
 }
