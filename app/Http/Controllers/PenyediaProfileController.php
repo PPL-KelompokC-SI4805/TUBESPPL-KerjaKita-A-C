@@ -20,6 +20,21 @@ class PenyediaProfileController extends Controller
         $this->service = $service;
     }
 
+    /**
+     * Format payload profil organisasi secara konsisten (PBI-23).
+     */
+    private function formatProfilePayload(\App\Models\User $user, \App\Models\PenyediaProfile $profile): array
+    {
+        return [
+            ...$profile->toArray(),
+            'email'            => $user->email,
+            'logo_url'         => $this->service->logoUrl($profile),
+            'default_logo_url' => $this->service->defaultLogoUrl(),
+            'kelengkapan'      => $profile->completenessSummary(),
+            'verifikasi'       => $profile->verificationMeta(),
+        ];
+    }
+
     // ─────────────────────────────────────────────────────────────
     //  F-07 : Melihat Profil Organisasi
     //  GET /api/penyedia/profile
@@ -32,11 +47,7 @@ class PenyediaProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data profil organisasi berhasil diambil.',
-            'data'    => [
-                'email'    => $user->email,
-                'logo_url' => $this->service->logoUrl($profile),
-                ...$profile->toArray(),
-            ],
+            'data'    => $this->formatProfilePayload($user, $profile),
         ], 200);
     }
 
@@ -47,16 +58,13 @@ class PenyediaProfileController extends Controller
     public function update(UpdatePenyediaProfileRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $profile   = $this->service->updateProfile($request->user(), $validated);
+        $user      = $request->user();
+        $profile   = $this->service->updateProfile($user, $validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Profil organisasi berhasil diperbarui.',
-            'data'    => [
-                'email'    => $request->user()->email,
-                'logo_url' => $this->service->logoUrl($profile),
-                ...$profile->toArray(),
-            ],
+            'data'    => $this->formatProfilePayload($user, $profile),
         ], 200);
     }
 
@@ -72,8 +80,9 @@ class PenyediaProfileController extends Controller
             'success' => true,
             'message' => 'Logo organisasi berhasil diunggah.',
             'data'    => [
-                'logo_path' => $result['profile']->logo_path,
-                'logo_url'  => $result['logo_url'],
+                'logo_path'        => $result['profile']->logo_path,
+                'logo_url'         => $result['logo_url'],
+                'default_logo_url' => $this->service->defaultLogoUrl(),
             ],
         ], 200);
     }
@@ -91,8 +100,9 @@ class PenyediaProfileController extends Controller
                 'success' => true,
                 'message' => 'Logo organisasi berhasil dihapus.',
                 'data'    => [
-                    'logo_path' => $profile->logo_path,
-                    'logo_url'  => null,
+                    'logo_path'        => $profile->logo_path,
+                    'logo_url'         => null,
+                    'default_logo_url' => $this->service->defaultLogoUrl(),
                 ],
             ], 200);
         } catch (\Exception $e) {

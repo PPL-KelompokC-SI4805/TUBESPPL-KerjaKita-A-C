@@ -11,14 +11,17 @@ class PenyediaProfileService
 {
     /**
      * Ambil profil organisasi penyedia yang sedang login (F-07).
-     * Jika belum ada record profil, buat otomatis dengan firstOrCreate.
+     * Jika belum ada record profil, buat otomatis dengan firstOrCreate lalu muat ulang
+     * agar nilai default database (seperti status_verifikasi) ikut terbaca.
      */
     public function getProfile(User $user): PenyediaProfile
     {
-        return PenyediaProfile::firstOrCreate(
+        $profile = PenyediaProfile::firstOrCreate(
             ['user_id' => $user->id],
             ['nama_organisasi' => $user->name]
         );
+
+        return $profile->fresh();
     }
 
     /**
@@ -58,10 +61,11 @@ class PenyediaProfileService
         $path = $file->storeAs('logo', $filename, 'public');
 
         $profile->update(['logo_path' => $path]);
+        $freshProfile = $profile->fresh();
 
         return [
-            'profile'  => $profile->fresh(),
-            'logo_url' => asset('storage/' . $path),
+            'profile'  => $freshProfile,
+            'logo_url' => $freshProfile->logo_url ?? asset('storage/' . $path),
         ];
     }
 
@@ -85,12 +89,18 @@ class PenyediaProfileService
     }
 
     /**
-     * Helper: URL publik logo (null jika belum ada).
+     * Helper: URL publik logo yang terverifikasi keberadaannya di storage (null jika belum ada / hilang).
      */
     public function logoUrl(PenyediaProfile $profile): ?string
     {
-        return $profile->logo_path
-            ? asset('storage/' . $profile->logo_path)
-            : null;
+        return $profile->logo_url;
+    }
+
+    /**
+     * Helper: URL logo default KerjaKita jika organisasi belum mengunggah logo.
+     */
+    public function defaultLogoUrl(): string
+    {
+        return asset(PenyediaProfile::DEFAULT_LOGO_ASSET);
     }
 }
