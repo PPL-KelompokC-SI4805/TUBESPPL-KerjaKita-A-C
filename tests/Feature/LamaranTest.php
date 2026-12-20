@@ -241,4 +241,68 @@ class LamaranTest extends TestCase
             ->get("/penyedia/lowongan/{$this->lowongan->id}/pelamar")
             ->assertNotFound();
     }
+
+    // ───────── Pembaruan status lamaran oleh penyedia ─────────
+
+    public function test_penyedia_bisa_mengubah_status_lamaran_dan_mengunci_edit_mahasiswa(): void
+    {
+        $id = $this->lamar(['surat_lamaran' => 'Surat awal'])->json('data.id');
+        $uriStatus = "/api/penyedia/lamaran/$id/status";
+
+        Sanctum::actingAs($this->penyediaUser);
+        $this->patchJson($uriStatus, ['status_lamaran' => Lamaran::STATUS_DITINJAU])
+            ->assertOk()
+            ->assertJsonPath('data.status_lamaran', Lamaran::STATUS_DITINJAU);
+
+        // Setelah Ditinjau, mahasiswa tidak bisa lagi mengedit atau membatalkan lamaran
+        Sanctum::actingAs($this->mhsUser);
+        $this->putJson("/api/mahasiswa/lamaran/$id", ['surat_lamaran' => 'Revisi'])->assertStatus(422);
+        $this->deleteJson("/api/mahasiswa/lamaran/$id")->assertStatus(422);
+
+        // Penyedia melanjutkan keputusan akhir menjadi Diterima disertai catatan feedback opsional
+        $feedback = 'Selamat! Silakan hadir wawancara teknis Senin pukul 10.00 WIB.';
+        Sanctum::actingAs($this->penyediaUser);
+        $this->patchJson($uriStatus, [
+            'status_lamaran'   => Lamaran::STATUS_DITERIMA,
+            'catatan_penyedia' => $feedback,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status_lamaran', Lamaran::STATUS_DITERIMA)
+            ->assertJsonPath('data.catatan_penyedia', $feedback);
+
+        $this->assertDatabaseHas('lamaran', [
+            'id'               => $id,
+            'status_lamaran'   => Lamaran::STATUS_DITERIMA,
+            'catatan_penyedia' => $feedback,
+        ]);
+
+        // Feedback juga ikut terkirim di endpoint riwayat lamaran mahasiswa
+        Sanctum::actingAs($this->mhsUser);
+        $this->getJson('/api/mahasiswa/lamaran')
+            ->assertOk()
+            ->assertJsonPath('data.0.catatan_penyedia', $feedback);
+    }
+
+    public function test_ubah_status_lamaran_menolak_nilai_tidak_valid_dan_akses_tidak_sah(): void
+    {
+        $id = $this->lamar()->json('data.id');
+        $uriStatus = "/api/penyedia/lamaran/$id/status";
+
+        // Mahasiswa dilarang mengakses endpoint penyedia
+        Sanctum::actingAs($this->mhsUser);
+        $this->patchJson($uriStatus, ['status_lamaran' => Lamaran::STATUS_DITERIMA])
+            ->assertForbidden();
+
+        // Penyedia lain tidak boleh mengubah status pelamar lowongan mitra lain
+        $penyediaLain = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Mitra Lain'])->user;
+        Sanctum::actingAs($penyediaLain);
+        $this->patchJson($uriStatus, ['status_lamaran' => Lamaran::STATUS_DITERIMA])
+            ->assertNotFound();
+
+        // Nilai status di luar daftar resmi penyedia (mis. Dibatalkan / sembarang) ditolak 422
+        Sanctum::actingAs($this->penyediaUser);
+        $this->patchJson($uriStatus, ['status_lamaran' => Lamaran::STATUS_DIBATALKAN])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('status_lamaran');
+    }
 }

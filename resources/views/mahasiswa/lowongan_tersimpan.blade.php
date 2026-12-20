@@ -627,21 +627,24 @@
                 if (!job) return;
 
                 const isAktif = Boolean(job.status_aktif);
+                const belumDibuka = Boolean(job.pendaftaran_belum_dibuka);
                 const sudahDilamar = Boolean(item.sudah_dilamar);
 
                 const card = document.createElement('div');
                 card.id = `saved-item-${item.id}`;
-                card.className = isAktifan);
-                const matchBadges = renderSavedMatchBadges
+                card.className = isAktif
                     ? 'bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow transition'
                     : 'bg-slate-50/70 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs transition opacity-90';
 
-                const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'];
-                const avatarColor = isAktif ? colors[job.id % colors.length] : 'bg-slate-400';
-                const initials = getInitials(job.penyedia?.nama_organisasi || 'KK');
+                const defaultOrgLogo = "{{ asset('images/kerjakita-icon.png') }}";
+                const orgName = escapeHtml(job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita');
+                const orgIndustry = escapeHtml(job.penyedia?.bidang_usaha || '');
+                const orgLogoUrl = job.penyedia?.logo_url || defaultOrgLogo;
 
-                const jenisBadge = formatJenisBadge(job.jenis_pekerja(job.kecocokan_profil);
-                const statusBadge = formatStatusBadge(isAktif);
+                const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const matchBadges = renderSavedMatchBadges(job.kecocokan_profil);
+                const deadlineInfo = renderSavedDeadlineInfo(job, isAktif);
+                const statusBadge = formatStatusBadge(isAktif, belumDibuka);
                 const lamaranBadge = formatLamaranBadge(sudahDilamar, item.status_lamaran);
                 const kategoriBadge = job.kategori?.nama_kategori
                     ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHtml(job.kategori.nama_kategori)}</span>`
@@ -650,11 +653,13 @@
                 card.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <!-- Left Info -->
-                        <div class="flex items-start gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl ${avatarColor} text-white font-black flex items-center justify-center text-sm shrink-0 shadow-xs">
-                                ${initials}
+                        <div class="flex items-start gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shrink-0 shadow-xs">
+                                <img src="${escapeHtml(orgLogoUrl)}" alt="Logo ${orgName}"
+                                     onerror="this.onerror=null;this.src='${defaultOrgLogo}';"
+                                     class="w-full h-full object-contain">
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                     ${jenisBadge}
                                     ${kategoriBadge}
@@ -664,13 +669,18 @@
                                 </div>
                                 <h3 class="text-base font-black text-slate-900">${escapeHtml(job.judul_posisi)}</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">
-                                    <span class="font-bold text-slate-700">${escapeHtml(job.penyedia?.nama_organisasi || 'Mitra KerjaKita')}</span> &bull; 
-                                    ${escapeHtml(job.lokasi_kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
+                                    <span class="font-bold text-slate-700">${orgName}</span>${orgIndustry ? ` &bull; <span class="text-blue-600 font-medium">${orgIndustry}</span>` : ''} &bull; 
+                                    ${escapeHtml(job.lokasi_kota || job.penyedia?.kota || 'Indonesia')} (${escapeHtml((job.tipe_lokasi || 'hybrid').toUpperCase())})
                                 </p>
-                                <p class="text-[11px] ${isAktif ? 'text-slate-400' : 'text-rose-500 font-medium'} mt-1 flex items-center gap-1">
-                                    <svg class="w-3.5 h-3.5 ${isAktif ? 'text-slate-400' : 'text-rose-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    ${isAktif ? 'Tersimpan &bull; Pendaftaran masih dibuka' : 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'}
+                                <p class="text-[11px] ${!isAktif ? 'text-rose-500 font-medium' : (belumDibuka ? 'text-amber-700 font-medium' : 'text-slate-400')} mt-1 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5 ${!isAktif ? 'text-rose-500' : (belumDibuka ? 'text-amber-600' : 'text-slate-400')}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    ${!isAktif
+                                        ? 'Tersimpan &bull; Pendaftaran telah ditutup oleh penyedia'
+                                        : (belumDibuka
+                                            ? `Tersimpan &bull; Pendaftaran dibuka mulai ${escapeHtml(formatTanggalIndonesia(job.tanggal_mulai_pendaftaran))}`
+                                            : 'Tersimpan &bull; Pendaftaran masih dibuka')}
                                 </p>
+                                ${deadlineInfo}
                                 ${matchBadges}
                             </div>
                         </div>
@@ -687,11 +697,17 @@
                                             class="px-4 py-2 bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
                                         <span>Lowongan Ditutup</span>
                                     </button>`
-                                    : `<button type="button" onclick="openApplySavedModal(${job.id})"
-                                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
-                                        <span>Ajukan Lamaran</span>
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                                    </button>`
+                                    : (belumDibuka
+                                        ? `<button type="button" disabled title="Pendaftaran lowongan ini belum dibuka"
+                                                class="px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-not-allowed">
+                                            <span>Belum Dibuka</span>
+                                        </button>`
+                                        : `<button type="button" onclick="openApplySavedModal(${job.id})"
+                                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                            <span>Ajukan Lamaran</span>
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                        </button>`
+                                    )
                                 )
                             }
 
@@ -749,11 +765,71 @@
             });
         }
 
-        function formatStatusBadge(isAktif) {
-            if (isAktif) {
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pendaftaran Aktif</span>`;
+        function formatTanggalIndonesia(dateValue) {
+            if (!dateValue) return '-';
+            const raw = String(dateValue).trim();
+            const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                ? new Date(`${raw}T00:00:00+07:00`)
+                : new Date(raw);
+
+            if (Number.isNaN(dateObj.getTime())) return raw;
+
+            return dateObj.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
+        }
+
+        // PBI-24: Render informasi tanggal mulai pendaftaran, deadline, dan penanda mendekati tenggat
+        function renderSavedDeadlineInfo(job, isAktif) {
+            const mulaiText = formatTanggalIndonesia(job.tanggal_mulai_pendaftaran);
+            const deadlineText = formatTanggalIndonesia(job.tanggal_deadline);
+
+            let sisaBadge = '';
+            if (job.tanggal_deadline && isAktif) {
+                const raw = String(job.tanggal_deadline).trim();
+                const deadlineDate = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+                    ? new Date(`${raw}T00:00:00+07:00`)
+                    : new Date(raw);
+
+                if (!Number.isNaN(deadlineDate.getTime())) {
+                    const nowJakarta = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+                    const todayStart = new Date(nowJakarta.getFullYear(), nowJakarta.getMonth(), nowJakarta.getDate());
+                    const deadlineJakarta = new Date(deadlineDate.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+                    const deadlineStart = new Date(deadlineJakarta.getFullYear(), deadlineJakarta.getMonth(), deadlineJakarta.getDate());
+                    const diffDays = Math.round((deadlineStart - todayStart) / 86400000);
+
+                    if (diffDays === 0) {
+                        sisaBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Berakhir Hari Ini</span>`;
+                    } else if (diffDays > 0 && diffDays <= 7) {
+                        sisaBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Sisa ${diffDays} Hari</span>`;
+                    }
+                }
             }
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Lowongan Ditutup</span>`;
+
+            return `
+                <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-600">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50/80 text-blue-700 border border-blue-100 font-semibold">
+                        Mulai: ${escapeHtml(mulaiText)}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isAktif ? 'bg-amber-50/80 text-amber-800 border-amber-200/80' : 'bg-slate-100 text-slate-600 border-slate-200'} border font-semibold">
+                        Deadline: ${escapeHtml(deadlineText)}
+                    </span>
+                    ${sisaBadge}
+                </div>
+            `;
+        }
+
+        function formatStatusBadge(isAktif, belumDibuka = false) {
+            if (!isAktif) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Lowongan Ditutup</span>`;
+            }
+            if (belumDibuka) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Belum Dibuka</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pendaftaran Aktif</span>`;
         }
 
         function formatLamaranBadge(sudahDilamar, statusLamaran) {
@@ -1019,7 +1095,7 @@
 
             document.getElementById('applySavedJobId').value = job.id;
             document.getElementById('applySavedJobTitle').innerText = job.judul_posisi || '-';
-            document.getElementById('applySavedCompanyName').innerText = job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
+            document.getElementById('applySavedCompanyName').innerText = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
             document.getElementById('applySavedSuratLamaran').value = '';
 
             const errBox = document.getElementById('applySavedErrorBox');

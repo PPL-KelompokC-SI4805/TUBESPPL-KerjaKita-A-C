@@ -142,7 +142,95 @@ class DashboardStatistikTest extends DuskTestCase
                 ->visit('/dashboard')
                 ->assertSee('Kelola Lowongan')
                 ->assertMissing('@panel-statistik')
+                ->assertMissing('@panel-lowongan-terbaru')
                 ->assertDontSee('Ringkasan Statistik & Overview Mahasiswa');
+        });
+    }
+
+    public function test_dashboard_mahasiswa_menampilkan_lowongan_terbaru_dan_auto_update_tanpa_reload(): void
+    {
+        $mhs = $this->buatMahasiswa(MahasiswaProfileFactory::new()->lengkap());
+        $kategori = KategoriLowongan::factory()->bernama('Software & Data')->create();
+        $penyedia = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Mitra Otomatis']);
+
+        Lowongan::factory()->create([
+            'penyedia_id'  => $penyedia->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'Lowongan Awal Aktif',
+            'lokasi_kota'  => 'Bandung',
+            'status_aktif' => true,
+        ]);
+
+        Lowongan::factory()->ditutup()->create([
+            'penyedia_id'  => $penyedia->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'Lowongan Awal Ditutup',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($mhs, $penyedia, $kategori) {
+            $browser->loginAs($mhs->user)
+                ->visit('/dashboard')
+                ->assertPresent('@panel-lowongan-terbaru')
+                ->assertSeeIn('@list-lowongan-terbaru', 'Lowongan Awal Aktif')
+                ->assertSeeIn('@list-lowongan-terbaru', 'PT Mitra Otomatis')
+                ->assertSeeIn('@list-lowongan-terbaru', 'Bandung')
+                ->assertDontSeeIn('@list-lowongan-terbaru', 'Lowongan Awal Ditutup');
+
+            // Simulasikan penyedia mem-posting lowongan baru saat dashboard pelamar tetap terbuka
+            $lowonganBaru = Lowongan::factory()->create([
+                'penyedia_id'  => $penyedia->id,
+                'kategori_id'  => $kategori->id,
+                'judul_posisi' => 'AI Engineer Intern Terbaru',
+                'lokasi_kota'  => 'Yogyakarta',
+                'status_aktif' => true,
+            ]);
+
+            // Tunggu polling otomatis (tanpa reload halaman manual) menampilkan lowongan baru
+            $browser->waitForTextIn('@list-lowongan-terbaru', 'AI Engineer Intern Terbaru', 10)
+                ->assertSeeIn('@list-lowongan-terbaru', 'Yogyakarta')
+                ->click("div[data-lowongan-id=\"{$lowonganBaru->id}\"] a")
+                ->waitForRoute('mahasiswa.lowongan')
+                ->waitForTextIn('#detailJobTitle', 'AI Engineer Intern Terbaru', 10);
+        });
+    }
+
+    public function test_penyedia_melihat_ringkasan_jumlah_pelamar_dan_auto_update_tanpa_reload(): void
+    {
+        $kategori = KategoriLowongan::factory()->bernama('Software & Data')->create();
+        $penyedia = PenyediaProfileFactory::new()->create(['nama_organisasi' => 'PT Pantau Pelamar']);
+
+        $lowongan = Lowongan::factory()->create([
+            'penyedia_id'  => $penyedia->id,
+            'kategori_id'  => $kategori->id,
+            'judul_posisi' => 'Mobile Developer Intern',
+            'status_aktif' => true,
+        ]);
+
+        $pelamar = MahasiswaProfileFactory::new()->lengkap()->create([
+            'nama_lengkap' => 'Siti Pelamar Baru',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($penyedia, $lowongan, $pelamar) {
+            $browser->loginAs($penyedia->user)
+                ->visit('/dashboard')
+                ->assertPresent('@panel-statistik-penyedia')
+                ->assertSeeIn('@stat-penyedia-total-pelamar', '0')
+                ->assertSeeIn('@tabel-pelamar-per-lowongan', 'Mobile Developer Intern')
+                ->assertSeeIn('@tabel-pelamar-per-lowongan', '0 Pelamar');
+
+            // Simulasikan mahasiswa mengajukan lamaran saat dashboard penyedia terbuka
+            Lamaran::create([
+                'lowongan_id'    => $lowongan->id,
+                'mahasiswa_id'   => $pelamar->id,
+                'surat_lamaran'  => 'Saya sangat tertarik bergabung.',
+                'status_lamaran' => Lamaran::STATUS_TERKIRIM,
+            ]);
+
+            $browser->waitForTextIn('@stat-penyedia-total-pelamar', '1', 10)
+                ->waitForTextIn('@tabel-pelamar-per-lowongan', '1 Pelamar', 10)
+                ->click("div[data-penyedia-lowongan-id=\"{$lowongan->id}\"] a")
+                ->waitForRoute('penyedia.lowongan.pelamar', ['id' => $lowongan->id])
+                ->waitForText('Siti Pelamar Baru', 10);
         });
     }
 }

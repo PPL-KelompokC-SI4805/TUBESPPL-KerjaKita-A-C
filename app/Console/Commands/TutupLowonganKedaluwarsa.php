@@ -13,18 +13,7 @@ class TutupLowonganKedaluwarsa extends Command
 
     public function handle(): int
     {
-        $lowonganKedaluwarsa = Lowongan::where('status_aktif', true)
-            ->whereNotNull('tanggal_deadline')
-            ->whereDate('tanggal_deadline', '<', now()->toDateString())
-            ->get();
-
-        $jumlahDitutup = 0;
-
-        foreach ($lowonganKedaluwarsa as $lowongan) {
-            if ($lowongan->tutup()) {
-                $jumlahDitutup++;
-            }
-        }
+        $jumlahDitutup = Lowongan::tutupKedaluwarsa();
 
         $this->info("Berhasil menutup {$jumlahDitutup} lowongan kedaluwarsa.");
 

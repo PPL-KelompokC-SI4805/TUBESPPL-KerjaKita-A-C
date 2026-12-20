@@ -316,4 +316,153 @@ class LowonganTest extends TestCase
         $resActive->assertStatus(200)
             ->assertJsonPath('data.sudah_dilamar', true);
     }
+
+    public function test_dashboard_mahasiswa_menampilkan_lowongan_aktif_terbaru(): void
+    {
+        $this->actingAs($this->mahasiswaUser)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Lowongan Terbaru')
+            ->assertSee('Frontend Developer Intern')
+            ->assertSee('UI/UX Designer Part-time')
+            ->assertSee('PT Teknologi Maju Nusantara')
+            ->assertDontSee('Backend Golang Intern (Tutup)');
+    }
+
+    public function test_endpoint_lowongan_terbaru_dashboard_mengembalikan_maksimal_5_lowongan_aktif_terbaru(): void
+    {
+        for ($i = 1; $i <= 4; $i++) {
+            Lowongan::create([
+                'penyedia_id'               => $this->penyediaProfile->id,
+                'kategori_id'               => $this->kategoriSoftware->id,
+                'judul_posisi'              => "Lowongan Baru {$i}",
+                'jenis_pekerjaan'           => 'magang',
+                'tipe_lokasi'               => 'remote',
+                'lokasi_kota'               => 'Bandung',
+                'deskripsi'                 => 'Deskripsi singkat',
+                'tanggal_mulai_pendaftaran' => now()->toDateString(),
+                'tanggal_deadline'          => now()->addDays(10)->toDateString(),
+                'status_aktif'              => 1,
+            ]);
+        }
+
+        // Lowongan kedaluwarsa tidak boleh ikut dikembalikan
+        Lowongan::create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Lowongan Kedaluwarsa Dashboard',
+            'jenis_pekerjaan'           => 'magang',
+            'tipe_lokasi'               => 'onsite',
+            'lokasi_kota'               => 'Jakarta',
+            'deskripsi'                 => 'Sudah lewat deadline',
+            'tanggal_mulai_pendaftaran' => now()->subDays(10)->toDateString(),
+            'tanggal_deadline'          => now()->subDay()->toDateString(),
+            'status_aktif'              => 1,
+        ]);
+
+        $response = $this->actingAs($this->mahasiswaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru?limit=5');
+
+        $response->assertOk()
+            ->assertJson(['success' => true])
+            ->assertJsonCount(5, 'data');
+
+        $titles = collect($response->json('data'))->pluck('judul_posisi');
+        $this->assertEquals('Lowongan Baru 4', $titles->first());
+        $this->assertFalse($titles->contains('Lowongan Kedaluwarsa Dashboard'));
+        $this->assertFalse($titles->contains('Backend Golang Intern (Tutup)'));
+        $this->assertNotEmpty($response->json('data.0.detail_url'));
+        $this->assertEquals('PT Teknologi Maju Nusantara', $response->json('data.0.penyedia.nama_organisasi'));
+    }
+
+    public function test_penyedia_tidak_dapat_mengakses_endpoint_lowongan_terbaru_mahasiswa(): void
+    {
+        $this->actingAs($this->penyediaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru')
+            ->assertForbidden();
+    }
+
+    public function test_lowongan_belum_dibuka_ditandai_berbeda_pada_daftar_detail_dashboard_dan_simpanan(): void
+    {
+        $mahasiswaProfile = \App\Models\MahasiswaProfile::firstOrCreate([
+            'user_id' => $this->mahasiswaUser->id,
+        ]);
+
+        $lowonganBelumDibuka = \App\Models\Lowongan::factory()->create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Security Engineer Intern (Belum Dibuka)',
+            'tanggal_mulai_pendaftaran' => now()->addDays(5)->toDateString(),
+            'tanggal_deadline'          => now()->addDays(30)->toDateString(),
+            'status_aktif'              => true,
+        ]);
+
+        $lowonganSedangDibuka = \App\Models\Lowongan::factory()->create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Product Engineer Intern (Sedang Dibuka)',
+            'tanggal_mulai_pendaftaran' => now()->subDay()->toDateString(),
+            'tanggal_deadline'          => now()->addDays(30)->toDateString(),
+            'status_aktif'              => true,
+        ]);
+
+        \App\Models\LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswaProfile->id,
+            'lowongan_id'  => $lowonganBelumDibuka->id,
+        ]);
+
+        \App\Models\LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswaProfile->id,
+            'lowongan_id'  => $lowonganSedangDibuka->id,
+        ]);
+
+        // 1. Endpoint daftar eksplorasi mahasiswa
+        $listResponse = $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson('/api/mahasiswa/lowongan');
+        $listResponse->assertOk();
+
+        $itemsById = collect($listResponse->json('data'))->keyBy('id');
+        $this->assertTrue($itemsById[$lowonganBelumDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('belum_dibuka', $itemsById[$lowonganBelumDibuka->id]['status_pendaftaran']);
+        $this->assertFalse($itemsById[$lowonganSedangDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('dibuka', $itemsById[$lowonganSedangDibuka->id]['status_pendaftaran']);
+
+        // 2. Endpoint detail lowongan
+        $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson("/api/mahasiswa/lowongan/{$lowonganBelumDibuka->id}")
+            ->assertOk()
+            ->assertJsonPath('data.pendaftaran_belum_dibuka', true)
+            ->assertJsonPath('data.status_pendaftaran', 'belum_dibuka');
+
+        // 3. Endpoint polling lowongan terbaru di dashboard
+        $latestResponse = $this->actingAs($this->mahasiswaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru');
+        $latestResponse->assertOk();
+
+        $latestById = collect($latestResponse->json('data'))->keyBy('id');
+        $this->assertTrue($latestById[$lowonganBelumDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('belum_dibuka', $latestById[$lowonganBelumDibuka->id]['status_pendaftaran']);
+        $this->assertFalse($latestById[$lowonganSedangDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('dibuka', $latestById[$lowonganSedangDibuka->id]['status_pendaftaran']);
+
+        // 4. Endpoint lowongan tersimpan
+        $savedResponse = $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson('/api/mahasiswa/lowongan-tersimpan');
+        $savedResponse->assertOk();
+
+        $savedByLowonganId = collect($savedResponse->json('data'))->keyBy('lowongan_id');
+        $this->assertFalse($savedByLowonganId[$lowonganBelumDibuka->id]['bisa_dilamar']);
+        $this->assertSame('belum_dibuka', $savedByLowonganId[$lowonganBelumDibuka->id]['lowongan']['status_pendaftaran']);
+        $this->assertTrue($savedByLowonganId[$lowonganSedangDibuka->id]['bisa_dilamar']);
+        $this->assertSame('dibuka', $savedByLowonganId[$lowonganSedangDibuka->id]['lowongan']['status_pendaftaran']);
+
+        // 5. Render SSR halaman dashboard mahasiswa
+        $this->actingAs($this->mahasiswaUser)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Security Engineer Intern (Belum Dibuka)')
+            ->assertSee('Product Engineer Intern (Sedang Dibuka)')
+            ->assertSee('Belum Dibuka')
+            ->assertSee('Pendaftaran Aktif');
+    }
 }

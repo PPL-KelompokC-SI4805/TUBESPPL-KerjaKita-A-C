@@ -7,6 +7,7 @@ use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\LowonganTersimpan;
 use App\Models\MahasiswaProfile;
+use App\Models\PenyediaProfile;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,9 +39,91 @@ class LowonganService
      */
     public function getCategories(): Collection
     {
+        Lowongan::tutupKedaluwarsa();
+
         return KategoriLowongan::withCount([
-            'lowongan' => fn($q) => $q->where('status_aktif', true),
+            'lowongan' => fn($q) => $q->aktif(),
         ])->get();
+    }
+
+    /**
+     * Mengambil daftar lowongan aktif terbaru untuk panel dashboard mahasiswa.
+     */
+    public function getLatestActiveLowongan(int $limit = 5): Collection
+    {
+        Lowongan::tutupKedaluwarsa();
+
+        return Lowongan::query()
+            ->with(['penyedia:id,nama_organisasi,kota', 'kategori:id,nama_kategori,slug'])
+            ->aktif()
+            ->latest()
+            ->orderByDesc('id')
+            ->take($limit)
+            ->get()
+            ->each(function (Lowongan $job) {
+                $this->attachStatusPendaftaran($job);
+                $job->setAttribute(
+                    'detail_url',
+                    route('mahasiswa.lowongan', ['lowongan_id' => $job->id])
+                );
+            });
+    }
+
+    /**
+     * Menyisipkan status periode pendaftaran lowongan untuk UI pelamar.
+     */
+    private function attachStatusPendaftaran(Lowongan $job): void
+    {
+        $job->setAttribute('pendaftaran_belum_dibuka', $job->isBelumDibuka());
+        $job->setAttribute('status_pendaftaran', $job->statusPendaftaran());
+    }
+
+    /**
+     * Mengambil ringkasan jumlah pelamar dan status lowongan untuk dashboard penyedia.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRingkasanPelamarPenyedia(PenyediaProfile $penyedia): array
+    {
+        Lowongan::tutupKedaluwarsa($penyedia->id);
+
+        $lowonganList = $penyedia->lowongan()
+            ->with('penyedia:id,nama_organisasi')
+            ->withJumlahPelamar()
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        $statusCounts = Lamaran::query()
+            ->whereHas('lowongan', fn (Builder $q) => $q->where('penyedia_id', $penyedia->id))
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->selectRaw('status_lamaran, COUNT(*) as jumlah')
+            ->groupBy('status_lamaran')
+            ->pluck('jumlah', 'status_lamaran');
+
+        $pelamarPerLowongan = $lowonganList->map(function (Lowongan $job) {
+            return [
+                'id'              => $job->id,
+                'judul_posisi'    => $job->judul_posisi,
+                'nama_perusahaan' => $job->namaPerusahaanTampil(),
+                'status_aktif'    => (bool) $job->status_aktif,
+                'jumlah_pelamar'  => (int) ($job->jumlah_pelamar ?? 0),
+                'pelamar_url'     => route('penyedia.lowongan.pelamar', $job->id),
+            ];
+        })->values()->all();
+
+        $totalPelamar = (int) $statusCounts->sum();
+
+        return [
+            'total_lowongan'       => $lowonganList->count(),
+            'lowongan_aktif'       => $lowonganList->where('status_aktif', true)->count(),
+            'lowongan_ditutup'     => $lowonganList->where('status_aktif', false)->count(),
+            'total_pelamar'        => $totalPelamar,
+            'pelamar_terkirim'     => (int) ($statusCounts->get(Lamaran::STATUS_TERKIRIM, 0)),
+            'pelamar_ditinjau'     => (int) ($statusCounts->get(Lamaran::STATUS_DITINJAU, 0)),
+            'pelamar_diterima'     => (int) ($statusCounts->get(Lamaran::STATUS_DITERIMA, 0)),
+            'pelamar_per_lowongan' => $pelamarPerLowongan,
+        ];
     }
 
     /**
@@ -54,6 +137,8 @@ class LowonganService
      */
     public function getLowonganList(MahasiswaProfile $mahasiswa, array $params = [], int $perPage = 10): LengthAwarePaginator
     {
+        Lowongan::tutupKedaluwarsa();
+
         $keyword = $params['search'] ?? $params['keyword'] ?? null;
 
         $query = Lowongan::query()
@@ -80,6 +165,7 @@ class LowonganService
             $job->catatan_pribadi = $savedRecord?->catatan_pribadi;
             $job->sudah_dilamar = $job->sudahDilamar($mahasiswa->id);
             $job->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $job);
+            $this->attachStatusPendaftaran($job);
 
             return $job;
         });
@@ -98,6 +184,8 @@ class LowonganService
      */
     public function getLowonganDetail(int $lowonganId, MahasiswaProfile $mahasiswa): Lowongan
     {
+        Lowongan::tutupKedaluwarsa();
+
         $lowongan = Lowongan::with(['penyedia', 'kategori'])
             ->aktif()
             ->find($lowonganId);
@@ -118,6 +206,7 @@ class LowonganService
         $lowongan->sudah_dilamar = $lowongan->sudahDilamar($mahasiswa->id);
         $lowongan->kecocokan_profil = $this->sinkronisasiService->hitungKecocokan($mahasiswa, $lowongan);
         $lowongan->kelengkapan_profil_wajib = $this->sinkronisasiService->evaluasiKelengkapanProfilWajib($mahasiswa);
+        $this->attachStatusPendaftaran($lowongan);
 
         return $lowongan;
     }
@@ -132,6 +221,8 @@ class LowonganService
      */
     public function getSavedLowonganList(MahasiswaProfile $mahasiswa, array $params = []): Collection
     {
+        Lowongan::tutupKedaluwarsa();
+
         $query = LowonganTersimpan::query()
             ->with(['lowongan' => fn($q) => $q->with(['penyedia', 'kategori'])])
             ->where('mahasiswa_id', $mahasiswa->id)
@@ -149,13 +240,14 @@ class LowonganService
         $savedList->each(function (LowonganTersimpan $item) use ($lamaranMap, $mahasiswa) {
             $lamaran = $lamaranMap->get($item->lowongan_id);
             $sudahDilamar = $lamaran !== null && $lamaran->status_lamaran !== Lamaran::STATUS_DIBATALKAN;
-            $isAktif = (bool) $item->lowongan?->isAktif();
+            $isSedangDibuka = (bool) $item->lowongan?->isSedangDibuka();
 
             $item->setAttribute('sudah_dilamar', $sudahDilamar);
             $item->setAttribute('status_lamaran', $lamaran?->status_lamaran);
-            $item->setAttribute('bisa_dilamar', $isAktif && !$sudahDilamar);
+            $item->setAttribute('bisa_dilamar', $isSedangDibuka && !$sudahDilamar);
 
             if ($item->lowongan) {
+                $this->attachStatusPendaftaran($item->lowongan);
                 $item->lowongan->setAttribute('sudah_dilamar', $sudahDilamar);
                 $item->lowongan->setAttribute(
                     'kecocokan_profil',
@@ -172,6 +264,8 @@ class LowonganService
      */
     public function getSavedLowonganSummary(MahasiswaProfile $mahasiswa): array
     {
+        Lowongan::tutupKedaluwarsa();
+
         $items = LowonganTersimpan::query()
             ->with('lowongan:id,jenis_pekerjaan,status_aktif')
             ->where('mahasiswa_id', $mahasiswa->id)
@@ -221,6 +315,7 @@ class LowonganService
                 $q->where('catatan_pribadi', 'LIKE', $term)
                   ->orWhereHas('lowongan', function (Builder $l) use ($term) {
                       $l->where('judul_posisi', 'LIKE', $term)
+                        ->orWhere('nama_perusahaan', 'LIKE', $term)
                         ->orWhereHas('penyedia', fn(Builder $p) => $p->where('nama_organisasi', 'LIKE', $term));
                   });
             });

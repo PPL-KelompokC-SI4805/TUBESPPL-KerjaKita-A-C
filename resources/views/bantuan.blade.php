@@ -68,8 +68,11 @@
             <!-- Kotak Pencarian Topik Bantuan -->
             <div class="max-w-xl mx-auto relative">
                 <input type="text" id="faq-search" placeholder="Cari topik bantuan (misal: kemitraan, registrasi penyedia, upload CV, seleksi)..."
-                    class="w-full pl-4 pr-10 py-3.5 rounded-2xl text-sm text-slate-800 bg-white shadow-lg focus:ring-4 focus:ring-blue-400/40 outline-none">
-                <span class="absolute right-4 top-3.5 text-slate-400 text-sm font-bold">⌕</span>
+                    autocomplete="off" aria-label="Cari topik bantuan"
+                    class="w-full pl-4 pr-20 py-3.5 rounded-2xl text-sm text-slate-800 bg-white shadow-lg focus:ring-4 focus:ring-blue-400/40 outline-none">
+                <button type="button" id="faq-search-clear" aria-label="Hapus pencarian"
+                    class="hidden absolute right-11 top-2.5 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg leading-none transition">&times;</button>
+                <kbd id="faq-search-hint" class="absolute right-4 top-3.5 px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-400" title="Tekan / untuk mencari">/</kbd>
             </div>
         </div>
     </header>
@@ -156,6 +159,7 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-800">Pertanyaan yang Sering Diajukan (FAQ)</h2>
                     <p class="text-xs text-slate-500">Klik pertanyaan di bawah untuk membaca penjelasan lengkap.</p>
+                    <p id="faq-count" class="text-[11px] font-semibold text-blue-600 mt-1" aria-live="polite">Menampilkan 5 dari 5 topik</p>
                 </div>
 
                 <!-- Filter Kategori FAQ -->
@@ -280,6 +284,15 @@
         &copy; {{ date('Y') }} KerjaKita — Platform Lowongan Kerja & Magang Mahasiswa.
     </footer>
 
+    <!-- Tombol Kembali ke Atas -->
+    <button type="button" id="back-to-top" aria-label="Kembali ke atas"
+        onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+        class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center transition opacity-0 pointer-events-none translate-y-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/>
+        </svg>
+    </button>
+
     <script>
         let currentCategory = 'all';
 
@@ -321,29 +334,125 @@
             applyFaqFilter();
         }
 
+        // Hapus semua highlight <mark> sebelumnya
+        function clearHighlights(root) {
+            root.querySelectorAll('mark.faq-highlight').forEach(mark => {
+                mark.replaceWith(document.createTextNode(mark.textContent));
+            });
+            root.normalize();
+        }
+
+        // Tandai kata kunci di dalam teks FAQ (hanya node teks, aman dari HTML)
+        function highlightKeyword(root, keyword) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) {
+                if (walker.currentNode.nodeValue.toLowerCase().includes(keyword)) {
+                    nodes.push(walker.currentNode);
+                }
+            }
+
+            nodes.forEach(node => {
+                const text = node.nodeValue;
+                const lower = text.toLowerCase();
+                const fragment = document.createDocumentFragment();
+                let start = 0;
+                let idx;
+                while ((idx = lower.indexOf(keyword, start)) !== -1) {
+                    fragment.appendChild(document.createTextNode(text.slice(start, idx)));
+                    const mark = document.createElement('mark');
+                    mark.className = 'faq-highlight bg-yellow-200 text-slate-900 rounded px-0.5';
+                    mark.textContent = text.slice(idx, idx + keyword.length);
+                    fragment.appendChild(mark);
+                    start = idx + keyword.length;
+                }
+                fragment.appendChild(document.createTextNode(text.slice(start)));
+                node.replaceWith(fragment);
+            });
+        }
+
+        function setFaqOpen(item, open) {
+            item.querySelector('.faq-answer').classList.toggle('hidden', !open);
+            item.querySelector('.faq-icon').textContent = open ? '−' : '+';
+        }
+
         function applyFaqFilter() {
-            const keyword = document.getElementById('faq-search').value.toLowerCase().trim();
+            const searchInput = document.getElementById('faq-search');
+            const keyword = searchInput.value.toLowerCase().replace(/\s+/g, ' ').trim();
             const items = document.querySelectorAll('.faq-item');
             let visibleCount = 0;
 
             items.forEach(item => {
+                clearHighlights(item);
+
+                // textContent ikut membaca jawaban yang sedang tertutup (innerText tidak)
                 const cat = item.getAttribute('data-category');
-                const text = item.innerText.toLowerCase();
+                const text = item.textContent.toLowerCase().replace(/\s+/g, ' ');
+                const answerText = item.querySelector('.faq-answer').textContent.toLowerCase().replace(/\s+/g, ' ');
+                const questionText = item.querySelector('button').textContent.toLowerCase().replace(/\s+/g, ' ');
                 const matchCat = currentCategory === 'all' || cat === currentCategory;
                 const matchKeyword = !keyword || text.includes(keyword);
 
                 if (matchCat && matchKeyword) {
                     item.classList.remove('hidden');
                     visibleCount++;
+
+                    if (keyword) {
+                        highlightKeyword(item, keyword);
+                        // Kata kunci hanya ada di jawaban: buka otomatis agar langsung terlihat
+                        if (answerText.includes(keyword) && !questionText.includes(keyword)) {
+                            item.dataset.autoOpen = '1';
+                            setFaqOpen(item, true);
+                        }
+                    }
                 } else {
                     item.classList.add('hidden');
+                }
+
+                // Tutup kembali FAQ yang tadi dibuka otomatis jika pencarian dihapus
+                if (!keyword && item.dataset.autoOpen === '1') {
+                    delete item.dataset.autoOpen;
+                    setFaqOpen(item, false);
                 }
             });
 
             document.getElementById('faq-empty').classList.toggle('hidden', visibleCount > 0);
+            document.getElementById('faq-count').textContent = `Menampilkan ${visibleCount} dari ${items.length} topik`;
+            document.getElementById('faq-search-clear').classList.toggle('hidden', searchInput.value === '');
+            document.getElementById('faq-search-hint').classList.toggle('hidden', searchInput.value !== '');
         }
 
         document.getElementById('faq-search').addEventListener('input', applyFaqFilter);
+
+        // Tombol x untuk mengosongkan pencarian
+        document.getElementById('faq-search-clear').addEventListener('click', function () {
+            const input = document.getElementById('faq-search');
+            input.value = '';
+            applyFaqFilter();
+            input.focus();
+        });
+
+        // Pintasan keyboard: "/" fokus ke pencarian, Esc mengosongkannya
+        document.addEventListener('keydown', function (e) {
+            const input = document.getElementById('faq-search');
+            const sedangMengetik = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+            if (e.key === '/' && !sedangMengetik) {
+                e.preventDefault();
+                input.focus();
+            } else if (e.key === 'Escape' && document.activeElement === input && input.value) {
+                input.value = '';
+                applyFaqFilter();
+            }
+        });
+
+        // Tampilkan tombol kembali ke atas setelah halaman digulir
+        const backToTop = document.getElementById('back-to-top');
+        window.addEventListener('scroll', function () {
+            const tampil = window.scrollY > 400;
+            backToTop.classList.toggle('opacity-0', !tampil);
+            backToTop.classList.toggle('pointer-events-none', !tampil);
+            backToTop.classList.toggle('translate-y-2', !tampil);
+        }, { passive: true });
     </script>
 </body>
 </html>

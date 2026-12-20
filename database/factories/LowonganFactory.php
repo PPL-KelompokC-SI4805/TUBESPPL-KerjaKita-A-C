@@ -44,18 +44,19 @@ class LowonganFactory extends Factory
     public function definition(): array
     {
         return [
-            'penyedia_id'      => PenyediaProfileFactory::new(),
-            'kategori_id'      => KategoriLowongan::factory(),
-            'judul_posisi'     => fake()->randomElement(self::POSISI),
-            'jenis_pekerjaan'  => fake()->randomElement(['magang', 'freelance', 'paruh_waktu']),
-            'tipe_lokasi'      => fake()->randomElement(['onsite', 'remote', 'hybrid']),
-            'lokasi_kota'      => fake()->randomElement(['Bandung', 'Jakarta', 'Surabaya', 'Yogyakarta']),
-            'waktu_kerja'      => fake()->randomElement(['20 Jam/Minggu', 'Fleksibel', 'Senin - Jumat']),
-            'tanggal_deadline' => now()->addDays(fake()->numberBetween(7, 60))->toDateString(),
-            'deskripsi'        => fake()->paragraph(),
-            'persyaratan'      => fake()->sentence(10),
-            'kompensasi'       => 'Rp ' . number_format(fake()->numberBetween(1, 5) * 1000000, 0, ',', '.') . ' / bln',
-            'status_aktif'     => true,
+            'penyedia_id'               => PenyediaProfileFactory::new(),
+            'kategori_id'               => KategoriLowongan::factory(),
+            'judul_posisi'              => fake()->randomElement(self::POSISI),
+            'jenis_pekerjaan'           => fake()->randomElement(['magang', 'freelance', 'paruh_waktu']),
+            'tipe_lokasi'               => fake()->randomElement(['onsite', 'remote', 'hybrid']),
+            'lokasi_kota'               => fake()->randomElement(['Bandung', 'Jakarta', 'Surabaya', 'Yogyakarta']),
+            'waktu_kerja'               => fake()->randomElement(['20 Jam/Minggu', 'Fleksibel', 'Senin - Jumat']),
+            'tanggal_mulai_pendaftaran' => now()->toDateString(),
+            'tanggal_deadline'          => now()->addDays(fake()->numberBetween(7, 60))->toDateString(),
+            'deskripsi'                 => fake()->paragraph(),
+            'persyaratan'               => fake()->sentence(10),
+            'kompensasi'                => 'Rp ' . number_format(fake()->numberBetween(1, 5) * 1000000, 0, ',', '.') . ' / bln',
+            'status_aktif'              => true,
         ];
     }
 

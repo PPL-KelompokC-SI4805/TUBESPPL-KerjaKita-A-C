@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesLowonganId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AjukanLamaranRequest extends FormRequest
 {
+    use ValidatesLowonganId;
+
     public function authorize(): bool
     {
         return $this->user() && $this->user()->role === 'mahasiswa';
@@ -13,10 +16,7 @@ class AjukanLamaranRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'lowongan_id'   => ['required', 'integer', 'exists:lowongan,id'],
-            'surat_lamaran' => ['nullable', 'string', 'max:3000'],
-        ];
+        return $this->withLowonganIdRules(['surat_lamaran' => ['nullable', 'string', 'max:3000']]);
     }
 
     public function messages(): array

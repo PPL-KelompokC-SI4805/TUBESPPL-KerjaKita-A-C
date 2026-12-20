@@ -7,6 +7,7 @@ use App\Models\Lowongan;
 use App\Services\LowonganService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class LowonganController extends Controller
 {
@@ -68,9 +69,17 @@ class LowonganController extends Controller
                 );
         }
 
-        $lowongan = $penyedia->lowongan()->latest()->get();
+        Lowongan::tutupKedaluwarsa($penyedia->id);
 
-        return view('penyedia.lowongan-index', compact('lowongan'));
+        $lowongan = $penyedia->lowongan()
+            ->with('kategori')
+            ->withJumlahPelamar()
+            ->latest()
+            ->get();
+
+        $totalPelamarMasuk = (int) $lowongan->sum('jumlah_pelamar');
+
+        return view('penyedia.lowongan-index', compact('lowongan', 'totalPelamarMasuk'));
     }
 
     /**
@@ -97,8 +106,11 @@ class LowonganController extends Controller
         // Web Penyedia
         $penyedia = auth()->user()->penyediaProfile;
 
+        Lowongan::tutupKedaluwarsa($penyedia->id);
+
         $lowongan = $penyedia->lowongan()
             ->with('kategori')
+            ->withJumlahPelamar()
             ->findOrFail($id);
 
         return view('penyedia.lowongan-detail', compact('lowongan'));
@@ -119,6 +131,52 @@ class LowonganController extends Controller
     }
 
     /**
+     * Mengambil 3-5 lowongan aktif terbaru untuk auto-refresh dashboard mahasiswa.
+     */
+    public function latestForDashboard(Request $request): JsonResponse
+    {
+        $limit = max(3, min(5, (int) $request->input('limit', 5)));
+        $lowongan = $this->service->getLatestActiveLowongan($limit);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar lowongan terbaru berhasil diambil.',
+            'data' => $lowongan,
+        ], 200);
+    }
+
+    /**
+     * Mengambil ringkasan jumlah pelamar masuk untuk auto-update dashboard penyedia.
+     */
+    public function ringkasanPelamarPenyedia(): JsonResponse
+    {
+        $penyedia = auth()->user()->penyediaProfile;
+
+        if (!$penyedia) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Ringkasan pelamar penyedia berhasil diambil.',
+                'data' => [
+                    'total_lowongan'       => 0,
+                    'lowongan_aktif'       => 0,
+                    'lowongan_ditutup'     => 0,
+                    'total_pelamar'        => 0,
+                    'pelamar_terkirim'     => 0,
+                    'pelamar_ditinjau'     => 0,
+                    'pelamar_diterima'     => 0,
+                    'pelamar_per_lowongan' => [],
+                ],
+            ], 200);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ringkasan pelamar penyedia berhasil diambil.',
+            'data' => $this->service->getRingkasanPelamarPenyedia($penyedia),
+        ], 200);
+    }
+
+    /**
      * Menampilkan formulir tambah lowongan.
      */
     public function create()
@@ -133,19 +191,7 @@ class LowonganController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'judul_posisi' => 'required|string|max:255',
-            'kategori_id' => 'required|exists:kategori_lowongan,id',
-            'jenis_pekerjaan' => 'required|in:magang,freelance,paruh_waktu',
-            'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
-            'lokasi_kota' => 'nullable|string|max:255',
-            'waktu_kerja' => 'nullable|string|max:255',
-            'tanggal_mulai_pendaftaran' => 'required|date|after_or_equal:today',
-            'tanggal_deadline' => 'required|date|after_or_equal:tanggal_mulai_pendaftaran',
-            'deskripsi' => 'required|string',
-            'persyaratan' => 'nullable|string',
-            'kompensasi' => 'nullable|string|max:255',
-        ]);
+        $validated = $this->validateLowongan($request, true);
 
         $penyedia = auth()->user()->penyediaProfile;
 
@@ -183,25 +229,70 @@ class LowonganController extends Controller
         $penyedia = auth()->user()->penyediaProfile;
         $lowongan = $penyedia->lowongan()->findOrFail($id);
 
+        $validated = $this->validateLowongan($request, false);
+
+        $payload = $validated;
+        if (Carbon::parse($validated['tanggal_deadline'])->toDateString() < now()->toDateString()) {
+            $payload['status_aktif'] = false;
+        }
+
+        $lowongan->update($payload);
+
+        return redirect()
+            ->route('penyedia.lowongan.show', $lowongan->id)
+            ->with('success', 'Lowongan berhasil diperbarui.');
+    }
+
+    /**
+     * Validasi input lowongan termasuk periode pendaftaran maksimal 3 bulan.
+     */
+    private function validateLowongan(Request $request, bool $isStore): array
+    {
+        $batasMaksimalDeadline = null;
+        if ($request->filled('tanggal_mulai_pendaftaran')) {
+            try {
+                $batasMaksimalDeadline = Carbon::parse($request->input('tanggal_mulai_pendaftaran'))
+                    ->addMonthsNoOverflow(3)
+                    ->toDateString();
+            } catch (\Throwable) {
+                $batasMaksimalDeadline = null;
+            }
+        }
+
+        $deadlineRules = [
+            'required',
+            'date',
+            'after_or_equal:tanggal_mulai_pendaftaran',
+        ];
+
+        if ($batasMaksimalDeadline !== null) {
+            $deadlineRules[] = 'before_or_equal:' . $batasMaksimalDeadline;
+        }
+
         $validated = $request->validate([
             'judul_posisi' => 'required|string|max:255',
+            'nama_perusahaan' => 'nullable|string|max:255',
             'kategori_id' => 'required|exists:kategori_lowongan,id',
             'jenis_pekerjaan' => 'required|in:magang,freelance,paruh_waktu',
             'tipe_lokasi' => 'required|in:onsite,remote,hybrid',
             'lokasi_kota' => 'nullable|string|max:255',
             'waktu_kerja' => 'nullable|string|max:255',
-            'tanggal_mulai_pendaftaran' => 'required|date',
-            'tanggal_deadline' => 'required|date|after_or_equal:tanggal_mulai_pendaftaran',
+            'tanggal_mulai_pendaftaran' => $isStore ? 'required|date|after_or_equal:today' : 'required|date',
+            'tanggal_deadline' => $deadlineRules,
             'deskripsi' => 'required|string',
             'persyaratan' => 'nullable|string',
             'kompensasi' => 'nullable|string|max:255',
+        ], [
+            'tanggal_deadline.after_or_equal' => 'Tanggal akhir pendaftaran tidak boleh lebih awal dari tanggal mulai pendaftaran.',
+            'tanggal_deadline.before_or_equal' => 'Tanggal akhir pendaftaran maksimal 3 bulan setelah tanggal mulai pendaftaran.',
         ]);
 
-        $lowongan->update($validated);
+        if (array_key_exists('nama_perusahaan', $validated)) {
+            $nama = trim((string) $validated['nama_perusahaan']);
+            $validated['nama_perusahaan'] = $nama !== '' ? $nama : null;
+        }
 
-        return redirect()
-            ->route('penyedia.lowongan.show', $lowongan->id)
-            ->with('success', 'Lowongan berhasil diperbarui.');
+        return $validated;
     }
 
     /**
@@ -212,6 +303,12 @@ class LowonganController extends Controller
         $penyedia = auth()->user()->penyediaProfile;
 
         $lowongan = $penyedia->lowongan()->findOrFail($id);
+
+        if (!$lowongan->status_aktif && $lowongan->isKedaluwarsa()) {
+            return redirect()
+                ->route('penyedia.lowongan.index')
+                ->with('error', 'Lowongan tidak dapat diaktifkan karena tanggal akhir pendaftaran sudah lewat. Perbarui tanggal deadline terlebih dahulu.');
+        }
 
         $lowongan->update([
             'status_aktif' => !$lowongan->status_aktif,
