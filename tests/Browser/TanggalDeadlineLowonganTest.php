@@ -56,6 +56,7 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
         string $judul = 'Backend Developer Intern'
     ): void {
         $browser->type('#judul_posisi', $judul)
+            ->type('#nama_perusahaan', 'PT Karya Digital Mandiri')
             ->select('#kategori_id', (string) $kategori->id)
             ->select('#jenis_pekerjaan', 'magang')
             ->select('#tipe_lokasi', 'hybrid')

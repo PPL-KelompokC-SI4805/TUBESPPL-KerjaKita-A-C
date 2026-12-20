@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\KategoriLowongan;
+use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\PenyediaProfile;
 use App\Models\User;
@@ -451,6 +452,77 @@ class PenyediaLowonganTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.nama_perusahaan', 'PT Nusantara Ekspres');
+    }
+
+    public function test_penyedia_melihat_jumlah_pelamar_di_dashboard_daftar_dan_detail(): void
+    {
+        $lowonganSatu = $this->lowonganMilikSendiri(['judul_posisi' => 'Backend Engineer']);
+        $lowonganDua = $this->lowonganMilikSendiri(['judul_posisi' => 'Frontend Engineer']);
+
+        $mhs1 = MahasiswaProfileFactory::new()->create();
+        $mhs2 = MahasiswaProfileFactory::new()->create();
+        $mhs3 = MahasiswaProfileFactory::new()->create();
+        $mhsBatal = MahasiswaProfileFactory::new()->create();
+
+        Lamaran::create([
+            'lowongan_id'    => $lowonganSatu->id,
+            'mahasiswa_id'   => $mhs1->id,
+            'status_lamaran' => Lamaran::STATUS_TERKIRIM,
+        ]);
+        Lamaran::create([
+            'lowongan_id'    => $lowonganSatu->id,
+            'mahasiswa_id'   => $mhs2->id,
+            'status_lamaran' => Lamaran::STATUS_DITINJAU,
+        ]);
+        Lamaran::create([
+            'lowongan_id'    => $lowonganSatu->id,
+            'mahasiswa_id'   => $mhsBatal->id,
+            'status_lamaran' => Lamaran::STATUS_DIBATALKAN,
+        ]);
+        Lamaran::create([
+            'lowongan_id'    => $lowonganDua->id,
+            'mahasiswa_id'   => $mhs3->id,
+            'status_lamaran' => Lamaran::STATUS_DITERIMA,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Ringkasan Lowongan & Pelamar Masuk', false)
+            ->assertSee('2 Pelamar')
+            ->assertSee('1 Pelamar');
+
+        $this->actingAs($this->user)
+            ->getJson('/penyedia/pelamar/ringkasan')
+            ->assertOk()
+            ->assertJsonPath('data.total_pelamar', 3)
+            ->assertJsonPath('data.pelamar_terkirim', 1)
+            ->assertJsonPath('data.pelamar_ditinjau', 1)
+            ->assertJsonPath('data.pelamar_diterima', 1)
+            ->assertJsonPath('data.total_lowongan', 2);
+
+        $this->actingAs($this->user)
+            ->get('/penyedia/lowongan')
+            ->assertOk()
+            ->assertSee('Total Pelamar Masuk: 3 Pelamar')
+            ->assertSee('2 Pelamar')
+            ->assertSee('1 Pelamar');
+
+        $this->actingAs($this->user)
+            ->get("/penyedia/lowongan/{$lowonganSatu->id}")
+            ->assertOk()
+            ->assertSee('Jumlah Pelamar Masuk')
+            ->assertSee('2 Pelamar')
+            ->assertSee('Lihat Pelamar (2)');
+    }
+
+    public function test_mahasiswa_tidak_dapat_mengakses_endpoint_ringkasan_pelamar_penyedia(): void
+    {
+        $mhs = MahasiswaProfileFactory::new()->create()->user;
+
+        $this->actingAs($mhs)
+            ->getJson('/penyedia/pelamar/ringkasan')
+            ->assertForbidden();
     }
 
     public function test_penyedia_dapat_menghapus_lowongan(): void
