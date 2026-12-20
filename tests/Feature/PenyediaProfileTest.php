@@ -304,4 +304,113 @@ class PenyediaProfileTest extends TestCase
             ->assertJsonPath('data.penyedia.deskripsi', 'Penyedia layanan cloud untuk kampus.')
             ->assertJsonPath('data.penyedia.logo_url', asset('storage/' . $logoPath));
     }
+
+    public function test_pbi08_normalisasi_spasi_validasi_kontak_dan_isolasi_update_antar_penyedia(): void
+    {
+        $profilA = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Alpha Awal',
+            'kota'            => 'Bandung',
+        ]);
+        $profilB = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Beta Tetap',
+            'kota'            => 'Surabaya',
+        ]);
+
+        // Validasi format kontak tidak valid ditolak 422
+        $this->actingAs($profilA->user, 'sanctum')
+            ->putJson('/api/penyedia/profile', [
+                'nama_organisasi' => 'PT Alpha Awal',
+                'kontak'          => 'abc-bukan-nomor',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['kontak']);
+
+        // Normalisasi spasi berlebih + format kontak internasional valid diterima
+        $this->actingAs($profilA->user, 'sanctum')
+            ->putJson('/api/penyedia/profile', [
+                'nama_organisasi' => '  PT    Alpha   Digital  ',
+                'bidang_usaha'    => '   Teknologi    Informasi  ',
+                'kontak'          => '  +62 812-3456-7890  ',
+                'kota'            => '  Jakarta   Selatan ',
+                'alamat'          => '   ',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.nama_organisasi', 'PT Alpha Digital')
+            ->assertJsonPath('data.bidang_usaha', 'Teknologi Informasi')
+            ->assertJsonPath('data.kontak', '+62 812-3456-7890')
+            ->assertJsonPath('data.kota', 'Jakarta Selatan')
+            ->assertJsonPath('data.alamat', null);
+
+        // Pastikan profil Penyedia B sama sekali tidak terpengaruh
+        $this->assertSame('PT Beta Tetap', $profilB->fresh()->nama_organisasi);
+        $this->assertSame('Surabaya', $profilB->fresh()->kota);
+    }
+
+    public function test_pbi09_unggah_logo_jpg_dan_proteksi_file_bersama_antar_akun(): void
+    {
+        Storage::fake('public');
+
+        // 1. Uji upload logo format JPG valid
+        $profilJpg = PenyediaProfileFactory::new()->create(['logo_path' => null]);
+        $jpgFile = UploadedFile::fake()->image('logo_mitra.jpg', 160, 160);
+
+        $resJpg = $this->actingAs($profilJpg->user, 'sanctum')
+            ->postJson('/api/penyedia/profile/logo', ['logo' => $jpgFile]);
+
+        $resJpg->assertOk()->assertJsonPath('success', true);
+        $jpgPath = $resJpg->json('data.logo_path');
+        $this->assertStringStartsWith('logo/', $jpgPath);
+        Storage::disk('public')->assertExists($jpgPath);
+
+        // 2. Uji proteksi file yang masih digunakan akun penyedia lain saat hapus/ganti
+        $sharedPath = 'logo/shared_mitra.png';
+        Storage::disk('public')->put($sharedPath, base64_decode(self::TINY_PNG_BASE64));
+
+        $profilA = PenyediaProfileFactory::new()->denganLogo($sharedPath)->create();
+        $profilB = PenyediaProfileFactory::new()->denganLogo($sharedPath)->create();
+
+        // Penyedia A menghapus logonya -> file fisik TIDAK boleh terhapus karena masih dipakai Penyedia B
+        $this->actingAs($profilA->user, 'sanctum')
+            ->deleteJson('/api/penyedia/profile/logo')
+            ->assertOk()
+            ->assertJsonPath('data.logo_path', null);
+
+        $this->assertNull($profilA->fresh()->logo_path);
+        $this->assertSame($sharedPath, $profilB->fresh()->logo_path);
+        Storage::disk('public')->assertExists($sharedPath);
+
+        // Setelah Penyedia B juga menghapus logonya (tidak dipakai siapa pun), file baru dihapus
+        $this->actingAs($profilB->user, 'sanctum')
+            ->deleteJson('/api/penyedia/profile/logo')
+            ->assertOk();
+
+        Storage::disk('public')->assertMissing($sharedPath);
+    }
+
+    public function test_pbi07_timestamp_pembaruan_aktual_berbahasa_indonesia_dan_tanpa_waktu_palsu(): void
+    {
+        $profil = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Timestamp Aktual',
+        ]);
+
+        // Set timestamp spesifik di bulan Desember agar format locale Indonesia (Des) terverifikasi
+        \Illuminate\Support\Facades\DB::table('penyedia_profiles')
+            ->where('id', $profil->id)
+            ->update(['updated_at' => '2026-12-20 14:35:00']);
+
+        $this->actingAs($profil->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.updated_at_formatted', '20 Des 2026, 14:35');
+
+        // Jika timestamp tidak tersedia (null), API harus mengembalikan null (bukan waktu palsu)
+        \Illuminate\Support\Facades\DB::table('penyedia_profiles')
+            ->where('id', $profil->id)
+            ->update(['updated_at' => null]);
+
+        $this->actingAs($profil->user, 'sanctum')
+            ->getJson('/api/penyedia/profile')
+            ->assertOk()
+            ->assertJsonPath('data.updated_at_formatted', null);
+    }
 }

@@ -98,7 +98,7 @@
                 </span>
 
                 <h1 class="text-2xl font-bold mb-2">
-                    Selamat Datang di KerjaKita, {{ Auth::user()->name }}!
+                    Selamat Datang di KerjaKita, {{ Auth::user()->role === 'penyedia' ? (Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name) : Auth::user()->name }}!
                 </h1>
 
                 <p class="text-sm text-blue-100 max-w-2xl">

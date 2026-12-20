@@ -7,7 +7,13 @@
     <title>Profil Organisasi & Kelola Logo - KerjaKita</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        }
         .spinner {
             border: 2px solid rgba(255, 255, 255, 0.35);
             border-radius: 50%;
@@ -55,8 +61,8 @@
                 </div>
 
                 <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <div class="hidden sm:block text-right">
-                        <p class="text-xs font-bold text-slate-800" id="navUserName">{{ Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name }}</p>
+                    <div class="hidden sm:block text-right max-w-[180px] md:max-w-[260px]">
+                        <p class="text-xs font-bold text-slate-800 truncate" id="navUserName">{{ Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name }}</p>
                         <p class="text-[10px] font-semibold text-blue-700 uppercase tracking-wider">Penyedia</p>
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
@@ -100,7 +106,10 @@
 
             <div id="alertContainer" role="alert" aria-live="polite"
                 class="hidden mt-4 p-4 rounded-2xl text-xs sm:text-sm font-medium border flex items-start justify-between gap-3 shadow-sm transition">
-                <div class="flex items-center gap-2" id="alertMessage"></div>
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <span id="alertIcon" class="shrink-0 mt-0.5" aria-hidden="true"></span>
+                    <div class="min-w-0 break-words leading-relaxed" id="alertMessage"></div>
+                </div>
                 <button type="button" id="btnCloseAlert" aria-label="Tutup notifikasi"
                     class="text-slate-600 hover:text-slate-900 text-base leading-none shrink-0 rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">&times;</button>
             </div>
@@ -152,7 +161,7 @@
                             <p class="text-xs text-slate-600 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-600 font-bold">*</span> wajib diisi.</p>
                         </div>
                     </div>
-                    <p id="profileLastUpdated" class="hidden shrink-0 text-[11px] font-medium text-slate-600 bg-white/80 border border-blue-100 px-3 py-1 rounded-full self-start sm:self-center"></p>
+                    <p id="profileLastUpdated" class="hidden shrink-0 max-w-full break-words text-[11px] font-medium text-slate-600 bg-white/80 border border-blue-100 px-3 py-1 rounded-full self-start sm:self-center"></p>
                 </div>
 
                 <!-- Empty State Banner untuk Profil yang Baru / Belum Diisi -->
@@ -188,17 +197,20 @@
                         <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-3.5">1. Identitas Organisasi</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="nama_organisasi" class="block text-xs font-bold text-slate-800 mb-1">
-                                    Nama Organisasi <span class="text-red-600" aria-hidden="true">*</span>
-                                </label>
-                                <input type="text" id="nama_organisasi" name="nama_organisasi" required aria-required="true" aria-describedby="err_nama_organisasi" maxlength="255"
+                                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mb-1">
+                                    <label for="nama_organisasi" class="block text-xs font-bold text-slate-800">
+                                        Nama Organisasi <span class="text-red-600" aria-hidden="true">*</span>
+                                    </label>
+                                    <span class="text-[11px] text-slate-600 tabular-nums" id="namaOrganisasiCounter" aria-live="polite">0 / 255 karakter</span>
+                                </div>
+                                <input type="text" id="nama_organisasi" name="nama_organisasi" required aria-required="true" aria-describedby="namaOrganisasiCounter err_nama_organisasi"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: PT Teknologi Nusantara">
                                 <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_nama_organisasi" role="alert"></p>
                             </div>
 
                             <div>
-                                <label for="user_email" class="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between gap-2">
+                                <label for="user_email" class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 mb-1">
                                     <span>Alamat Email</span>
                                     <span class="text-[10px] text-slate-500 font-normal">Dari Akun (Tidak dapat diubah)</span>
                                 </label>
@@ -216,17 +228,19 @@
 
                             <div>
                                 <label for="kontak" class="block text-xs font-bold text-slate-800 mb-1">Kontak (Telepon / WhatsApp)</label>
-                                <input type="text" id="kontak" name="kontak" aria-describedby="err_kontak" maxlength="100"
+                                <input type="tel" id="kontak" name="kontak" aria-describedby="hint_kontak err_kontak" maxlength="100"
                                     class="{{ $inputClass }}"
                                     placeholder="Contoh: 081234567890">
+                                <p class="text-[10px] text-slate-500 mt-1" id="hint_kontak">Gunakan 8–20 karakter angka (contoh: 081234567890 atau +62 812-3456-7890).</p>
                                 <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_kontak" role="alert"></p>
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label for="website" class="block text-xs font-bold text-slate-800 mb-1">Website</label>
-                                <input type="url" id="website" name="website" aria-describedby="err_website" maxlength="255"
+                                <input type="url" id="website" name="website" aria-describedby="hint_website err_website" maxlength="255"
                                     class="{{ $inputClass }}"
                                     placeholder="https://perusahaan.com">
+                                <p class="text-[10px] text-slate-500 mt-1" id="hint_website">Awali dengan https:// atau http:// (contoh: https://perusahaan.com).</p>
                                 <p class="text-[11px] text-red-600 font-medium mt-1 hidden" id="err_website" role="alert"></p>
                             </div>
                         </div>
@@ -296,6 +310,7 @@
             const MAX_LOGO_BYTES = 2 * 1024 * 1024;
             const MIN_LOGO_DIM = 64;
             const MAX_LOGO_DIM = 4000;
+            const MAX_NAMA_LEN = 255;
             const MAX_DESKRIPSI_LEN = 2000;
             const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png'];
             const PROFILE_FIELD_LABELS = {
@@ -316,6 +331,10 @@
                 pendingLogoFile: null,
                 pendingLogoObjectUrl: '',
                 pendingLogoDims: null,
+                pendingCroppedFile: null,
+                pendingCroppedObjectUrl: '',
+                pendingCroppedDims: null,
+                cropSquareEnabled: false,
                 pendingSavePayload: null,
                 pendingNavigationUrl: null,
                 isPreviewDescExpanded: false,
@@ -342,23 +361,51 @@
                 });
             }
 
-            // ── Snapshot & Dirty Tracking ─────────────────────────────
+            // ── Snapshot, Normalisasi & Dirty Tracking ────────────────
+            function normalizeFieldValue(fieldId, rawValue) {
+                const str = String(rawValue || '');
+                if (fieldId === 'alamat' || fieldId === 'deskripsi') {
+                    return str.trim().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n');
+                }
+                return str.trim().replace(/\s+/g, ' ');
+            }
+
             function getFormValues() {
                 return PROFILE_INPUT_IDS.reduce((acc, id) => {
-                    acc[id] = (byId(id)?.value || '').trim();
+                    acc[id] = normalizeFieldValue(id, byId(id)?.value || '');
                     return acc;
                 }, {});
+            }
+
+            function getActiveDraftLogo() {
+                if (state.cropSquareEnabled && state.pendingCroppedFile && state.pendingCroppedObjectUrl) {
+                    return {
+                        file: state.pendingCroppedFile,
+                        url: state.pendingCroppedObjectUrl,
+                        dims: state.pendingCroppedDims,
+                        cropped: true
+                    };
+                }
+                if (state.pendingLogoFile && state.pendingLogoObjectUrl) {
+                    return {
+                        file: state.pendingLogoFile,
+                        url: state.pendingLogoObjectUrl,
+                        dims: state.pendingLogoDims,
+                        cropped: false
+                    };
+                }
+                return null;
             }
 
             function getSnapshot() {
                 const values = getFormValues();
                 const hasSavedLogo = Boolean(state.profile && state.profile.logo_url);
-                const hasDraftLogo = Boolean(state.pendingLogoFile && state.pendingLogoObjectUrl);
+                const draftLogo = getActiveDraftLogo();
 
                 return {
                     ...values,
-                    hasLogo: hasDraftLogo || hasSavedLogo,
-                    logoUrl: hasDraftLogo ? state.pendingLogoObjectUrl : state.savedLogoUrl
+                    hasLogo: Boolean(draftLogo) || hasSavedLogo,
+                    logoUrl: draftLogo ? draftLogo.url : state.savedLogoUrl
                 };
             }
 
@@ -379,18 +426,31 @@
             // ── Notifikasi & Validasi UI ──────────────────────────────
             function showAlert(message, type = 'success') {
                 const container = byId('alertContainer');
+                const iconEl = byId('alertIcon');
                 const msgEl = byId('alertMessage');
 
                 container.classList.remove(
                     'hidden',
-                    'bg-green-50', 'border-green-200', 'text-green-800',
-                    'bg-red-50', 'border-red-200', 'text-red-800'
+                    'bg-emerald-50', 'border-emerald-200', 'text-emerald-800',
+                    'bg-red-50', 'border-red-200', 'text-red-800',
+                    'bg-amber-50', 'border-amber-200', 'text-amber-800'
                 );
 
                 if (type === 'success') {
-                    container.classList.add('bg-green-50', 'border-green-200', 'text-green-800');
+                    container.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                    if (iconEl) {
+                        iconEl.innerHTML = '<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
+                    }
+                } else if (type === 'warning') {
+                    container.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+                    if (iconEl) {
+                        iconEl.innerHTML = '<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1.5 1.5 0 004.09 19h15.82a1.5 1.5 0 001.3-2.14l-7.5-13a1.5 1.5 0 00-2.6 0z" /></svg>';
+                    }
                 } else {
                     container.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+                    if (iconEl) {
+                        iconEl.innerHTML = '<svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                    }
                 }
 
                 msgEl.textContent = message;
@@ -436,20 +496,26 @@
                 }
             }
 
+            function isValidPhoneContact(value) {
+                return /^[0-9+\-\s()]{8,20}$/.test(value);
+            }
+
             function validateProfileForm(values) {
                 const errors = {};
 
                 if (!values.nama_organisasi) {
-                    errors.nama_organisasi = 'Nama organisasi wajib diisi.';
-                } else if (values.nama_organisasi.length > 255) {
-                    errors.nama_organisasi = 'Nama organisasi maksimal 255 karakter.';
+                    errors.nama_organisasi = 'Nama organisasi wajib diisi dan tidak boleh hanya berisi spasi.';
+                } else if (values.nama_organisasi.length > MAX_NAMA_LEN) {
+                    errors.nama_organisasi = `Nama organisasi maksimal ${MAX_NAMA_LEN} karakter.`;
                 }
 
                 if (values.bidang_usaha.length > 255) {
                     errors.bidang_usaha = 'Bidang usaha maksimal 255 karakter.';
                 }
 
-                if (values.kontak.length > 100) {
+                if (values.kontak && !isValidPhoneContact(values.kontak)) {
+                    errors.kontak = 'Format kontak tidak valid. Gunakan 8–20 karakter angka (contoh: 081234567890 atau +62 812-3456-7890).';
+                } else if (values.kontak.length > 100) {
                     errors.kontak = 'Kontak maksimal 100 karakter.';
                 }
 
@@ -475,19 +541,28 @@
             }
 
             // ── Render: Counter, Kelengkapan & Live Preview ───────────
-            function updateDeskripsiCounter() {
-                const len = (byId('deskripsi').value || '').length;
-                const counter = byId('deskripsiCounter');
-                counter.textContent = `${len} / ${MAX_DESKRIPSI_LEN} karakter`;
+            function updateFieldCounter(fieldId, counterId, maxLen, warnAt) {
+                const len = (byId(fieldId)?.value || '').length;
+                const counter = byId(counterId);
+                if (!counter) return len;
+
+                counter.textContent = `${len} / ${maxLen} karakter`;
                 counter.classList.remove('text-slate-600', 'text-amber-700', 'text-red-600', 'font-semibold');
 
-                if (len > MAX_DESKRIPSI_LEN) {
+                if (len > maxLen) {
                     counter.classList.add('text-red-600', 'font-semibold');
-                } else if (len >= 1800) {
+                } else if (len >= warnAt) {
                     counter.classList.add('text-amber-700', 'font-semibold');
                 } else {
                     counter.classList.add('text-slate-600');
                 }
+
+                return len;
+            }
+
+            function updateCharacterCounters() {
+                updateFieldCounter('nama_organisasi', 'namaOrganisasiCounter', MAX_NAMA_LEN, 220);
+                updateFieldCounter('deskripsi', 'deskripsiCounter', MAX_DESKRIPSI_LEN, 1800);
             }
 
             function renderProfileCompleteness(snapshot) {
@@ -509,6 +584,7 @@
                 const optionalFilled = checklistItems.slice(1).filter(item => item.filled).length;
 
                 byId('profileEmptyBanner').classList.toggle('hidden', optionalFilled > 0);
+                byId('previewEmptyInfoNotice')?.classList.toggle('hidden', optionalFilled > 0);
                 byId('completenessPercent').textContent = `${percent}%`;
                 byId('completenessFraction').textContent = `${filledCount} dari ${total} dilengkapi`;
 
@@ -552,20 +628,25 @@
                 checklistItems.forEach(item => {
                     const li = document.createElement('li');
                     li.className = item.filled
-                        ? 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-blue-50/60 text-slate-700 font-medium'
-                        : 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-400';
+                        ? 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-blue-50/60 text-slate-700 font-medium min-w-0'
+                        : 'flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-600 min-w-0';
 
                     const icon = document.createElement('span');
                     icon.className = item.filled
                         ? 'w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0'
                         : 'w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[10px] shrink-0';
+                    icon.setAttribute('aria-hidden', 'true');
                     icon.textContent = item.filled ? '✓' : '';
 
                     const label = document.createElement('span');
                     label.className = 'truncate text-[11px]';
                     label.textContent = item.label;
 
-                    li.append(icon, label);
+                    const srStatus = document.createElement('span');
+                    srStatus.className = 'sr-only';
+                    srStatus.textContent = item.filled ? ' (sudah diisi)' : ' (belum diisi)';
+
+                    li.append(icon, label, srStatus);
                     listEl.appendChild(li);
                 });
             }
@@ -685,13 +766,13 @@
                 const namaEl = byId('previewNamaOrganisasi');
                 namaEl.textContent = snapshot.nama_organisasi || 'Nama organisasi belum diisi';
                 namaEl.classList.toggle('italic', !snapshot.nama_organisasi);
-                namaEl.classList.toggle('text-slate-400', !snapshot.nama_organisasi);
+                namaEl.classList.toggle('text-slate-500', !snapshot.nama_organisasi);
                 namaEl.classList.toggle('text-slate-900', Boolean(snapshot.nama_organisasi));
 
                 const bidangEl = byId('previewBidangUsaha');
                 bidangEl.textContent = snapshot.bidang_usaha || 'Bidang usaha belum diisi';
                 bidangEl.classList.toggle('italic', !snapshot.bidang_usaha);
-                bidangEl.classList.toggle('text-slate-400', !snapshot.bidang_usaha);
+                bidangEl.classList.toggle('text-slate-500', !snapshot.bidang_usaha);
                 bidangEl.classList.toggle('text-blue-600', Boolean(snapshot.bidang_usaha));
 
                 const kotaValue = snapshot.kota;
@@ -699,11 +780,11 @@
                 const lokasiIcon = byId('previewLokasiIcon');
                 lokasiEl.textContent = kotaValue || 'Lokasi belum diisi';
                 lokasiEl.classList.toggle('italic', !kotaValue);
-                lokasiEl.classList.toggle('text-slate-400', !kotaValue);
+                lokasiEl.classList.toggle('text-slate-500', !kotaValue);
                 lokasiEl.classList.toggle('text-slate-700', Boolean(kotaValue));
                 lokasiEl.classList.toggle('font-medium', Boolean(kotaValue));
                 if (lokasiIcon) {
-                    lokasiIcon.classList.toggle('text-slate-400', !kotaValue);
+                    lokasiIcon.classList.toggle('text-slate-500', !kotaValue);
                     lokasiIcon.classList.toggle('text-blue-500', Boolean(kotaValue));
                 }
 
@@ -729,12 +810,32 @@
 
                 renderLastUpdated();
 
-                const websiteWrapper = byId('previewWebsiteWrapper');
+                const kontakEl = byId('previewKontak');
+                const btnCopyKontak = byId('btnCopyKontak');
+                if (kontakEl) {
+                    kontakEl.textContent = snapshot.kontak || 'Kontak belum diisi';
+                    kontakEl.classList.toggle('italic', !snapshot.kontak);
+                    kontakEl.classList.toggle('text-slate-500', !snapshot.kontak);
+                    kontakEl.classList.toggle('text-slate-700', Boolean(snapshot.kontak));
+                    kontakEl.classList.toggle('font-medium', Boolean(snapshot.kontak));
+                }
+                btnCopyKontak?.classList.toggle('hidden', !snapshot.kontak);
+
+                const emailValue = (byId('user_email')?.value || '').trim();
+                const emailEl = byId('previewEmail');
+                const btnCopyEmail = byId('btnCopyEmail');
+                if (emailEl) {
+                    emailEl.textContent = emailValue || 'Email belum tersedia';
+                    emailEl.classList.toggle('italic', !emailValue);
+                }
+                btnCopyEmail?.classList.toggle('hidden', !emailValue);
+
                 const websiteLink = byId('previewWebsiteLink');
                 const websiteText = byId('previewWebsiteText');
+                const websiteEmpty = byId('previewWebsiteEmpty');
 
                 if (snapshot.website) {
-                    websiteWrapper.classList.remove('hidden');
+                    websiteEmpty?.classList.add('hidden');
                     if (isValidHttpUrl(snapshot.website)) {
                         websiteLink.href = snapshot.website;
                         websiteLink.textContent = snapshot.website.replace(/^https?:\/\//i, '');
@@ -746,22 +847,63 @@
                         websiteLink.classList.add('hidden');
                     }
                 } else {
-                    websiteWrapper.classList.add('hidden');
+                    websiteLink.classList.add('hidden');
+                    websiteText.classList.add('hidden');
+                    websiteEmpty?.classList.remove('hidden');
+                }
+            }
+
+            async function copyTextToClipboard(text, buttonEl) {
+                if (!text || !buttonEl) return;
+
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                    } else {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = text;
+                        textarea.setAttribute('readonly', '');
+                        textarea.style.position = 'fixed';
+                        textarea.style.opacity = '0';
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                    }
+
+                    const originalLabel = buttonEl.dataset.originalLabel || buttonEl.textContent;
+                    buttonEl.dataset.originalLabel = originalLabel;
+                    buttonEl.textContent = 'Tersalin';
+                    buttonEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                    buttonEl.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+
+                    window.clearTimeout(buttonEl._copyTimer);
+                    buttonEl._copyTimer = window.setTimeout(() => {
+                        buttonEl.textContent = originalLabel;
+                        buttonEl.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                        buttonEl.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    }, 2000);
+                } catch (err) {
+                    console.error('Clipboard copy failed:', err);
+                    showAlert('Gagal menyalin ke clipboard.', 'error');
                 }
             }
 
             function renderLastUpdated() {
-                const formatted = state.profile?.updated_at_formatted || (
-                    state.profile?.updated_at
-                        ? new Date(state.profile.updated_at).toLocaleString('id-ID', {
+                let formatted = state.profile?.updated_at_formatted || '';
+
+                if (!formatted && state.profile?.updated_at) {
+                    const parsedDate = new Date(state.profile.updated_at);
+                    if (!Number.isNaN(parsedDate.getTime())) {
+                        formatted = parsedDate.toLocaleString('id-ID', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
                             hour: '2-digit',
                             minute: '2-digit'
-                        })
-                        : ''
-                );
+                        });
+                    }
+                }
 
                 ['profileLastUpdated', 'previewLastUpdated'].forEach(id => {
                     const el = byId(id);
@@ -784,22 +926,98 @@
             }
 
             function syncLiveProfileUI() {
-                updateDeskripsiCounter();
+                updateCharacterCounters();
                 const snapshot = getSnapshot();
                 renderProfileCompleteness(snapshot);
                 renderProfilePreview(snapshot);
                 updateUnsavedIndicators();
             }
 
-            // ── Logo Section, Drag & Drop & Draft Preview (PBI-09) ────
+            // ── Logo Section, Drag & Drop, Crop 1:1 & Draft Preview (PBI-09) ──
+            function clearCroppedDraft() {
+                if (state.pendingCroppedObjectUrl) {
+                    URL.revokeObjectURL(state.pendingCroppedObjectUrl);
+                    state.pendingCroppedObjectUrl = '';
+                }
+                state.pendingCroppedFile = null;
+                state.pendingCroppedDims = null;
+            }
+
             function clearLogoDraft() {
+                clearCroppedDraft();
                 if (state.pendingLogoObjectUrl) {
                     URL.revokeObjectURL(state.pendingLogoObjectUrl);
                     state.pendingLogoObjectUrl = '';
                 }
                 state.pendingLogoFile = null;
                 state.pendingLogoDims = null;
+                state.cropSquareEnabled = false;
+                const cropCheckbox = byId('chkCropSquareLogo');
+                if (cropCheckbox) cropCheckbox.checked = false;
                 byId('logoFileInput').value = '';
+            }
+
+            function createCenterSquareCroppedFile(file, sourceUrl) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const side = Math.min(img.naturalWidth, img.naturalHeight);
+                        const sx = Math.floor((img.naturalWidth - side) / 2);
+                        const sy = Math.floor((img.naturalHeight - side) / 2);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = side;
+                        canvas.height = side;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            reject(new Error('Canvas tidak tersedia.'));
+                            return;
+                        }
+                        ctx.drawImage(img, sx, sy, side, side, 0, 0, side, side);
+                        const mimeType = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+                        canvas.toBlob(blob => {
+                            if (!blob) {
+                                reject(new Error('Gagal memotong gambar logo.'));
+                                return;
+                            }
+                            const croppedFile = new File([blob], file.name, { type: mimeType });
+                            resolve({
+                                file: croppedFile,
+                                url: URL.createObjectURL(croppedFile),
+                                dims: { width: side, height: side }
+                            });
+                        }, mimeType, 0.92);
+                    };
+                    img.onerror = () => reject(new Error('Gagal membaca gambar untuk crop.'));
+                    img.src = sourceUrl;
+                });
+            }
+
+            async function handleCropSquareToggle(event) {
+                const enabled = Boolean(event.target.checked);
+                state.cropSquareEnabled = enabled;
+
+                if (!enabled) {
+                    clearCroppedDraft();
+                    renderLogoSection(state.profile);
+                    return;
+                }
+
+                if (!state.pendingLogoFile || !state.pendingLogoObjectUrl) return;
+
+                try {
+                    clearCroppedDraft();
+                    const result = await createCenterSquareCroppedFile(state.pendingLogoFile, state.pendingLogoObjectUrl);
+                    state.pendingCroppedFile = result.file;
+                    state.pendingCroppedObjectUrl = result.url;
+                    state.pendingCroppedDims = result.dims;
+                    renderLogoSection(state.profile);
+                } catch (err) {
+                    console.error('Crop logo error:', err);
+                    state.cropSquareEnabled = false;
+                    event.target.checked = false;
+                    showAlert('Gagal memotong gambar ke rasio 1:1. Menggunakan gambar asli.', 'error');
+                    renderLogoSection(state.profile);
+                }
             }
 
             function formatFileSize(bytes) {
@@ -823,18 +1041,35 @@
             }
 
             function renderLogoSection(data) {
-                if (state.pendingLogoFile && state.pendingLogoObjectUrl) {
-                    byId('logoDraftPreview').src = state.pendingLogoObjectUrl;
-                    const dimLabel = state.pendingLogoDims
-                        ? ` • ${state.pendingLogoDims.width}×${state.pendingLogoDims.height} px`
+                const draftLogo = getActiveDraftLogo();
+                const cropToggleWrap = byId('logoCropToggleWrap');
+
+                if (draftLogo) {
+                    byId('logoDraftPreview').src = draftLogo.url;
+                    const draftSquare = byId('logoDraftSquarePreview');
+                    const draftCircle = byId('logoDraftCirclePreview');
+                    if (draftSquare) draftSquare.src = draftLogo.url;
+                    if (draftCircle) draftCircle.src = draftLogo.url;
+                    const dimLabel = draftLogo.dims
+                        ? ` • ${draftLogo.dims.width}×${draftLogo.dims.height} px`
                         : '';
-                    byId('logoDraftMeta').textContent = `${state.pendingLogoFile.name} (${formatFileSize(state.pendingLogoFile.size)}${dimLabel})`;
+                    const cropTag = draftLogo.cropped ? ' • 1:1' : '';
+                    byId('logoDraftMeta').textContent = `${draftLogo.file.name} (${formatFileSize(draftLogo.file.size)}${dimLabel}${cropTag})`;
+
+                    const isNonSquare = Boolean(state.pendingLogoDims && state.pendingLogoDims.width !== state.pendingLogoDims.height);
+                    cropToggleWrap?.classList.toggle('hidden', !isNonSquare);
                     setLogoPanelState('draft');
                 } else if (data && data.logo_url) {
+                    cropToggleWrap?.classList.add('hidden');
                     state.savedLogoUrl = `${data.logo_url}?t=${Date.now()}`;
                     byId('logoPreview').src = state.savedLogoUrl;
+                    const activeSquare = byId('logoActiveSquarePreview');
+                    const activeCircle = byId('logoActiveCirclePreview');
+                    if (activeSquare) activeSquare.src = state.savedLogoUrl;
+                    if (activeCircle) activeCircle.src = state.savedLogoUrl;
                     setLogoPanelState('active');
                 } else {
+                    cropToggleWrap?.classList.add('hidden');
                     state.savedLogoUrl = '';
                     setLogoPanelState('empty');
                 }
@@ -843,7 +1078,7 @@
             }
 
             function triggerLogoUpload() {
-                if (state.isUploadingLogo) return;
+                if (state.isUploadingLogo || state.isDeletingLogo) return;
                 byId('logoFileInput').click();
             }
 
@@ -899,7 +1134,8 @@
             }
 
             async function handleSaveLogoDraft() {
-                if (!state.pendingLogoFile || state.isUploadingLogo) return;
+                const draftLogo = getActiveDraftLogo();
+                if (!draftLogo || state.isUploadingLogo) return;
 
                 state.isUploadingLogo = true;
                 const btn = byId('btnSaveLogoDraft');
@@ -912,7 +1148,7 @@
                 setLogoPanelState('uploading');
 
                 const formData = new FormData();
-                formData.append('logo', state.pendingLogoFile);
+                formData.append('logo', draftLogo.file);
 
                 try {
                     const response = await getApiClient().post(API_LOGO, formData, {
@@ -945,6 +1181,7 @@
             }
 
             function handleCancelLogoDraft() {
+                if (state.isUploadingLogo) return;
                 clearLogoDraft();
                 renderLogoSection(state.profile);
             }
@@ -971,7 +1208,10 @@
                 byId('loadingSkeleton').classList.remove('hidden');
 
                 try {
-                    const response = await getApiClient().get(API_PROFILE);
+                    const response = await getApiClient().get(API_PROFILE, {
+                        params: { _t: Date.now() },
+                        headers: { 'Cache-Control': 'no-cache' }
+                    });
 
                     if (response.data && response.data.success && response.data.data) {
                         state.profile = response.data.data;
@@ -1059,11 +1299,13 @@
                 closeSaveConfirmModal();
 
                 const btn = byId('btnSaveProfile');
+                const resetBtn = byId('btnResetChanges');
                 const spinner = byId('saveSpinner');
                 const btnText = byId('saveBtnText');
 
                 state.isSavingProfile = true;
                 btn.disabled = true;
+                if (resetBtn) resetBtn.disabled = true;
                 spinner.classList.remove('hidden');
                 btnText.textContent = 'Menyimpan...';
 
@@ -1072,8 +1314,11 @@
 
                     if (response.data && response.data.success) {
                         state.profile = response.data.data;
+                        PROFILE_INPUT_IDS.forEach(id => {
+                            byId(id).value = state.profile[id] || '';
+                        });
                         state.savedForm = getFormValues();
-                        byId('navUserName').textContent = payload.nama_organisasi;
+                        byId('navUserName').textContent = state.profile.nama_organisasi || payload.nama_organisasi;
                         showAlert('Profil organisasi berhasil diperbarui!', 'success');
                         syncLiveProfileUI();
                     } else {
@@ -1082,20 +1327,25 @@
                 } catch (error) {
                     console.error('Update profile error:', error);
                     if (error.response && error.response.status === 422) {
-                        displayValidationErrors(error.response.data.errors);
+                        const backendErrors = error.response.data.errors || {};
+                        displayValidationErrors(backendErrors);
                         showAlert('Mohon periksa kembali kolom input formulir Anda.', 'error');
+                        const firstBackendErrKey = Object.keys(backendErrors)[0];
+                        if (firstBackendErrKey) byId(firstBackendErrKey)?.focus();
                     } else {
                         showAlert(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan profil.', 'error');
                     }
                 } finally {
                     state.isSavingProfile = false;
                     btn.disabled = false;
+                    if (resetBtn) resetBtn.disabled = false;
                     spinner.classList.add('hidden');
                     btnText.textContent = 'Simpan Perubahan Profil';
                 }
             }
 
             function handleResetChanges() {
+                if (state.isSavingProfile) return;
                 if (state.savedForm) {
                     PROFILE_INPUT_IDS.forEach(id => {
                         byId(id).value = state.savedForm[id] || '';
@@ -1109,6 +1359,7 @@
 
             // ── Modals: Hapus Logo & Peringatan Belum Disimpan ────────
             function openDeleteLogoModal() {
+                if (state.isUploadingLogo || state.isDeletingLogo) return;
                 state.lastFocusedElement = document.activeElement;
                 byId('deleteLogoModal').classList.remove('hidden');
                 byId('btnCancelDeleteLogo')?.focus();
@@ -1235,12 +1486,27 @@
                     renderProfilePreview(getSnapshot());
                 });
 
+                byId('btnCopyKontak')?.addEventListener('click', event => {
+                    copyTextToClipboard((byId('kontak')?.value || '').trim(), event.currentTarget);
+                });
+
+                byId('btnCopyEmail')?.addEventListener('click', event => {
+                    copyTextToClipboard((byId('user_email')?.value || '').trim(), event.currentTarget);
+                });
+
                 PROFILE_INPUT_IDS.forEach(id => {
                     const el = byId(id);
                     if (!el) return;
 
                     const onFieldChange = () => {
-                        setFieldError(id, '');
+                        const rawLen = (el.value || '').length;
+                        if (id === 'nama_organisasi' && rawLen > MAX_NAMA_LEN) {
+                            setFieldError(id, `Nama organisasi maksimal ${MAX_NAMA_LEN} karakter.`);
+                        } else if (id === 'deskripsi' && rawLen > MAX_DESKRIPSI_LEN) {
+                            setFieldError(id, `Deskripsi maksimal ${MAX_DESKRIPSI_LEN} karakter.`);
+                        } else {
+                            setFieldError(id, '');
+                        }
                         syncLiveProfileUI();
                     };
 
@@ -1249,6 +1515,7 @@
                 });
 
                 byId('logoFileInput').addEventListener('change', handleLogoFileSelected);
+                byId('chkCropSquareLogo')?.addEventListener('change', handleCropSquareToggle);
                 byId('btnSaveLogoDraft').addEventListener('click', handleSaveLogoDraft);
                 byId('btnCancelLogoDraft').addEventListener('click', handleCancelLogoDraft);
                 byId('btnTriggerChangeLogo').addEventListener('click', triggerLogoUpload);
@@ -1308,10 +1575,23 @@
                     event.preventDefault();
                     event.returnValue = '';
                 });
+                window.addEventListener('pageshow', event => {
+                    if (event.persisted) {
+                        fetchProfileData();
+                    }
+                });
             }
+
+            const FLASH_SUCCESS = @json(session('success'));
+            const FLASH_ERROR = @json(session('error'));
 
             document.addEventListener('DOMContentLoaded', () => {
                 bindEvents();
+                if (FLASH_ERROR) {
+                    showAlert(FLASH_ERROR, 'error');
+                } else if (FLASH_SUCCESS) {
+                    showAlert(FLASH_SUCCESS, 'success');
+                }
                 fetchProfileData();
             });
         })();

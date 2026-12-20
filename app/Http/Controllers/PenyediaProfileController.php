@@ -23,12 +23,13 @@ class PenyediaProfileController extends Controller
     }
 
     /**
-     * Format waktu terakhir profil diperbarui dalam format ringkas dan mudah dibaca (PBI-07).
+     * Format waktu terakhir profil diperbarui dalam format ringkas berbahasa Indonesia (PBI-07).
+     * Mengembalikan null jika timestamp tidak tersedia agar tidak menampilkan waktu palsu.
      */
     private function formatUpdatedAt(PenyediaProfile $profile): ?string
     {
         return $profile->updated_at
-            ? $profile->updated_at->translatedFormat('d M Y, H:i')
+            ? $profile->updated_at->copy()->locale('id')->translatedFormat('d M Y, H:i')
             : null;
     }
 
@@ -129,6 +130,11 @@ class PenyediaProfileController extends Controller
                     'updated_at_formatted' => $this->formatUpdatedAt($profile),
                 ],
             ], 200);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,

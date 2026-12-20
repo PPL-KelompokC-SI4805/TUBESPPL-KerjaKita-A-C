@@ -43,6 +43,26 @@ class PenyediaProfileService
     }
 
     /**
+     * Hapus file logo lama dari disk public secara aman (PBI-09):
+     * hanya hapus jika file berada dalam direktori 'logo/' dan tidak lagi
+     * direferensikan oleh akun penyedia lain.
+     */
+    private function deleteFileIfUnused(?string $path, int $excludeProfileId): void
+    {
+        if (empty($path) || !str_starts_with($path, 'logo/')) {
+            return;
+        }
+
+        $stillUsedByAnother = PenyediaProfile::where('logo_path', $path)
+            ->where('id', '!=', $excludeProfileId)
+            ->exists();
+
+        if (!$stillUsedByAnother) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    /**
      * Unggah atau ganti logo organisasi secara aman (F-09 / PBI-09).
      * File baru disimpan terlebih dahulu dan DB diperbarui sebelum logo lama dihapus,
      * sehingga logo lama tetap tersedia apabila proses penggantian gagal.
@@ -70,7 +90,7 @@ class PenyediaProfileService
         }
 
         if ($oldPath && $oldPath !== $newPath) {
-            Storage::disk('public')->delete($oldPath);
+            $this->deleteFileIfUnused($oldPath, $profile->id);
         }
 
         $freshProfile = $profile->fresh();
@@ -82,7 +102,7 @@ class PenyediaProfileService
     }
 
     /**
-     * Hapus logo dari storage dan kosongkan kolom logo_path (F-09).
+     * Hapus logo dari storage (jika tidak dipakai akun lain) dan kosongkan kolom logo_path (F-09 / PBI-09).
      *
      * @throws \Exception  jika penyedia belum memiliki logo
      */
@@ -95,8 +115,13 @@ class PenyediaProfileService
         }
 
         $oldPath = $profile->logo_path;
-        $profile->update(['logo_path' => null]);
-        Storage::disk('public')->delete($oldPath);
+        $updated = $profile->update(['logo_path' => null]);
+
+        if (!$updated) {
+            throw new \RuntimeException('Gagal memperbarui data logo di database. File logo tetap dipertahankan.');
+        }
+
+        $this->deleteFileIfUnused($oldPath, $profile->id);
 
         return $profile->fresh();
     }

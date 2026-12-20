@@ -275,9 +275,11 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->tungguProfilDimuat($browser);
 
-            // Uji validasi input wajib nama_organisasi hanya berisi spasi dan website tidak valid
+            // Uji validasi input wajib nama_organisasi hanya berisi spasi, kontak salah, dan website tidak valid
             $browser->clear('#nama_organisasi')
                 ->type('#nama_organisasi', '     ')
+                ->clear('#kontak')
+                ->type('#kontak', 'abc-telepon')
                 ->clear('#website')
                 ->type('#website', 'bukan-url-valid')
                 ->click('#btnSaveProfile')
@@ -286,10 +288,16 @@ class PenyediaProfilTest extends DuskTestCase
                     15
                 )
                 ->assertSeeIn('#alertMessage', 'Mohon periksa kembali kolom input formulir Anda.')
-                ->assertSeeIn('#err_nama_organisasi', 'Nama organisasi wajib diisi.')
+                ->assertSeeIn('#err_nama_organisasi', 'Nama organisasi wajib diisi')
+                ->assertSeeIn('#err_kontak', 'Format kontak tidak valid')
                 ->assertSeeIn('#err_website', 'Website harus berupa URL yang valid')
                 // Input pengguna tetap dipertahankan saat validasi gagal
-                ->assertInputValue('#website', 'bukan-url-valid');
+                ->assertInputValue('#kontak', 'abc-telepon')
+                ->assertInputValue('#website', 'bukan-url-valid')
+                // Tombol Batalkan Perubahan mengembalikan form ke data tersimpan
+                ->click('#btnResetChanges')
+                ->assertInputValue('#nama_organisasi', 'PT Validasi Website')
+                ->assertInputValue('#website', 'https://valid.test');
         });
 
         // Nilai di database tidak berubah
@@ -428,6 +436,7 @@ class PenyediaProfilTest extends DuskTestCase
 
         $profil = PenyediaProfileFactory::new()->create([
             'nama_organisasi' => 'PT Deskripsi Panjang',
+            'kontak'          => '081234567899',
             'deskripsi'       => $deskripsiPanjang,
         ]);
 
@@ -439,7 +448,14 @@ class PenyediaProfilTest extends DuskTestCase
 
             $browser->assertSeeIn('#profileLastUpdated', 'Terakhir diperbarui:')
                 ->assertSeeIn('#previewLastUpdated', 'Terakhir diperbarui:')
-                ->assertPresent('#btnFocusEditForm');
+                ->assertPresent('#btnFocusEditForm')
+                ->assertSeeIn('#previewKontak', '081234567899')
+                ->assertSeeIn('#previewEmail', $profil->user->email);
+
+            // Tombol Salin kontak tampil dan memberikan umpan balik "Tersalin"
+            $this->assertFalse($this->isHidden($browser, '#btnCopyKontak'));
+            $browser->click('#btnCopyKontak')
+                ->waitForTextIn('#btnCopyKontak', 'Tersalin', 5);
 
             // Tombol Baca selengkapnya tampil untuk deskripsi panjang dan dapat di-toggle
             $this->assertFalse($this->isHidden($browser, '#btnTogglePreviewDeskripsi'));
@@ -491,6 +507,10 @@ class PenyediaProfilTest extends DuskTestCase
             $this->assertTrue($this->isHidden($browser, '#deleteLogoModal'));
             $this->assertTrue($this->isHidden($browser, '#logoActiveState'));
             $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
+            $browser->assertSeeIn('#logoDefaultInfo', 'Logo Default KerjaKita');
+
+            $defaultSrc = (string) $browser->script("return document.getElementById('logoDefaultPreview').getAttribute('src') || '';")[0];
+            $this->assertStringContainsString('images/kerjakita-icon.png', $defaultSrc);
         });
 
         $this->assertNull($profil->fresh()->logo_path);
@@ -633,10 +653,11 @@ class PenyediaProfilTest extends DuskTestCase
         $mahasiswa = MahasiswaProfileFactory::new()->create();
 
         $this->browse(function (Browser $browser) use ($profil, $mahasiswa, $storagePath) {
-            // 1. Cek konsistensi di Dashboard Penyedia
+            // 1. Cek konsistensi di Dashboard Penyedia (navbar, hero banner, dan kartu profil)
             $browser->loginAs($profil->user)
                 ->visit('/dashboard')
-                ->assertSee('PT Harmoni Digital')
+                ->assertSeeIn('nav', 'PT Harmoni Digital')
+                ->assertSeeIn('h1', 'PT Harmoni Digital')
                 ->assertSee('AI & Data Science')
                 ->assertSee('Bandung');
 
@@ -655,5 +676,166 @@ class PenyediaProfilTest extends DuskTestCase
             $detailLogoSrc = (string) $browser->script("return document.getElementById('detailCompanyLogo').getAttribute('src') || '';")[0];
             $this->assertStringContainsString($storagePath, $detailLogoSrc);
         });
+    }
+
+    public function test_pbi09_crop_persegi_dan_logo_lama_tetap_tampil_saat_penggantian_gagal(): void
+    {
+        $logoLamaPath = 'logo/dusk_lama_' . uniqid() . '.png';
+        $tmpLama = $this->buatFilePngSementara('lama_', 120, 120);
+        Storage::disk('public')->put($logoLamaPath, file_get_contents($tmpLama));
+        $this->uploadedPaths[] = $logoLamaPath;
+
+        $profil = PenyediaProfileFactory::new()->denganLogo($logoLamaPath)->create([
+            'nama_organisasi' => 'PT Uji Crop Logo',
+        ]);
+
+        // Gambar persegi panjang 200x100 agar opsi crop rasio 1:1 muncul
+        $logoPersegiPanjang = $this->buatFilePngSementara('rect_', 200, 100);
+
+        $this->browse(function (Browser $browser) use ($profil, $logoPersegiPanjang, $logoLamaPath) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            $browser->attach('#logoFileInput', $logoPersegiPanjang)
+                ->waitUntil("!document.getElementById('logoDraftState').classList.contains('hidden')", 10)
+                ->assertSeeIn('#logoDraftMeta', '200×100 px')
+                ->assertSeeIn('#logoDraftShapePreview', 'Persegi')
+                ->assertSeeIn('#logoDraftShapePreview', 'Lingkaran');
+
+            // Pratinjau persegi & lingkaran memakai object-contain agar rasio gambar terjaga
+            $draftShapeFits = $browser->script("return [
+                getComputedStyle(document.getElementById('logoDraftSquarePreview')).objectFit,
+                getComputedStyle(document.getElementById('logoDraftCirclePreview')).objectFit
+            ];")[0];
+            $this->assertSame(['contain', 'contain'], $draftShapeFits);
+
+            // Opsi crop 1:1 tampil karena gambar tidak persegi
+            $this->assertFalse($this->isHidden($browser, '#logoCropToggleWrap'));
+
+            // Centang crop 1:1 -> dimensi draft berubah menjadi 100×100 px
+            $browser->check('#chkCropSquareLogo')
+                ->waitUntil("document.getElementById('logoDraftMeta').textContent.includes('100×100 px')", 10)
+                ->assertSeeIn('#logoDraftMeta', '1:1');
+
+            // Simulasikan kegagalan server saat mengganti logo -> error jelas tampil & logo lama tetap tersedia
+            $browser->script("window.__origAxiosLogo = axios.create; axios.create = () => ({ post: () => Promise.reject({ response: { data: { message: 'Server penyimpanan sibuk.' } } }) });");
+
+            $browser->click('#btnSaveLogoDraft')
+                ->waitUntil("!document.getElementById('logoActiveState').classList.contains('hidden')", 15)
+                ->assertSeeIn('#alertMessage', 'Server penyimpanan sibuk.');
+
+            $browser->script("axios.create = window.__origAxiosLogo;");
+
+            $previewSrc = (string) $browser->script("return document.getElementById('logoPreview').getAttribute('src') || '';")[0];
+            $activeSquareSrc = (string) $browser->script("return document.getElementById('logoActiveSquarePreview').getAttribute('src') || '';")[0];
+            $activeCircleSrc = (string) $browser->script("return document.getElementById('logoActiveCirclePreview').getAttribute('src') || '';")[0];
+            $this->assertStringContainsString($logoLamaPath, $previewSrc);
+            $this->assertStringContainsString($logoLamaPath, $activeSquareSrc);
+            $this->assertStringContainsString($logoLamaPath, $activeCircleSrc);
+        });
+
+        $this->assertSame($logoLamaPath, $profil->fresh()->logo_path);
+        $this->assertTrue(Storage::disk('public')->exists($logoLamaPath));
+    }
+
+    public function test_pbi07_empty_state_preview_dan_responsif_desktop_tablet_mobile(): void
+    {
+        $profil = PenyediaProfileFactory::new()->minimal()->create([
+            'nama_organisasi' => 'PT Mitra Responsif Nusantara Indonesia Jaya',
+            'logo_path'       => null,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            // Profil kosong menampilkan pesan informatif (bukan error) di pratinjau
+            $this->assertFalse($this->isHidden($browser, '#previewEmptyInfoNotice'));
+            $browser->assertSeeIn('#previewEmptyInfoNotice', 'Belum ada informasi lengkap profil organisasi.');
+
+            // Uji tata letak responsif tanpa horizontal overflow di desktop, tablet, dan smartphone
+            foreach ([[1280, 900], [768, 1024], [375, 812]] as [$width, $height]) {
+                $browser->resize($width, $height);
+                $overflow = (int) $browser->script('return document.documentElement.scrollWidth - document.documentElement.clientWidth;')[0];
+                $this->assertLessThanOrEqual(
+                    1,
+                    $overflow,
+                    "Halaman tidak boleh memiliki horizontal overflow pada ukuran layar {$width}x{$height} (selisih: {$overflow}px)"
+                );
+            }
+
+            // Kembalikan ukuran desktop dan pastikan notice kosong hilang saat data mulai dilengkapi
+            $browser->resize(1280, 900)
+                ->type('#kota', 'Bandung');
+            $this->assertTrue($this->isHidden($browser, '#previewEmptyInfoNotice'));
+        });
+    }
+
+    public function test_pbi08_counter_batas_karakter_simpan_gagal_dan_navigasi_tanpa_peringatan(): void
+    {
+        $profil = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Uji Karakter',
+            'kota'            => 'Bandung',
+            'deskripsi'       => 'Deskripsi awal organisasi.',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            // Counter nama organisasi tampil sesuai panjang teks awal
+            $browser->assertSeeIn('#namaOrganisasiCounter', strlen('PT Uji Karakter') . ' / 255 karakter');
+
+            // Uji melebihi batas 255 karakter pada nama organisasi dan 2000 karakter pada deskripsi
+            $browser->script("
+                const namaEl = document.getElementById('nama_organisasi');
+                namaEl.value = 'A'.repeat(260);
+                namaEl.dispatchEvent(new Event('input', { bubbles: true }));
+
+                const descEl = document.getElementById('deskripsi');
+                descEl.value = 'B'.repeat(2005);
+                descEl.dispatchEvent(new Event('input', { bubbles: true }));
+            ");
+
+            $browser->assertSeeIn('#namaOrganisasiCounter', '260 / 255 karakter')
+                ->assertSeeIn('#err_nama_organisasi', 'Nama organisasi maksimal 255 karakter.')
+                ->assertSeeIn('#deskripsiCounter', '2005 / 2000 karakter')
+                ->assertSeeIn('#err_deskripsi', 'Deskripsi maksimal 2000 karakter.');
+
+            // Batalkan perubahan mengembalikan nilai dan counter ke data awal
+            $browser->click('#btnResetChanges')
+                ->assertInputValue('#nama_organisasi', 'PT Uji Karakter')
+                ->assertSeeIn('#namaOrganisasiCounter', strlen('PT Uji Karakter') . ' / 255 karakter');
+
+            // Simulasikan kegagalan simpan dari server -> error tampil dan input pengguna tetap dipertahankan
+            $browser->clear('#kota')
+                ->type('#kota', 'Semarang')
+                ->script("window.__origAxiosSave = axios.create; axios.create = () => ({ put: () => Promise.reject({ response: { status: 500, data: { message: 'Gagal menyimpan ke server.' } } }) });");
+
+            $browser->click('#btnSaveProfile')
+                ->click('#btnConfirmSaveProfile')
+                ->waitUntil("!document.getElementById('alertContainer').classList.contains('hidden')", 15)
+                ->assertSeeIn('#alertMessage', 'Gagal menyimpan ke server.')
+                ->assertInputValue('#kota', 'Semarang');
+
+            $browser->script("axios.create = window.__origAxiosSave;");
+
+            // Batalkan perubahan -> tidak ada perubahan tersisa -> klik Kembali ke Dashboard langsung pindah TANPA modal peringatan
+            $browser->click('#btnResetChanges');
+            $this->assertTrue($this->isHidden($browser, '#unsavedBadge'));
+
+            $browser->clickLink('← Kembali ke Dashboard')
+                ->waitForRoute('dashboard')
+                ->assertRouteIs('dashboard');
+        });
+
+        // Database tetap utuh karena gagal simpan dan dibatalkan
+        $this->assertSame('Bandung', $profil->fresh()->kota);
     }
 }

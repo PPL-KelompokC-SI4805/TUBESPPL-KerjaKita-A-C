@@ -1,10 +1,10 @@
 @php
     $cardShellClass = 'overflow-hidden bg-gradient-to-br from-white via-blue-50/35 to-indigo-50/45 rounded-3xl border border-blue-100/90 shadow-md shadow-blue-900/5';
-    $cardHeaderClass = 'px-6 pt-5 pb-4 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-indigo-50/60 border-b border-blue-100/80';
+    $cardHeaderClass = 'px-4 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-indigo-50/60 border-b border-blue-100/80';
 @endphp
 
 <!-- PANEL KANAN: Kelola Logo, Kelengkapan Profil, Pratinjau & Tips -->
-<div class="lg:col-span-5 space-y-6">
+<div class="lg:col-span-5 space-y-6 min-w-0">
 
     <!-- 1. Kartu Kelola Logo -->
     <div class="{{ $cardShellClass }}">
@@ -33,6 +33,27 @@
                     </span>
                     <img id="logoDraftPreview" src="" alt="Pratinjau logo sebelum disimpan" class="max-h-36 max-w-full rounded-xl object-contain bg-white p-1.5 border border-slate-200 shadow-sm">
                     <p id="logoDraftMeta" class="text-[11px] text-slate-600 font-medium text-center truncate max-w-full"></p>
+                    <label id="logoCropToggleWrap" class="hidden inline-flex items-center gap-2 text-[11px] font-semibold text-blue-800 bg-white/90 px-3 py-1.5 rounded-xl border border-blue-200 cursor-pointer select-none">
+                        <input type="checkbox" id="chkCropSquareLogo" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span>Potong rasio 1:1 (Persegi)</span>
+                    </label>
+                    <div id="logoDraftShapePreview" class="w-full pt-2.5 mt-0.5 border-t border-blue-200/70">
+                        <p class="text-[10px] font-semibold text-slate-500 text-center mb-2">Pratinjau Bentuk Logo</p>
+                        <div class="flex items-center justify-center gap-6">
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="w-12 h-12 rounded-xl bg-white border border-blue-200 p-1 flex items-center justify-center overflow-hidden shadow-xs">
+                                    <img id="logoDraftSquarePreview" src="" alt="Pratinjau logo bentuk persegi" class="w-full h-full object-contain">
+                                </div>
+                                <span class="text-[10px] text-slate-500">Persegi</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="w-12 h-12 rounded-full bg-white border border-blue-200 p-1 flex items-center justify-center overflow-hidden shadow-xs">
+                                    <img id="logoDraftCirclePreview" src="" alt="Pratinjau logo bentuk lingkaran" class="w-full h-full object-contain">
+                                </div>
+                                <span class="text-[10px] text-slate-500">Lingkaran</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -50,10 +71,31 @@
 
             <!-- Status 2: Logo Tersimpan & Aktif -->
             <div id="logoActiveState" data-logo-drop-target class="hidden space-y-4 rounded-2xl transition">
-                <div class="p-4 rounded-2xl bg-white/90 border border-blue-100 flex items-center justify-center shadow-sm">
+                <div class="p-4 rounded-2xl bg-white/90 border border-blue-100 flex flex-col items-center justify-center gap-3 shadow-sm">
                     <img id="logoPreview" src="" alt="Logo organisasi"
                         onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
                         class="max-h-36 max-w-full rounded-xl object-contain">
+                    <div id="logoActiveShapePreview" class="w-full pt-2.5 border-t border-slate-100">
+                        <p class="text-[10px] font-semibold text-slate-500 text-center mb-2">Tampilan Bentuk Logo</p>
+                        <div class="flex items-center justify-center gap-6">
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="w-11 h-11 rounded-xl bg-slate-50 border border-blue-100 p-1 flex items-center justify-center overflow-hidden">
+                                    <img id="logoActiveSquarePreview" src="" alt="Tampilan logo bentuk persegi"
+                                        onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
+                                        class="w-full h-full object-contain">
+                                </div>
+                                <span class="text-[10px] text-slate-500">Persegi</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="w-11 h-11 rounded-full bg-slate-50 border border-blue-100 p-1 flex items-center justify-center overflow-hidden">
+                                    <img id="logoActiveCirclePreview" src="" alt="Tampilan logo bentuk lingkaran"
+                                        onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
+                                        class="w-full h-full object-contain">
+                                </div>
+                                <span class="text-[10px] text-slate-500">Lingkaran</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <p class="text-[11px] text-slate-500 text-center">Seret &amp; lepas gambar baru ke area ini atau klik Ganti Logo.</p>
 
@@ -70,8 +112,17 @@
                 </div>
             </div>
 
-            <!-- Status 3: Belum Ada Logo (Dropzone Drag & Drop) -->
-            <div id="logoEmptyState" class="space-y-4">
+            <!-- Status 3: Belum Ada Logo (Logo Default KerjaKita & Dropzone Drag & Drop) -->
+            <div id="logoEmptyState" class="space-y-3.5">
+                <div id="logoDefaultInfo" class="flex items-center gap-3 p-3 rounded-2xl bg-white/90 border border-blue-100 shadow-xs">
+                    <div class="w-11 h-11 rounded-xl bg-blue-50/70 border border-blue-100 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img id="logoDefaultPreview" src="{{ asset('images/kerjakita-icon.png') }}" alt="Logo default KerjaKita" class="w-full h-full object-contain">
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800">Logo Default KerjaKita</p>
+                        <p class="text-[11px] text-slate-500 leading-snug mt-0.5">Tampil pada lowongan hingga Anda mengunggah logo organisasi.</p>
+                    </div>
+                </div>
                 <div id="logoDropzone" data-logo-drop-target role="button" tabindex="0" aria-label="Seret dan lepas atau pilih file gambar logo organisasi berformat JPG atau PNG maksimal 2 MB"
                     class="border-2 border-dashed border-blue-200/90 hover:border-blue-400 bg-white/85 hover:bg-blue-50/60 rounded-2xl p-6 text-center cursor-pointer transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-105 transition">
@@ -105,14 +156,14 @@
     <!-- 2. Kartu Indikator Kelengkapan Profil -->
     <div id="profileCompletenessCard" class="{{ $cardShellClass }}">
         <div class="h-1 w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-500"></div>
-        <div class="{{ $cardHeaderClass }} flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3">
+        <div class="{{ $cardHeaderClass }} flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <h2 class="text-base font-bold text-slate-900">Kelengkapan Profil</h2>
                     <p class="text-[11px] text-slate-500 mt-0.5">Diperbarui otomatis berdasarkan data aktual Anda.</p>
                 </div>
@@ -122,7 +173,7 @@
             </span>
         </div>
 
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="bg-white/90 rounded-2xl p-4 border border-blue-100/70 shadow-sm mb-4">
                 <div class="flex items-baseline justify-between mb-2">
                     <div class="flex items-baseline gap-2">
@@ -146,15 +197,15 @@
     <!-- 3. Kartu Pratinjau Profil Organisasi (Real-time) -->
     <div id="profilePreviewCard" class="{{ $cardShellClass }}">
         <div class="h-1 w-full bg-gradient-to-r from-indigo-500 via-blue-600 to-cyan-500"></div>
-        <div class="{{ $cardHeaderClass }} flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
+        <div class="{{ $cardHeaderClass }} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/20">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                     </svg>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <h2 class="text-base font-bold text-slate-900">Pratinjau Profil Organisasi</h2>
                     <p class="text-[11px] text-slate-500 mt-0.5">Tampilan ringkas yang dilihat mahasiswa.</p>
                 </div>
@@ -165,7 +216,7 @@
             </span>
         </div>
 
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="rounded-2xl bg-white/95 border border-blue-100/80 p-4 space-y-3.5 shadow-sm">
                 <div class="flex items-start gap-3.5">
                     <!-- Logo Organisasi (atau Inisial Placeholder jika belum unggah logo) -->
@@ -180,7 +231,7 @@
 
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <h3 id="previewNamaOrganisasi" class="text-sm font-bold text-slate-900 truncate">
+                            <h3 id="previewNamaOrganisasi" class="text-sm font-bold text-slate-900 truncate max-w-full">
                                 Nama organisasi belum diisi
                             </h3>
                             <span id="previewVerificationBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200">
@@ -190,7 +241,7 @@
                         <p id="previewBidangUsaha" class="text-xs font-medium text-blue-600 mt-0.5 truncate">
                             Bidang usaha belum diisi
                         </p>
-                        <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600 min-w-0">
                             <svg id="previewLokasiIcon" class="w-3.5 h-3.5 text-slate-500 shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -198,6 +249,10 @@
                             <span id="previewLokasi" class="truncate italic text-slate-500">Lokasi belum diisi</span>
                         </div>
                     </div>
+                </div>
+
+                <div id="previewEmptyInfoNotice" class="hidden rounded-xl bg-blue-50/75 border border-blue-100 px-3 py-2 text-[11px] text-blue-800 leading-relaxed">
+                    Belum ada informasi lengkap profil organisasi. Lengkapi detail di formulir agar mahasiswa dapat mengenal organisasi Anda.
                 </div>
 
                 <p id="previewVerificationNote" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed"></p>
@@ -212,13 +267,45 @@
                     </button>
                 </div>
 
-                <div id="previewWebsiteWrapper" class="hidden pt-2 border-t border-blue-100/70 flex items-center gap-1.5 text-xs">
-                    <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                    </svg>
-                    <a id="previewWebsiteLink" href="#" target="_blank" rel="noopener noreferrer"
-                       class="text-blue-600 hover:underline font-medium truncate"></a>
-                    <span id="previewWebsiteText" class="hidden text-slate-600 font-medium truncate"></span>
+                <!-- Kelompok Kontak & Tautan Organisasi (PBI-07) -->
+                <div class="pt-3 border-t border-blue-100/70 space-y-2 text-xs">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kontak &amp; Tautan</p>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                            <span id="previewKontak" class="truncate italic text-slate-500">Kontak belum diisi</span>
+                        </div>
+                        <button type="button" id="btnCopyKontak" aria-label="Salin nomor kontak organisasi"
+                            class="hidden shrink-0 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[10px] font-bold border border-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                            Salin
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                            <span id="previewEmail" class="truncate text-slate-600">-</span>
+                        </div>
+                        <button type="button" id="btnCopyEmail" aria-label="Salin alamat email organisasi"
+                            class="hidden shrink-0 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[10px] font-bold border border-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                            Salin
+                        </button>
+                    </div>
+
+                    <div id="previewWebsiteWrapper" class="flex items-center gap-1.5 min-w-0">
+                        <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                        </svg>
+                        <a id="previewWebsiteLink" href="#" target="_blank" rel="noopener noreferrer"
+                           class="hidden text-blue-600 hover:underline font-medium truncate"></a>
+                        <span id="previewWebsiteText" class="hidden text-slate-600 font-medium truncate"></span>
+                        <span id="previewWebsiteEmpty" class="italic text-slate-500 truncate">Website belum diisi</span>
+                    </div>
                 </div>
 
                 <div class="pt-2.5 border-t border-blue-100/70 flex flex-wrap items-center justify-between gap-2">
