@@ -146,6 +146,21 @@
                         </strong>
                     </div>
 
+                    <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl sm:col-span-2 flex items-center justify-between gap-4">
+                        <div>
+                            <span class="block text-[11px] font-semibold text-indigo-600 mb-1">
+                                Jumlah Pelamar Masuk
+                            </span>
+                            <strong class="text-sm font-bold text-slate-800">
+                                {{ (int) ($lowongan->jumlah_pelamar ?? 0) }} Pelamar
+                            </strong>
+                        </div>
+                        <a href="{{ route('penyedia.lowongan.pelamar', $lowongan->id) }}"
+                           class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition whitespace-nowrap">
+                            Tinjau Pelamar &rarr;
+                        </a>
+                    </div>
+
                 </div>
             </div>
 
@@ -211,7 +226,7 @@
 
                 <a href="{{ route('penyedia.lowongan.pelamar', $lowongan->id) }}"
                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                    Lihat Pelamar
+                    Lihat Pelamar ({{ (int) ($lowongan->jumlah_pelamar ?? 0) }})
                 </a>
 
                 <a href="{{ route('penyedia.lowongan.edit', $lowongan->id) }}"

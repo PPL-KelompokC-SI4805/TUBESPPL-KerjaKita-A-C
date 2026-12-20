@@ -7,6 +7,7 @@ use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\LowonganTersimpan;
 use App\Models\MahasiswaProfile;
+use App\Models\PenyediaProfile;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +66,54 @@ class LowonganService
                     route('mahasiswa.lowongan', ['lowongan_id' => $job->id])
                 );
             });
+    }
+
+    /**
+     * Mengambil ringkasan jumlah pelamar dan status lowongan untuk dashboard penyedia.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRingkasanPelamarPenyedia(PenyediaProfile $penyedia): array
+    {
+        Lowongan::tutupKedaluwarsa($penyedia->id);
+
+        $lowonganList = $penyedia->lowongan()
+            ->with('penyedia:id,nama_organisasi')
+            ->withJumlahPelamar()
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        $statusCounts = Lamaran::query()
+            ->whereHas('lowongan', fn (Builder $q) => $q->where('penyedia_id', $penyedia->id))
+            ->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN)
+            ->selectRaw('status_lamaran, COUNT(*) as jumlah')
+            ->groupBy('status_lamaran')
+            ->pluck('jumlah', 'status_lamaran');
+
+        $pelamarPerLowongan = $lowonganList->map(function (Lowongan $job) {
+            return [
+                'id'              => $job->id,
+                'judul_posisi'    => $job->judul_posisi,
+                'nama_perusahaan' => $job->namaPerusahaanTampil(),
+                'status_aktif'    => (bool) $job->status_aktif,
+                'jumlah_pelamar'  => (int) ($job->jumlah_pelamar ?? 0),
+                'pelamar_url'     => route('penyedia.lowongan.pelamar', $job->id),
+            ];
+        })->values()->all();
+
+        $totalPelamar = (int) $statusCounts->sum();
+
+        return [
+            'total_lowongan'       => $lowonganList->count(),
+            'lowongan_aktif'       => $lowonganList->where('status_aktif', true)->count(),
+            'lowongan_ditutup'     => $lowonganList->where('status_aktif', false)->count(),
+            'total_pelamar'        => $totalPelamar,
+            'pelamar_terkirim'     => (int) ($statusCounts->get(Lamaran::STATUS_TERKIRIM, 0)),
+            'pelamar_ditinjau'     => (int) ($statusCounts->get(Lamaran::STATUS_DITINJAU, 0)),
+            'pelamar_diterima'     => (int) ($statusCounts->get(Lamaran::STATUS_DITERIMA, 0)),
+            'pelamar_per_lowongan' => $pelamarPerLowongan,
+        ];
     }
 
     /**

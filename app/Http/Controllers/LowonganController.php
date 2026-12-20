@@ -71,9 +71,15 @@ class LowonganController extends Controller
 
         Lowongan::tutupKedaluwarsa($penyedia->id);
 
-        $lowongan = $penyedia->lowongan()->latest()->get();
+        $lowongan = $penyedia->lowongan()
+            ->with('kategori')
+            ->withJumlahPelamar()
+            ->latest()
+            ->get();
 
-        return view('penyedia.lowongan-index', compact('lowongan'));
+        $totalPelamarMasuk = (int) $lowongan->sum('jumlah_pelamar');
+
+        return view('penyedia.lowongan-index', compact('lowongan', 'totalPelamarMasuk'));
     }
 
     /**
@@ -104,6 +110,7 @@ class LowonganController extends Controller
 
         $lowongan = $penyedia->lowongan()
             ->with('kategori')
+            ->withJumlahPelamar()
             ->findOrFail($id);
 
         return view('penyedia.lowongan-detail', compact('lowongan'));
@@ -135,6 +142,37 @@ class LowonganController extends Controller
             'success' => true,
             'message' => 'Daftar lowongan terbaru berhasil diambil.',
             'data' => $lowongan,
+        ], 200);
+    }
+
+    /**
+     * Mengambil ringkasan jumlah pelamar masuk untuk auto-update dashboard penyedia.
+     */
+    public function ringkasanPelamarPenyedia(): JsonResponse
+    {
+        $penyedia = auth()->user()->penyediaProfile;
+
+        if (!$penyedia) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Ringkasan pelamar penyedia berhasil diambil.',
+                'data' => [
+                    'total_lowongan'       => 0,
+                    'lowongan_aktif'       => 0,
+                    'lowongan_ditutup'     => 0,
+                    'total_pelamar'        => 0,
+                    'pelamar_terkirim'     => 0,
+                    'pelamar_ditinjau'     => 0,
+                    'pelamar_diterima'     => 0,
+                    'pelamar_per_lowongan' => [],
+                ],
+            ], 200);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ringkasan pelamar penyedia berhasil diambil.',
+            'data' => $this->service->getRingkasanPelamarPenyedia($penyedia),
         ], 200);
     }
 

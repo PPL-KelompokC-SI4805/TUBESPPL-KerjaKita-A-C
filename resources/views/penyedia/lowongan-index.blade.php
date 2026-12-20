@@ -67,10 +67,16 @@
                 </p>
             </div>
 
-            <a href="{{ route('penyedia.lowongan.create') }}"
-               class="inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm shadow-blue-500/20 transition whitespace-nowrap">
-                + Tambah Lowongan
-            </a>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold whitespace-nowrap">
+                    Total Pelamar Masuk: {{ $totalPelamarMasuk ?? $lowongan->sum('jumlah_pelamar') }} Pelamar
+                </span>
+
+                <a href="{{ route('penyedia.lowongan.create') }}"
+                   class="inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm shadow-blue-500/20 transition whitespace-nowrap">
+                    + Tambah Lowongan
+                </a>
+            </div>
         </div>
 
         @if (session('success'))
@@ -120,6 +126,7 @@
                                 <th class="py-3.5 px-5">Jenis Pekerjaan</th>
                                 <th class="py-3.5 px-5">Lokasi</th>
                                 <th class="py-3.5 px-5">Periode Pendaftaran</th>
+                                <th class="py-3.5 px-5">Pelamar</th>
                                 <th class="py-3.5 px-5">Status</th>
                                 <th class="py-3.5 px-5 text-right">Aksi</th>
                             </tr>
@@ -162,6 +169,15 @@
                                         <div class="text-[11px] text-slate-500 mt-1">
                                             Deadline: {{ $item->formatTanggal('tanggal_deadline') }}
                                         </div>
+                                    </td>
+
+                                    <!-- Jumlah Pelamar -->
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        @php $jumlahPelamar = (int) ($item->jumlah_pelamar ?? 0); @endphp
+                                        <a href="{{ route('penyedia.lowongan.pelamar', $item->id) }}"
+                                           class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold transition {{ $jumlahPelamar > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100' : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200' }}">
+                                            {{ $jumlahPelamar }} Pelamar
+                                        </a>
                                     </td>
 
                                     <!-- Status -->

@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         $user = Auth::user();
         $dashboardData = null;
+        $penyediaDashboardData = null;
 
         if ($user->role === 'mahasiswa') {
             $profile = \App\Models\MahasiswaProfile::firstOrCreate(['user_id' => $user->id]);
@@ -91,10 +92,25 @@ Route::middleware('auth')->group(function () {
                 'lamaran_terbaru'  => $lamaranTerbaru,
                 'lowongan_terbaru' => $lowonganTerbaru,
             ];
+        } elseif ($user->role === 'penyedia') {
+            $penyediaProfile = $user->penyediaProfile;
+            $penyediaDashboardData = $penyediaProfile
+                ? app(\App\Services\LowonganService::class)->getRingkasanPelamarPenyedia($penyediaProfile)
+                : [
+                    'total_lowongan'       => 0,
+                    'lowongan_aktif'       => 0,
+                    'lowongan_ditutup'     => 0,
+                    'total_pelamar'        => 0,
+                    'pelamar_terkirim'     => 0,
+                    'pelamar_ditinjau'     => 0,
+                    'pelamar_diterima'     => 0,
+                    'pelamar_per_lowongan' => [],
+                ];
         }
 
         return view('dashboard', [
-            'dashboardData' => $dashboardData,
+            'dashboardData'         => $dashboardData,
+            'penyediaDashboardData' => $penyediaDashboardData,
         ]);
     })->name('dashboard');
 
@@ -157,6 +173,9 @@ Route::middleware('auth')->group(function () {
                 'lowongan' => $lowongan,
             ]);
         })->name('lowongan.pelamar');
+
+        Route::get('/pelamar/ringkasan', [LowonganController::class, 'ringkasanPelamarPenyedia'])
+            ->name('pelamar.ringkasan');
     });
 
     // M3: Profil Penyedia & Kelola Logo (F-07, F-08, F-09)

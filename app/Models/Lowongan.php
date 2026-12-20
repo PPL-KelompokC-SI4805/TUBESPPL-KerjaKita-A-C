@@ -107,6 +107,16 @@ class Lowongan extends Model
     }
 
     /**
+     * Scope untuk menghitung jumlah pelamar aktif (mengecualikan lamaran Dibatalkan).
+     */
+    public function scopeWithJumlahPelamar(Builder $query): Builder
+    {
+        return $query->withCount([
+            'lamaran as jumlah_pelamar' => fn (Builder $q) => $q->where('status_lamaran', '!=', Lamaran::STATUS_DIBATALKAN),
+        ]);
+    }
+
+    /**
      * Scope untuk mengambil lowongan aktif yang belum melewati deadline.
      */
     public function scopeAktif(Builder $query): Builder
