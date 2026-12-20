@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\KategoriLowongan;
 use App\Models\Lowongan;
+use App\Models\LowonganTersimpan;
 use App\Models\PenyediaProfile;
 use Database\Factories\MahasiswaProfileFactory;
 use Database\Factories\PenyediaProfileFactory;
@@ -615,6 +616,84 @@ class TanggalDeadlineLowonganTest extends DuskTestCase
                 ->assertSeeIn("#job-card-{$lowonganTanpaMulai->id}", "Deadline: {$labelDeadlineKedua}")
                 ->assertSeeIn('#detailTanggalMulai', 'Belum ditentukan')
                 ->assertSeeIn('#detailTanggalDeadline', $labelDeadlineKedua);
+        });
+    }
+
+    /**
+     * Memastikan lowongan yang tanggal mulai pendaftarannya di masa depan menampilkan
+     * status "Belum Dibuka" yang berbeda dari lowongan aktif di dashboard, daftar lowongan,
+     * dan halaman lowongan tersimpan mahasiswa.
+     */
+    public function test_pelamar_melihat_status_belum_dibuka_berbeda_dengan_lowongan_aktif(): void
+    {
+        [$penyedia, $kategori] = $this->buatPenyediaDenganKategori();
+        $mahasiswa = MahasiswaProfileFactory::new()->lengkap()->create();
+
+        $tanggalMulaiDepan = now()->addDays(5)->toDateString();
+        $tanggalDeadlineDepan = now()->addDays(30)->toDateString();
+
+        $lowonganBelumDibuka = Lowongan::factory()->create([
+            'penyedia_id'               => $penyedia->id,
+            'kategori_id'               => $kategori->id,
+            'judul_posisi'              => 'Mobile Engineer Intern (Belum Dibuka)',
+            'tanggal_mulai_pendaftaran' => $tanggalMulaiDepan,
+            'tanggal_deadline'          => $tanggalDeadlineDepan,
+            'status_aktif'              => true,
+        ]);
+
+        $lowonganAktif = Lowongan::factory()->create([
+            'penyedia_id'               => $penyedia->id,
+            'kategori_id'               => $kategori->id,
+            'judul_posisi'              => 'Backend Engineer Intern (Aktif)',
+            'tanggal_mulai_pendaftaran' => now()->subDay()->toDateString(),
+            'tanggal_deadline'          => $tanggalDeadlineDepan,
+            'status_aktif'              => true,
+        ]);
+
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswa->id,
+            'lowongan_id'  => $lowonganBelumDibuka->id,
+        ]);
+
+        LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswa->id,
+            'lowongan_id'  => $lowonganAktif->id,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($mahasiswa, $lowonganBelumDibuka, $lowonganAktif) {
+            // 1. Dashboard Mahasiswa membedakan badge dan tombol aksi
+            $browser->loginAs($mahasiswa->user)
+                ->visit('/dashboard')
+                ->waitFor('@list-lowongan-terbaru')
+                ->assertSeeIn("div[data-lowongan-id=\"{$lowonganBelumDibuka->id}\"]", 'Belum Dibuka')
+                ->assertSeeIn("div[data-lowongan-id=\"{$lowonganBelumDibuka->id}\"]", 'Lihat Detail →')
+                ->assertSeeIn("div[data-lowongan-id=\"{$lowonganAktif->id}\"]", 'Pendaftaran Aktif')
+                ->assertSeeIn("div[data-lowongan-id=\"{$lowonganAktif->id}\"]", 'Lihat Detail / Lamar →')
+
+                // 2. Halaman Eksplorasi Lowongan Mahasiswa membedakan kartu dan panel detail
+                ->visit('/mahasiswa/lowongan')
+                ->waitFor("#job-card-{$lowonganBelumDibuka->id}")
+                ->waitFor("#job-card-{$lowonganAktif->id}")
+                ->assertSeeIn("#job-card-{$lowonganBelumDibuka->id}", 'Belum Dibuka')
+                ->assertDontSeeIn("#job-card-{$lowonganAktif->id}", 'Belum Dibuka')
+                ->assertSeeIn("#job-card-{$lowonganAktif->id}", 'Aktif')
+                ->click("#job-card-{$lowonganBelumDibuka->id}")
+                ->waitForTextIn('#detailJobTitle', 'Mobile Engineer Intern (Belum Dibuka)')
+                ->assertSeeIn('#detailStatusText', 'Belum Dibuka')
+                ->assertSeeIn('#btnApplyNowText', 'Pendaftaran Belum Dibuka')
+                ->click("#job-card-{$lowonganAktif->id}")
+                ->waitForTextIn('#detailJobTitle', 'Backend Engineer Intern (Aktif)')
+                ->assertSeeIn('#detailStatusText', 'Pendaftaran Aktif')
+                ->assertSeeIn('#btnApplyNowText', 'Ajukan Lamaran Sekarang')
+
+                // 3. Halaman Lowongan Tersimpan membedakan status & menonaktifkan tombol lamar
+                ->visit('/mahasiswa/lowongan-tersimpan')
+                ->waitFor("#saved-item-{$lowonganBelumDibuka->id}")
+                ->waitFor("#saved-item-{$lowonganAktif->id}")
+                ->assertSeeIn("#saved-item-{$lowonganBelumDibuka->id}", 'Belum Dibuka')
+                ->assertSeeIn("#saved-item-{$lowonganBelumDibuka->id} button[disabled]", 'Belum Dibuka')
+                ->assertSeeIn("#saved-item-{$lowonganAktif->id}", 'Pendaftaran Aktif')
+                ->assertSeeIn("#saved-item-{$lowonganAktif->id}", 'Ajukan Lamaran');
         });
     }
 }

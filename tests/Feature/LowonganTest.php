@@ -381,4 +381,88 @@ class LowonganTest extends TestCase
             ->getJson('/mahasiswa/lowongan/terbaru')
             ->assertForbidden();
     }
+
+    public function test_lowongan_belum_dibuka_ditandai_berbeda_pada_daftar_detail_dashboard_dan_simpanan(): void
+    {
+        $mahasiswaProfile = \App\Models\MahasiswaProfile::firstOrCreate([
+            'user_id' => $this->mahasiswaUser->id,
+        ]);
+
+        $lowonganBelumDibuka = \App\Models\Lowongan::factory()->create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Security Engineer Intern (Belum Dibuka)',
+            'tanggal_mulai_pendaftaran' => now()->addDays(5)->toDateString(),
+            'tanggal_deadline'          => now()->addDays(30)->toDateString(),
+            'status_aktif'              => true,
+        ]);
+
+        $lowonganSedangDibuka = \App\Models\Lowongan::factory()->create([
+            'penyedia_id'               => $this->penyediaProfile->id,
+            'kategori_id'               => $this->kategoriSoftware->id,
+            'judul_posisi'              => 'Product Engineer Intern (Sedang Dibuka)',
+            'tanggal_mulai_pendaftaran' => now()->subDay()->toDateString(),
+            'tanggal_deadline'          => now()->addDays(30)->toDateString(),
+            'status_aktif'              => true,
+        ]);
+
+        \App\Models\LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswaProfile->id,
+            'lowongan_id'  => $lowonganBelumDibuka->id,
+        ]);
+
+        \App\Models\LowonganTersimpan::create([
+            'mahasiswa_id' => $mahasiswaProfile->id,
+            'lowongan_id'  => $lowonganSedangDibuka->id,
+        ]);
+
+        // 1. Endpoint daftar eksplorasi mahasiswa
+        $listResponse = $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson('/api/mahasiswa/lowongan');
+        $listResponse->assertOk();
+
+        $itemsById = collect($listResponse->json('data'))->keyBy('id');
+        $this->assertTrue($itemsById[$lowonganBelumDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('belum_dibuka', $itemsById[$lowonganBelumDibuka->id]['status_pendaftaran']);
+        $this->assertFalse($itemsById[$lowonganSedangDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('dibuka', $itemsById[$lowonganSedangDibuka->id]['status_pendaftaran']);
+
+        // 2. Endpoint detail lowongan
+        $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson("/api/mahasiswa/lowongan/{$lowonganBelumDibuka->id}")
+            ->assertOk()
+            ->assertJsonPath('data.pendaftaran_belum_dibuka', true)
+            ->assertJsonPath('data.status_pendaftaran', 'belum_dibuka');
+
+        // 3. Endpoint polling lowongan terbaru di dashboard
+        $latestResponse = $this->actingAs($this->mahasiswaUser)
+            ->getJson('/mahasiswa/lowongan/terbaru');
+        $latestResponse->assertOk();
+
+        $latestById = collect($latestResponse->json('data'))->keyBy('id');
+        $this->assertTrue($latestById[$lowonganBelumDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('belum_dibuka', $latestById[$lowonganBelumDibuka->id]['status_pendaftaran']);
+        $this->assertFalse($latestById[$lowonganSedangDibuka->id]['pendaftaran_belum_dibuka']);
+        $this->assertSame('dibuka', $latestById[$lowonganSedangDibuka->id]['status_pendaftaran']);
+
+        // 4. Endpoint lowongan tersimpan
+        $savedResponse = $this->actingAs($this->mahasiswaUser, 'sanctum')
+            ->getJson('/api/mahasiswa/lowongan-tersimpan');
+        $savedResponse->assertOk();
+
+        $savedByLowonganId = collect($savedResponse->json('data'))->keyBy('lowongan_id');
+        $this->assertFalse($savedByLowonganId[$lowonganBelumDibuka->id]['bisa_dilamar']);
+        $this->assertSame('belum_dibuka', $savedByLowonganId[$lowonganBelumDibuka->id]['lowongan']['status_pendaftaran']);
+        $this->assertTrue($savedByLowonganId[$lowonganSedangDibuka->id]['bisa_dilamar']);
+        $this->assertSame('dibuka', $savedByLowonganId[$lowonganSedangDibuka->id]['lowongan']['status_pendaftaran']);
+
+        // 5. Render SSR halaman dashboard mahasiswa
+        $this->actingAs($this->mahasiswaUser)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Security Engineer Intern (Belum Dibuka)')
+            ->assertSee('Product Engineer Intern (Sedang Dibuka)')
+            ->assertSee('Belum Dibuka')
+            ->assertSee('Pendaftaran Aktif');
+    }
 }
