@@ -6,6 +6,7 @@ use App\Models\PenyediaProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class PenyediaProfileService
 {
@@ -42,30 +43,41 @@ class PenyediaProfileService
     }
 
     /**
-     * Unggah atau ganti logo organisasi (F-09).
-     * Logo lama (jika ada) dihapus dari storage sebelum file baru disimpan.
-     * File disimpan di disk 'public' pada folder 'logo'.
+     * Unggah atau ganti logo organisasi secara aman (F-09 / PBI-09).
+     * File baru disimpan terlebih dahulu dan DB diperbarui sebelum logo lama dihapus,
+     * sehingga logo lama tetap tersedia apabila proses penggantian gagal.
      *
      * @return array  ['profile' => PenyediaProfile, 'logo_url' => string]
      */
     public function uploadLogo(User $user, UploadedFile $file): array
     {
         $profile = $this->getProfile($user);
+        $oldPath = $profile->logo_path;
 
-        if ($profile->logo_path) {
-            Storage::disk('public')->delete($profile->logo_path);
+        // Nama file unik agar penggantian berurutan tidak menimpa file lama sebelum tersimpan
+        $filename = 'logo_' . $user->id . '_' . time() . '_' . Str::lower(Str::random(6)) . '.' . $file->extension();
+        $newPath = $file->storeAs('logo', $filename, 'public');
+
+        if (!$newPath) {
+            throw new \RuntimeException('Gagal menyimpan file logo ke server. Logo sebelumnya tetap dipertahankan.');
         }
 
-        // Nama file: logo_{userId}_{timestamp}.{ext} agar unik
-        $filename = 'logo_' . $user->id . '_' . time() . '.' . $file->extension();
-        $path = $file->storeAs('logo', $filename, 'public');
+        try {
+            $profile->update(['logo_path' => $newPath]);
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($newPath);
+            throw $e;
+        }
 
-        $profile->update(['logo_path' => $path]);
+        if ($oldPath && $oldPath !== $newPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
         $freshProfile = $profile->fresh();
 
         return [
             'profile'  => $freshProfile,
-            'logo_url' => $freshProfile->logo_url ?? asset('storage/' . $path),
+            'logo_url' => $freshProfile->logo_url ?? asset('storage/' . $newPath),
         ];
     }
 
@@ -82,8 +94,9 @@ class PenyediaProfileService
             throw new \Exception('Anda belum memiliki logo organisasi yang dapat dihapus.');
         }
 
-        Storage::disk('public')->delete($profile->logo_path);
+        $oldPath = $profile->logo_path;
         $profile->update(['logo_path' => null]);
+        Storage::disk('public')->delete($oldPath);
 
         return $profile->fresh();
     }

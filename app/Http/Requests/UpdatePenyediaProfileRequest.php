@@ -12,6 +12,19 @@ class UpdatePenyediaProfileRequest extends FormRequest
     }
 
     /**
+     * Normalisasi spasi pada nama_organisasi agar input yang hanya berisi spasi
+     * ditolak secara konsisten oleh aturan validasi required (PBI-08).
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('nama_organisasi') && is_string($this->input('nama_organisasi'))) {
+            $this->merge([
+                'nama_organisasi' => trim($this->input('nama_organisasi')),
+            ]);
+        }
+    }
+
+    /**
      * Aturan validasi untuk memperbarui profil organisasi (F-08).
      */
     public function rules(): array
@@ -30,7 +43,7 @@ class UpdatePenyediaProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nama_organisasi.required' => 'Nama organisasi wajib diisi.',
+            'nama_organisasi.required' => 'Nama organisasi wajib diisi dan tidak boleh hanya berisi spasi.',
             'nama_organisasi.string'   => 'Nama organisasi harus berupa teks.',
             'nama_organisasi.max'      => 'Nama organisasi maksimal 255 karakter.',
             'bidang_usaha.string'      => 'Bidang usaha harus berupa teks.',
