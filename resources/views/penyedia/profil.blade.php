@@ -140,31 +140,40 @@
             <div class="lg:col-span-7 overflow-hidden bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/50 rounded-3xl border border-blue-100/90 shadow-md shadow-blue-900/5 min-w-0">
                 <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-500"></div>
 
-                <div class="px-5 sm:px-8 pt-6 pb-5 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-indigo-50/60 border-b border-blue-100/80 flex items-center gap-3.5">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" />
-                        </svg>
+                <div class="px-5 sm:px-8 pt-6 pb-5 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-indigo-50/60 border-b border-blue-100/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-600 font-bold">*</span> wajib diisi.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-500 font-bold">*</span> wajib diisi.</p>
-                    </div>
+                    <p id="profileLastUpdated" class="hidden shrink-0 text-[11px] font-medium text-slate-600 bg-white/80 border border-blue-100 px-3 py-1 rounded-full self-start sm:self-center"></p>
                 </div>
 
                 <!-- Empty State Banner untuk Profil yang Baru / Belum Diisi -->
-                <div id="profileEmptyBanner" class="hidden mx-5 sm:mx-8 mt-5 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-sky-50/80 to-indigo-50 border border-blue-200/80 flex items-start gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-white text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 shadow-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                <div id="profileEmptyBanner" class="hidden mx-5 sm:mx-8 mt-5 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-sky-50/80 to-indigo-50 border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-white text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-blue-900">Profil Organisasi Anda Masih Kosong</p>
+                            <p class="text-[11px] text-blue-800/85 mt-0.5 leading-relaxed">
+                                Lengkapi bidang usaha, lokasi, deskripsi, dan logo organisasi Anda agar mahasiswa dapat mengenali mitra Anda secara profesional pada setiap lowongan.
+                            </p>
+                        </div>
                     </div>
-                    <div class="min-w-0">
-                        <p class="text-xs font-bold text-blue-900">Profil Organisasi Anda Masih Kosong</p>
-                        <p class="text-[11px] text-blue-800/85 mt-0.5 leading-relaxed">
-                            Lengkapi bidang usaha, lokasi, deskripsi, dan logo organisasi Anda agar mahasiswa dapat mengenali mitra Anda secara profesional pada setiap lowongan.
-                        </p>
-                    </div>
+                    <button type="button" id="btnEmptyStartEdit"
+                        class="shrink-0 self-start sm:self-center px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+                        Mulai Lengkapi
+                    </button>
                 </div>
 
                 @php
@@ -285,17 +294,20 @@
             const API_PROFILE = '/api/penyedia/profile';
             const API_LOGO = '/api/penyedia/profile/logo';
             const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+            const MIN_LOGO_DIM = 64;
+            const MAX_LOGO_DIM = 4000;
             const MAX_DESKRIPSI_LEN = 2000;
             const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png'];
-            const PROFILE_INPUT_IDS = [
-                'nama_organisasi',
-                'bidang_usaha',
-                'kontak',
-                'website',
-                'kota',
-                'alamat',
-                'deskripsi'
-            ];
+            const PROFILE_FIELD_LABELS = {
+                nama_organisasi: 'Nama Organisasi',
+                bidang_usaha: 'Bidang Usaha',
+                kontak: 'Kontak',
+                website: 'Website',
+                kota: 'Kota',
+                alamat: 'Alamat Lengkap',
+                deskripsi: 'Deskripsi Organisasi'
+            };
+            const PROFILE_INPUT_IDS = Object.keys(PROFILE_FIELD_LABELS);
 
             const state = {
                 profile: null,
@@ -303,7 +315,10 @@
                 savedLogoUrl: '',
                 pendingLogoFile: null,
                 pendingLogoObjectUrl: '',
+                pendingLogoDims: null,
+                pendingSavePayload: null,
                 pendingNavigationUrl: null,
+                isPreviewDescExpanded: false,
                 isSavingProfile: false,
                 isUploadingLogo: false,
                 isDeletingLogo: false,
@@ -693,10 +708,26 @@
                 }
 
                 const deskripsiEl = byId('previewDeskripsi');
+                const toggleDescBtn = byId('btnTogglePreviewDeskripsi');
+                const hasDesc = Boolean(snapshot.deskripsi);
+                const isLongDesc = hasDesc && (snapshot.deskripsi.length > 160 || snapshot.deskripsi.split('\n').length > 3);
+
                 deskripsiEl.textContent = snapshot.deskripsi || 'Belum ada deskripsi organisasi. Ceritakan profil singkat, visi, dan budaya kerja Anda.';
-                deskripsiEl.classList.toggle('italic', !snapshot.deskripsi);
-                deskripsiEl.classList.toggle('text-slate-400', !snapshot.deskripsi);
-                deskripsiEl.classList.toggle('text-slate-600', Boolean(snapshot.deskripsi));
+                deskripsiEl.classList.toggle('italic', !hasDesc);
+                deskripsiEl.classList.toggle('text-slate-500', !hasDesc);
+                deskripsiEl.classList.toggle('text-slate-600', hasDesc);
+                deskripsiEl.classList.toggle('line-clamp-3', isLongDesc && !state.isPreviewDescExpanded);
+
+                if (isLongDesc) {
+                    toggleDescBtn.classList.remove('hidden');
+                    toggleDescBtn.textContent = state.isPreviewDescExpanded ? 'Tampilkan ringkas' : 'Baca selengkapnya';
+                    toggleDescBtn.setAttribute('aria-expanded', state.isPreviewDescExpanded ? 'true' : 'false');
+                } else {
+                    state.isPreviewDescExpanded = false;
+                    toggleDescBtn.classList.add('hidden');
+                }
+
+                renderLastUpdated();
 
                 const websiteWrapper = byId('previewWebsiteWrapper');
                 const websiteLink = byId('previewWebsiteLink');
@@ -719,6 +750,39 @@
                 }
             }
 
+            function renderLastUpdated() {
+                const formatted = state.profile?.updated_at_formatted || (
+                    state.profile?.updated_at
+                        ? new Date(state.profile.updated_at).toLocaleString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })
+                        : ''
+                );
+
+                ['profileLastUpdated', 'previewLastUpdated'].forEach(id => {
+                    const el = byId(id);
+                    if (!el) return;
+                    if (formatted) {
+                        el.textContent = `Terakhir diperbarui: ${formatted}`;
+                        el.classList.remove('hidden');
+                    } else {
+                        el.textContent = '';
+                        el.classList.add('hidden');
+                    }
+                });
+            }
+
+            function focusEditProfileForm() {
+                const formEl = byId('profileForm');
+                formEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                const firstEmptyId = PROFILE_INPUT_IDS.find(id => !(byId(id)?.value || '').trim());
+                byId(firstEmptyId || 'nama_organisasi')?.focus();
+            }
+
             function syncLiveProfileUI() {
                 updateDeskripsiCounter();
                 const snapshot = getSnapshot();
@@ -727,13 +791,14 @@
                 updateUnsavedIndicators();
             }
 
-            // ── Logo Section & Draft Preview ──────────────────────────
+            // ── Logo Section, Drag & Drop & Draft Preview (PBI-09) ────
             function clearLogoDraft() {
                 if (state.pendingLogoObjectUrl) {
                     URL.revokeObjectURL(state.pendingLogoObjectUrl);
                     state.pendingLogoObjectUrl = '';
                 }
                 state.pendingLogoFile = null;
+                state.pendingLogoDims = null;
                 byId('logoFileInput').value = '';
             }
 
@@ -760,7 +825,10 @@
             function renderLogoSection(data) {
                 if (state.pendingLogoFile && state.pendingLogoObjectUrl) {
                     byId('logoDraftPreview').src = state.pendingLogoObjectUrl;
-                    byId('logoDraftMeta').textContent = `${state.pendingLogoFile.name} (${formatFileSize(state.pendingLogoFile.size)})`;
+                    const dimLabel = state.pendingLogoDims
+                        ? ` • ${state.pendingLogoDims.width}×${state.pendingLogoDims.height} px`
+                        : '';
+                    byId('logoDraftMeta').textContent = `${state.pendingLogoFile.name} (${formatFileSize(state.pendingLogoFile.size)}${dimLabel})`;
                     setLogoPanelState('draft');
                 } else if (data && data.logo_url) {
                     state.savedLogoUrl = `${data.logo_url}?t=${Date.now()}`;
@@ -779,28 +847,55 @@
                 byId('logoFileInput').click();
             }
 
-            function handleLogoFileSelected(event) {
-                const fileInput = event.target;
-                if (!fileInput.files || fileInput.files.length === 0) return;
-
-                const file = fileInput.files[0];
+            function processSelectedLogoFile(file) {
+                if (!file || state.isUploadingLogo) return;
 
                 if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
                     showAlert('Format file tidak valid. Logo wajib berformat JPG atau PNG.', 'error');
-                    fileInput.value = '';
+                    byId('logoFileInput').value = '';
                     return;
                 }
 
                 if (file.size > MAX_LOGO_BYTES) {
                     showAlert('Ukuran file melebihi batas 2 MB. Silakan pilih gambar yang lebih kecil.', 'error');
-                    fileInput.value = '';
+                    byId('logoFileInput').value = '';
                     return;
                 }
 
-                clearLogoDraft();
-                state.pendingLogoFile = file;
-                state.pendingLogoObjectUrl = URL.createObjectURL(file);
-                renderLogoSection(state.profile);
+                const objectUrl = URL.createObjectURL(file);
+                const probeImg = new Image();
+
+                probeImg.onload = () => {
+                    const width = probeImg.naturalWidth;
+                    const height = probeImg.naturalHeight;
+
+                    if (width < MIN_LOGO_DIM || height < MIN_LOGO_DIM || width > MAX_LOGO_DIM || height > MAX_LOGO_DIM) {
+                        URL.revokeObjectURL(objectUrl);
+                        byId('logoFileInput').value = '';
+                        showAlert(`Dimensi gambar (${width}×${height} px) tidak sesuai. Logo wajib berukuran minimal ${MIN_LOGO_DIM}×${MIN_LOGO_DIM} px dan maksimal ${MAX_LOGO_DIM}×${MAX_LOGO_DIM} px.`, 'error');
+                        return;
+                    }
+
+                    clearLogoDraft();
+                    state.pendingLogoFile = file;
+                    state.pendingLogoObjectUrl = objectUrl;
+                    state.pendingLogoDims = { width, height };
+                    renderLogoSection(state.profile);
+                };
+
+                probeImg.onerror = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    byId('logoFileInput').value = '';
+                    showAlert('File gambar tidak dapat dibaca atau rusak. Silakan pilih file JPG atau PNG lain.', 'error');
+                };
+
+                probeImg.src = objectUrl;
+            }
+
+            function handleLogoFileSelected(event) {
+                const fileInput = event.target;
+                if (!fileInput.files || fileInput.files.length === 0) return;
+                processSelectedLogoFile(fileInput.files[0]);
             }
 
             async function handleSaveLogoDraft() {
@@ -830,13 +925,15 @@
                         showAlert('Logo organisasi berhasil diunggah!', 'success');
                         renderLogoSection(state.profile);
                     } else {
-                        showAlert('Gagal mengunggah logo.', 'error');
+                        clearLogoDraft();
+                        showAlert(response.data?.message || 'Gagal mengunggah logo. Logo sebelumnya tetap dipertahankan.', 'error');
                         renderLogoSection(state.profile);
                     }
                 } catch (error) {
                     console.error('Upload logo error:', error);
+                    clearLogoDraft();
                     const errors = error.response?.data?.errors;
-                    const msg = errors?.logo?.[0] || error.response?.data?.message || 'Terjadi kesalahan saat mengunggah logo.';
+                    const msg = errors?.logo?.[0] || error.response?.data?.message || 'Terjadi kesalahan saat mengunggah logo. Logo sebelumnya tetap dipertahankan.';
                     showAlert(msg, 'error');
                     renderLogoSection(state.profile);
                 } finally {
@@ -898,7 +995,29 @@
                 }
             }
 
-            async function handleUpdateProfile(event) {
+            function getChangedFieldLabels(values) {
+                if (!state.savedForm) return [];
+                return PROFILE_INPUT_IDS
+                    .filter(id => values[id] !== state.savedForm[id])
+                    .map(id => PROFILE_FIELD_LABELS[id]);
+            }
+
+            function openSaveConfirmModal(payload, changedLabels) {
+                state.lastFocusedElement = document.activeElement;
+                state.pendingSavePayload = payload;
+                byId('saveConfirmChangedFields').textContent = changedLabels.join(', ');
+                byId('saveProfileConfirmModal').classList.remove('hidden');
+                byId('btnConfirmSaveProfile')?.focus();
+            }
+
+            function closeSaveConfirmModal() {
+                state.pendingSavePayload = null;
+                byId('saveProfileConfirmModal').classList.add('hidden');
+                state.lastFocusedElement?.focus?.();
+                state.lastFocusedElement = null;
+            }
+
+            function handleUpdateProfile(event) {
                 event.preventDefault();
                 if (state.isSavingProfile) return;
 
@@ -914,6 +1033,12 @@
                     return;
                 }
 
+                const changedLabels = getChangedFieldLabels(values);
+                if (changedLabels.length === 0) {
+                    showAlert('Tidak ada perubahan profil baru untuk disimpan.', 'success');
+                    return;
+                }
+
                 const payload = {
                     nama_organisasi: values.nama_organisasi,
                     bidang_usaha: values.bidang_usaha || null,
@@ -923,6 +1048,15 @@
                     alamat: values.alamat || null,
                     deskripsi: values.deskripsi || null
                 };
+
+                openSaveConfirmModal(payload, changedLabels);
+            }
+
+            async function executeSaveProfile() {
+                const payload = state.pendingSavePayload;
+                if (!payload || state.isSavingProfile) return;
+
+                closeSaveConfirmModal();
 
                 const btn = byId('btnSaveProfile');
                 const spinner = byId('saveSpinner');
@@ -1003,7 +1137,13 @@
                     const response = await getApiClient().delete(API_LOGO);
 
                     if (response.data && response.data.success) {
-                        state.profile = { ...state.profile, logo_path: null, logo_url: null };
+                        state.profile = {
+                            ...state.profile,
+                            logo_path: null,
+                            logo_url: null,
+                            updated_at: response.data.data?.updated_at ?? state.profile?.updated_at,
+                            updated_at_formatted: response.data.data?.updated_at_formatted ?? state.profile?.updated_at_formatted
+                        };
                         showAlert('Logo organisasi berhasil dihapus.', 'success');
                         renderLogoSection(state.profile);
                         byId('deleteLogoModal').classList.add('hidden');
@@ -1044,12 +1184,56 @@
                 }
             }
 
+            function bindLogoDragAndDrop() {
+                document.querySelectorAll('[data-logo-drop-target]').forEach(target => {
+                    const setDragActive = active => {
+                        target.classList.toggle('ring-2', active);
+                        target.classList.toggle('ring-blue-500/40', active);
+                        target.classList.toggle('bg-blue-50/80', active);
+                    };
+
+                    ['dragenter', 'dragover'].forEach(evtName => {
+                        target.addEventListener(evtName, event => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setDragActive(true);
+                        });
+                    });
+
+                    ['dragleave', 'dragend'].forEach(evtName => {
+                        target.addEventListener(evtName, event => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setDragActive(false);
+                        });
+                    });
+
+                    target.addEventListener('drop', event => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setDragActive(false);
+
+                        const droppedFile = event.dataTransfer?.files?.[0];
+                        if (droppedFile) {
+                            processSelectedLogoFile(droppedFile);
+                        }
+                    });
+                });
+            }
+
             // ── Bind Event Listeners ──────────────────────────────────
             function bindEvents() {
                 byId('profileForm').addEventListener('submit', handleUpdateProfile);
                 byId('btnCloseAlert').addEventListener('click', closeAlert);
                 byId('btnResetChanges').addEventListener('click', handleResetChanges);
                 byId('btnRetryFetchProfile').addEventListener('click', fetchProfileData);
+                byId('btnFocusEditForm').addEventListener('click', focusEditProfileForm);
+                byId('btnEmptyStartEdit').addEventListener('click', focusEditProfileForm);
+
+                byId('btnTogglePreviewDeskripsi').addEventListener('click', () => {
+                    state.isPreviewDescExpanded = !state.isPreviewDescExpanded;
+                    renderProfilePreview(getSnapshot());
+                });
 
                 PROFILE_INPUT_IDS.forEach(id => {
                     const el = byId(id);
@@ -1069,6 +1253,7 @@
                 byId('btnCancelLogoDraft').addEventListener('click', handleCancelLogoDraft);
                 byId('btnTriggerChangeLogo').addEventListener('click', triggerLogoUpload);
                 byId('btnOpenDeleteLogo').addEventListener('click', openDeleteLogoModal);
+                bindLogoDragAndDrop();
 
                 const dropzone = byId('logoDropzone');
                 dropzone.addEventListener('click', triggerLogoUpload);
@@ -1091,10 +1276,17 @@
                     if (event.target === event.currentTarget) closeUnsavedModal();
                 });
 
+                byId('btnCancelSaveProfile').addEventListener('click', closeSaveConfirmModal);
+                byId('btnConfirmSaveProfile').addEventListener('click', executeSaveProfile);
+                byId('saveProfileConfirmModal').addEventListener('click', event => {
+                    if (event.target === event.currentTarget) closeSaveConfirmModal();
+                });
+
                 document.addEventListener('keydown', event => {
                     if (event.key !== 'Escape') return;
                     if (!byId('deleteLogoModal').classList.contains('hidden')) closeDeleteLogoModal();
                     if (!byId('unsavedChangesModal').classList.contains('hidden')) closeUnsavedModal();
+                    if (!byId('saveProfileConfirmModal').classList.contains('hidden')) closeSaveConfirmModal();
                 });
 
                 document.querySelectorAll('a[data-guard-nav]').forEach(link => {

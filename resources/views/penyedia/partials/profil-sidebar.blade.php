@@ -49,12 +49,13 @@
             </div>
 
             <!-- Status 2: Logo Tersimpan & Aktif -->
-            <div id="logoActiveState" class="hidden space-y-4">
+            <div id="logoActiveState" data-logo-drop-target class="hidden space-y-4 rounded-2xl transition">
                 <div class="p-4 rounded-2xl bg-white/90 border border-blue-100 flex items-center justify-center shadow-sm">
                     <img id="logoPreview" src="" alt="Logo organisasi"
                         onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
                         class="max-h-36 max-w-full rounded-xl object-contain">
                 </div>
+                <p class="text-[11px] text-slate-500 text-center">Seret &amp; lepas gambar baru ke area ini atau klik Ganti Logo.</p>
 
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" id="btnTriggerChangeLogo"
@@ -69,9 +70,9 @@
                 </div>
             </div>
 
-            <!-- Status 3: Belum Ada Logo (Dropzone) -->
+            <!-- Status 3: Belum Ada Logo (Dropzone Drag & Drop) -->
             <div id="logoEmptyState" class="space-y-4">
-                <div id="logoDropzone" role="button" tabindex="0" aria-label="Pilih file gambar logo organisasi berformat JPG atau PNG maksimal 2 MB"
+                <div id="logoDropzone" data-logo-drop-target role="button" tabindex="0" aria-label="Seret dan lepas atau pilih file gambar logo organisasi berformat JPG atau PNG maksimal 2 MB"
                     class="border-2 border-dashed border-blue-200/90 hover:border-blue-400 bg-white/85 hover:bg-blue-50/60 rounded-2xl p-6 text-center cursor-pointer transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-105 transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -79,7 +80,7 @@
                         </svg>
                     </div>
                     <p class="text-xs font-bold text-slate-800">Unggah Logo Organisasi</p>
-                    <p class="text-[11px] text-slate-500 mt-1">Klik di sini untuk memilih gambar dari perangkat Anda.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Seret &amp; lepas gambar ke sini, atau klik untuk memilih dari perangkat Anda.</p>
                     <span class="inline-block mt-3 px-3 py-1 bg-white border border-blue-200 rounded-lg text-[10px] font-bold text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">Pilih File Gambar</span>
                 </div>
             </div>
@@ -91,9 +92,12 @@
                 <p class="text-[10px] text-slate-500">Mohon tunggu sebentar.</p>
             </div>
 
-            <div class="mt-5 pt-4 border-t border-blue-100/80 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Format: <strong class="text-slate-700">JPG / PNG</strong></span>
-                <span>Maksimal: <strong class="text-slate-700">2 MB</strong></span>
+            <div class="mt-5 pt-4 border-t border-blue-100/80 space-y-1 text-[11px] text-slate-500">
+                <div class="flex items-center justify-between">
+                    <span>Format: <strong class="text-slate-700">JPG / PNG</strong></span>
+                    <span>Maksimal: <strong class="text-slate-700">2 MB</strong></span>
+                </div>
+                <p class="text-[10px] text-slate-500">Dimensi yang dianjurkan: <strong class="text-slate-700">64×64 px</strong> hingga <strong class="text-slate-700">4000×4000 px</strong></p>
             </div>
         </div>
     </div>
@@ -198,9 +202,15 @@
 
                 <p id="previewVerificationNote" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed"></p>
 
-                <p id="previewDeskripsi" class="text-xs text-slate-600 leading-relaxed line-clamp-3 border-t border-blue-100/70 pt-3">
-                    Belum ada deskripsi organisasi.
-                </p>
+                <div class="border-t border-blue-100/70 pt-3 space-y-1.5">
+                    <p id="previewDeskripsi" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line break-words line-clamp-3">
+                        Belum ada deskripsi organisasi.
+                    </p>
+                    <button type="button" id="btnTogglePreviewDeskripsi" aria-expanded="false"
+                        class="hidden text-[11px] font-bold text-blue-700 hover:text-blue-800 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                        Baca selengkapnya
+                    </button>
+                </div>
 
                 <div id="previewWebsiteWrapper" class="hidden pt-2 border-t border-blue-100/70 flex items-center gap-1.5 text-xs">
                     <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -209,6 +219,14 @@
                     <a id="previewWebsiteLink" href="#" target="_blank" rel="noopener noreferrer"
                        class="text-blue-600 hover:underline font-medium truncate"></a>
                     <span id="previewWebsiteText" class="hidden text-slate-600 font-medium truncate"></span>
+                </div>
+
+                <div class="pt-2.5 border-t border-blue-100/70 flex flex-wrap items-center justify-between gap-2">
+                    <p id="previewLastUpdated" class="hidden text-[10px] text-slate-500"></p>
+                    <button type="button" id="btnFocusEditForm"
+                        class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                        Edit Profil &rarr;
+                    </button>
                 </div>
             </div>
         </div>

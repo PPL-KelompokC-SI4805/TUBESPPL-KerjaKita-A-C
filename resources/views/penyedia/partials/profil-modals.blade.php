@@ -39,3 +39,26 @@
         </div>
     </div>
 </div>
+
+<!-- MODAL KONFIRMASI SIMPAN PERUBAHAN PROFIL (PBI-08) -->
+<div id="saveProfileConfirmModal" role="dialog" aria-modal="true" aria-labelledby="saveProfileConfirmTitle"
+    class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100">
+        <div class="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+        </div>
+        <h3 id="saveProfileConfirmTitle" class="text-base font-bold text-slate-900 text-center mb-1">Simpan Perubahan Profil?</h3>
+        <p class="text-xs text-slate-500 text-center mb-3 leading-relaxed">
+            Perubahan pada informasi organisasi berikut akan langsung diperbarui dan tampil di lowongan Anda:
+        </p>
+        <p id="saveConfirmChangedFields" class="text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 text-center mb-5"></p>
+        <div class="flex items-center gap-2">
+            <button type="button" id="btnCancelSaveProfile"
+                class="w-1/2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Batal</button>
+            <button type="button" id="btnConfirmSaveProfile"
+                class="w-1/2 py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Ya, Simpan</button>
+        </div>
+    </div>
+</div>
