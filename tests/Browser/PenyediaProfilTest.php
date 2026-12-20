@@ -69,11 +69,15 @@ class PenyediaProfilTest extends DuskTestCase
         );
     }
 
-    /** Membuat file PNG sementara yang valid untuk uji unggah logo. */
-    private function buatFilePngSementara(string $prefix = 'dusk_logo_'): string
+    /** Membuat file PNG sementara dengan dimensi valid (default 120×120 px) untuk uji unggah logo. */
+    private function buatFilePngSementara(string $prefix = 'dusk_logo_', int $width = 120, int $height = 120): string
     {
         $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $prefix . uniqid() . '.png';
-        file_put_contents($path, base64_decode(self::TINY_PNG_BASE64));
+        $img = imagecreatetruecolor($width, $height);
+        $blue = imagecolorallocate($img, 37, 99, 235);
+        imagefill($img, 0, 0, $blue);
+        imagepng($img, $path);
+        imagedestroy($img);
         $this->tempFiles[] = $path;
 
         return $path;
@@ -211,13 +215,24 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->assertFalse($this->isHidden($browser, '#unsavedBadge'));
 
+            // PBI-08: Klik Simpan -> tampil modal konfirmasi perubahan, uji Batal lalu Ya, Simpan
+            $browser->click('#btnSaveProfile');
+            $this->assertFalse($this->isHidden($browser, '#saveProfileConfirmModal'));
+            $browser->assertSeeIn('#saveProfileConfirmModal', 'Simpan Perubahan Profil?')
+                ->assertSeeIn('#saveConfirmChangedFields', 'Nama Organisasi')
+                ->click('#btnCancelSaveProfile');
+            $this->assertTrue($this->isHidden($browser, '#saveProfileConfirmModal'));
+
+            // Klik Simpan lagi lalu konfirmasi Ya, Simpan
             $browser->click('#btnSaveProfile')
+                ->click('#btnConfirmSaveProfile')
                 ->waitUntil(
                     "!document.getElementById('alertContainer').classList.contains('hidden')",
                     15
                 )
                 ->assertSeeIn('#alertMessage', 'Profil organisasi berhasil diperbarui!')
-                ->assertSeeIn('#navUserName', 'PT Karya Digital Indonesia');
+                ->assertSeeIn('#navUserName', 'PT Karya Digital Indonesia')
+                ->assertSeeIn('#profileLastUpdated', 'Terakhir diperbarui:');
 
             // Setelah berhasil disimpan, badge perubahan belum disimpan harus hilang
             $this->assertTrue($this->isHidden($browser, '#unsavedBadge'));
@@ -260,8 +275,9 @@ class PenyediaProfilTest extends DuskTestCase
 
             $this->tungguProfilDimuat($browser);
 
-            // Uji validasi input wajib nama_organisasi kosong dan website tidak valid
+            // Uji validasi input wajib nama_organisasi hanya berisi spasi dan website tidak valid
             $browser->clear('#nama_organisasi')
+                ->type('#nama_organisasi', '     ')
                 ->clear('#website')
                 ->type('#website', 'bukan-url-valid')
                 ->click('#btnSaveProfile')
@@ -271,7 +287,9 @@ class PenyediaProfilTest extends DuskTestCase
                 )
                 ->assertSeeIn('#alertMessage', 'Mohon periksa kembali kolom input formulir Anda.')
                 ->assertSeeIn('#err_nama_organisasi', 'Nama organisasi wajib diisi.')
-                ->assertSeeIn('#err_website', 'Website harus berupa URL yang valid');
+                ->assertSeeIn('#err_website', 'Website harus berupa URL yang valid')
+                // Input pengguna tetap dipertahankan saat validasi gagal
+                ->assertInputValue('#website', 'bukan-url-valid');
         });
 
         // Nilai di database tidak berubah
@@ -388,9 +406,49 @@ class PenyediaProfilTest extends DuskTestCase
             $this->assertFalse($this->isHidden($browser, '#logoEmptyState'));
             $this->assertTrue($this->isHidden($browser, '#logoActiveState'));
             $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
+
+            // PBI-09: Uji penolakan dimensi gambar terlalu kecil (< 64x64 px)
+            $logoKecil = $this->buatFilePngSementara('logo_kecil_', 32, 32);
+            $browser->attach('#logoFileInput', $logoKecil)
+                ->waitUntil(
+                    "document.getElementById('alertMessage').textContent.includes('Dimensi gambar')",
+                    10
+                )
+                ->assertSeeIn('#alertMessage', 'minimal 64×64 px');
+
+            $this->assertTrue($this->isHidden($browser, '#logoDraftState'));
         });
 
         $this->assertNull($profil->fresh()->logo_path);
+    }
+
+    public function test_pbi07_deskripsi_panjang_dapat_diperluas_dan_waktu_terakhir_diperbarui_tampil(): void
+    {
+        $deskripsiPanjang = str_repeat('KerjaKita menghubungkan mahasiswa berbakat dengan mitra industri profesional. ', 4);
+
+        $profil = PenyediaProfileFactory::new()->create([
+            'nama_organisasi' => 'PT Deskripsi Panjang',
+            'deskripsi'       => $deskripsiPanjang,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($profil) {
+            $browser->loginAs($profil->user)
+                ->visit('/penyedia/profil');
+
+            $this->tungguProfilDimuat($browser);
+
+            $browser->assertSeeIn('#profileLastUpdated', 'Terakhir diperbarui:')
+                ->assertSeeIn('#previewLastUpdated', 'Terakhir diperbarui:')
+                ->assertPresent('#btnFocusEditForm');
+
+            // Tombol Baca selengkapnya tampil untuk deskripsi panjang dan dapat di-toggle
+            $this->assertFalse($this->isHidden($browser, '#btnTogglePreviewDeskripsi'));
+            $browser->assertSeeIn('#btnTogglePreviewDeskripsi', 'Baca selengkapnya')
+                ->click('#btnTogglePreviewDeskripsi')
+                ->assertSeeIn('#btnTogglePreviewDeskripsi', 'Tampilkan ringkas')
+                ->click('#btnTogglePreviewDeskripsi')
+                ->assertSeeIn('#btnTogglePreviewDeskripsi', 'Baca selengkapnya');
+        });
     }
 
     public function test_penyedia_dapat_menghapus_logo_melalui_modal_konfirmasi(): void

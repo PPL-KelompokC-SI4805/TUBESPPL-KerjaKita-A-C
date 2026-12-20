@@ -39,6 +39,8 @@ class PenyediaProfileTest extends TestCase
             ->assertJsonPath('data.nama_organisasi', 'PT Nusantara Tech')
             ->assertJsonPath('data.bidang_usaha', 'Teknologi Informasi')
             ->assertJsonPath('data.kota', 'Bandung');
+
+        $this->assertNotEmpty($response->json('data.updated_at_formatted'));
     }
 
     public function test_penyedia_dapat_memperbarui_profil_dan_sinkron_ke_nama_user(): void
@@ -90,7 +92,7 @@ class PenyediaProfileTest extends TestCase
 
         $response = $this->actingAs($profil->user, 'sanctum')
             ->putJson('/api/penyedia/profile', [
-                'nama_organisasi' => '',
+                'nama_organisasi' => '     ',
                 'website'         => 'bukan-url',
                 'deskripsi'       => str_repeat('a', 2001),
             ]);
@@ -105,10 +107,7 @@ class PenyediaProfileTest extends TestCase
 
         $profil = PenyediaProfileFactory::new()->create(['logo_path' => null]);
 
-        $filePertama = UploadedFile::fake()->createWithContent(
-            'logo1.png',
-            base64_decode(self::TINY_PNG_BASE64)
-        );
+        $filePertama = UploadedFile::fake()->image('logo1.png', 120, 120);
 
         $upload1 = $this->actingAs($profil->user, 'sanctum')
             ->postJson('/api/penyedia/profile/logo', ['logo' => $filePertama]);
@@ -118,6 +117,27 @@ class PenyediaProfileTest extends TestCase
         $this->assertNotNull($path1);
         Storage::disk('public')->assertExists($path1);
 
+        // Penggantian dengan dimensi tidak valid gagal, namun logo lama tetap aman tersedia
+        $fileTerlaluKecil = UploadedFile::fake()->image('kecil.png', 32, 32);
+        $this->actingAs($profil->user, 'sanctum')
+            ->postJson('/api/penyedia/profile/logo', ['logo' => $fileTerlaluKecil])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['logo']);
+
+        $this->assertSame($path1, $profil->fresh()->logo_path);
+        Storage::disk('public')->assertExists($path1);
+
+        // Ganti dengan logo valid baru -> logo baru tersimpan & logo lama terhapus
+        $fileKedua = UploadedFile::fake()->image('logo2.png', 200, 200);
+        $upload2 = $this->actingAs($profil->user, 'sanctum')
+            ->postJson('/api/penyedia/profile/logo', ['logo' => $fileKedua]);
+
+        $upload2->assertOk()->assertJsonPath('success', true);
+        $path2 = $upload2->json('data.logo_path');
+        $this->assertNotSame($path1, $path2);
+        Storage::disk('public')->assertMissing($path1);
+        Storage::disk('public')->assertExists($path2);
+
         // Hapus logo
         $delete = $this->actingAs($profil->user, 'sanctum')
             ->deleteJson('/api/penyedia/profile/logo');
@@ -126,7 +146,7 @@ class PenyediaProfileTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.logo_path', null);
 
-        Storage::disk('public')->assertMissing($path1);
+        Storage::disk('public')->assertMissing($path2);
 
         // Hapus lagi saat sudah kosong mengembalikan 404
         $this->actingAs($profil->user, 'sanctum')
