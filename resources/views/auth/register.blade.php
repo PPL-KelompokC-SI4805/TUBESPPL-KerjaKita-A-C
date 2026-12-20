@@ -76,7 +76,7 @@
         <div id="penyediaFields" class="space-y-3 hidden">
             <div>
                 <label for="nama_organisasi" class="block text-xs font-bold text-slate-700 mb-1">Nama Perusahaan / Organisasi *</label>
-                <input type="text" id="nama_organisasi" name="nama_organisasi" value="{{ old('nama_organisasi') }}" placeholder="PT Teknologi Nusantara" class="{{ $input('nama_organisasi') }}">
+                <input type="text" id="nama_organisasi" name="nama_organisasi" value="{{ old('nama_organisasi') }}" placeholder="Contoh: Mitra Karir / Nama Organisasi" class="{{ $input('nama_organisasi') }}">
                 @error('nama_organisasi')
                     <p class="text-[11px] text-red-500 mt-1 font-medium">{{ $message }}</p>
                 @enderror

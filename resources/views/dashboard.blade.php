@@ -87,7 +87,11 @@
                 </span>
 
                 <h1 class="text-2xl font-bold mb-2">
-                    Selamat Datang di KerjaKita, {{ Auth::user()->name }}!
+                    @if(Auth::user()->role === 'mahasiswa')
+                        Selamat Datang di KerjaKita, {{ Auth::user()->name }}!
+                    @else
+                        Selamat Datang di Portal Penyedia KerjaKita!
+                    @endif
                 </h1>
 
                 <p class="text-sm text-blue-100 max-w-2xl">
@@ -405,6 +409,171 @@
         </section>
         @endif
 
+        @if(Auth::user()->role === 'penyedia' && !empty($penyediaDashboardData))
+        <!-- Panel Ringkasan Jumlah Pelamar Masuk Penyedia (Auto-Update via Polling) -->
+        <section class="mb-8" dusk="panel-statistik-penyedia" id="panelStatistikPenyedia">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">
+                        Ringkasan Lowongan & Pelamar Masuk
+                    </h2>
+                    <p class="text-xs text-slate-500">
+                        Pantau jumlah pelamar yang masuk pada setiap lowongan Anda secara otomatis.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <span id="penyediaSyncText">Auto-Update Aktif</span>
+                    </span>
+
+                    <a href="{{ route('penyedia.lowongan.index') }}"
+                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-500/25 ring-2 ring-blue-500/20 transition whitespace-nowrap">
+                        Kelola Lowongan &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Metrik Penyedia -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+                <div dusk="stat-penyedia-total-pelamar" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Total Pelamar Masuk
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600">
+                            Aktif
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="statPenyediaTotalPelamar" class="text-3xl font-extrabold text-indigo-600">
+                            {{ $penyediaDashboardData['total_pelamar'] }}
+                        </span>
+                        <span class="text-xs text-slate-500">pelamar</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        Total lamaran masuk (tidak termasuk dibatalkan)
+                    </p>
+                </div>
+
+                <div dusk="stat-penyedia-terkirim" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Menunggu Tinjauan
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-600">
+                            Terkirim
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="statPenyediaTerkirim" class="text-3xl font-extrabold text-slate-800">
+                            {{ $penyediaDashboardData['pelamar_terkirim'] }}
+                        </span>
+                        <span class="text-xs text-slate-500">berkas baru</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        Pelamar baru yang perlu ditinjau
+                    </p>
+                </div>
+
+                <div dusk="stat-penyedia-ditinjau" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Proses / Diterima
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600">
+                            Seleksi
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="statPenyediaDitinjau" class="text-3xl font-extrabold text-emerald-600">
+                            {{ $penyediaDashboardData['pelamar_ditinjau'] + $penyediaDashboardData['pelamar_diterima'] }}
+                        </span>
+                        <span class="text-xs text-slate-500">kandidat</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        Ditinjau ({{ $penyediaDashboardData['pelamar_ditinjau'] }}) &bull; Diterima ({{ $penyediaDashboardData['pelamar_diterima'] }})
+                    </p>
+                </div>
+
+                <div dusk="stat-penyedia-lowongan-aktif" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Lowongan Aktif
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                            Publikasi
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="statPenyediaLowonganAktif" class="text-3xl font-extrabold text-slate-800">
+                            {{ $penyediaDashboardData['lowongan_aktif'] }}
+                        </span>
+                        <span id="statPenyediaTotalLowongan" class="text-xs text-slate-500">
+                            dari {{ $penyediaDashboardData['total_lowongan'] }} lowongan
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        <span id="statPenyediaLowonganDitutup">{{ $penyediaDashboardData['lowongan_ditutup'] }}</span> lowongan berstatus ditutup
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pemantauan Pelamar per Lowongan -->
+            <div dusk="tabel-pelamar-per-lowongan" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">Jumlah Pelamar per Lowongan</h3>
+                        <p class="text-xs text-slate-500">Klik tombol Lihat Pelamar untuk meninjau profil dan CV kandidat.</p>
+                    </div>
+                    <a href="{{ route('penyedia.lowongan.create') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                        + Tambah Lowongan
+                    </a>
+                </div>
+
+                <div id="penyediaPelamarList" class="divide-y divide-slate-100">
+                    @forelse($penyediaDashboardData['pelamar_per_lowongan'] as $item)
+                        <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition" data-penyedia-lowongan-id="{{ $item['id'] }}">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-bold text-slate-800">{{ $item['judul_posisi'] }}</p>
+                                    @if($item['status_aktif'])
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Aktif
+                                        </span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                            Ditutup
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $item['nama_perusahaan'] }}</p>
+                            </div>
+
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold {{ $item['jumlah_pelamar'] > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                    {{ $item['jumlah_pelamar'] }} Pelamar
+                                </span>
+                                <a href="{{ $item['pelamar_url'] }}"
+                                   class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                    Lihat Pelamar &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="px-6 py-8 text-center">
+                            <p class="text-xs text-slate-500 mb-2">Belum ada lowongan yang dipublikasikan.</p>
+                            <a href="{{ route('penyedia.lowongan.create') }}" class="text-xs font-bold text-blue-600 hover:underline">
+                                + Buat Lowongan Pertama
+                            </a>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+        @endif
+
         <!-- Ringkasan Menu Utama -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -682,6 +851,131 @@
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     pollLatestJobs();
+                }
+            });
+        })();
+    </script>
+    @elseif(Auth::user()->role === 'penyedia')
+    <script>
+        (function () {
+            const SUMMARY_URL = @json(route('penyedia.pelamar.ringkasan'));
+            const CREATE_URL = @json(route('penyedia.lowongan.create'));
+            const POLL_INTERVAL_MS = 5000;
+
+            const listEl = document.getElementById('penyediaPelamarList');
+            const syncTextEl = document.getElementById('penyediaSyncText');
+            if (!listEl) return;
+
+            let lastSignature = '';
+            let isFetching = false;
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text ?? '';
+                return div.innerHTML;
+            }
+
+            function renderSummary(data) {
+                const setText = (id, text) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = text;
+                };
+
+                setText('statPenyediaTotalPelamar', String(data.total_pelamar ?? 0));
+                setText('statPenyediaTerkirim', String(data.pelamar_terkirim ?? 0));
+                setText('statPenyediaDitinjau', String((data.pelamar_ditinjau ?? 0) + (data.pelamar_diterima ?? 0)));
+                setText('statPenyediaLowonganAktif', String(data.lowongan_aktif ?? 0));
+                setText('statPenyediaTotalLowongan', `dari ${data.total_lowongan ?? 0} lowongan`);
+                setText('statPenyediaLowonganDitutup', String(data.lowongan_ditutup ?? 0));
+
+                const items = Array.isArray(data.pelamar_per_lowongan) ? data.pelamar_per_lowongan : [];
+                if (items.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="px-6 py-8 text-center">
+                            <p class="text-xs text-slate-500 mb-2">Belum ada lowongan yang dipublikasikan.</p>
+                            <a href="${escapeHtml(CREATE_URL)}" class="text-xs font-bold text-blue-600 hover:underline">
+                                + Buat Lowongan Pertama
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                listEl.innerHTML = items.map(item => {
+                    const statusBadge = item.status_aktif
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Ditutup</span>';
+                    const jumlah = Number(item.jumlah_pelamar || 0);
+                    const countBadgeClass = jumlah > 0
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-slate-100 text-slate-500 border border-slate-200';
+
+                    return `
+                        <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition" data-penyedia-lowongan-id="${escapeHtml(String(item.id))}">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-bold text-slate-800">${escapeHtml(item.judul_posisi)}</p>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.nama_perusahaan)}</p>
+                            </div>
+
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${countBadgeClass}">
+                                    ${jumlah} Pelamar
+                                </span>
+                                <a href="${escapeHtml(item.pelamar_url)}"
+                                   class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                    Lihat Pelamar &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function pollSummary() {
+                if (isFetching || document.hidden) return;
+                isFetching = true;
+
+                try {
+                    const response = await fetch(SUMMARY_URL, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!response.ok) return;
+                    const payload = await response.json();
+                    if (!payload || !payload.success || !payload.data) return;
+
+                    const signature = JSON.stringify(payload.data);
+                    if (signature !== lastSignature) {
+                        lastSignature = signature;
+                        renderSummary(payload.data);
+                    }
+
+                    if (syncTextEl) {
+                        const waktu = new Date().toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                        });
+                        syncTextEl.textContent = `Auto-Update Aktif (${waktu})`;
+                    }
+                } catch (err) {
+                    console.error('Gagal memperbarui jumlah pelamar:', err);
+                } finally {
+                    isFetching = false;
+                }
+            }
+
+            setInterval(pollSummary, POLL_INTERVAL_MS);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    pollSummary();
                 }
             });
         })();

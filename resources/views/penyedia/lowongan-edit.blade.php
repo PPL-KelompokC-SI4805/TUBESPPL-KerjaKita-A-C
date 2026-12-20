@@ -123,7 +123,7 @@
                                        id="nama_perusahaan"
                                        name="nama_perusahaan"
                                        value="{{ old('nama_perusahaan', $lowongan->nama_perusahaan) }}"
-                                       placeholder="Contoh: PT Karya Digital Nusantara (kosongkan untuk memakai {{ Auth::user()->penyediaProfile->nama_organisasi ?? Auth::user()->name }})"
+                                       placeholder="Contoh: PT Karya Digital Mandiri"
                                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
 
                                 @error('nama_perusahaan')
@@ -131,7 +131,7 @@
                                 @enderror
 
                                 <p class="text-[11px] text-slate-400 mt-1">
-                                    Isi bebas nama perusahaan/PT untuk lowongan ini, atau biarkan kosong untuk memakai nama organisasi profil Anda.
+                                    Masukkan nama perusahaan/PT yang membuka lowongan ini.
                                 </p>
                             </div>
 
