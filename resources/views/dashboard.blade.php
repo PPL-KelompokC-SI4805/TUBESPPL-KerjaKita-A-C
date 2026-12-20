@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KerjaKita - Beranda & Dashboard Statistik</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    @if(Auth::user()->role !== 'mahasiswa')
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <style>
+            body {
+                font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+            }
+        </style>
+    @endif
 </head>
-<body class="bg-slate-50 min-h-screen flex flex-col">
+<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
     <!-- Navbar -->
-    <nav class="bg-white border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-8 py-4 flex items-center justify-between gap-4">
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
 
             <!-- Logo sebelah kiri -->
             <a href="{{ route('dashboard') }}" class="flex items-center shrink-0">
@@ -46,7 +57,7 @@
             <div class="flex items-center gap-4 ml-auto">
                 <div class="text-right">
                     <p class="text-sm font-bold text-slate-800">
-                        {{ Auth::user()->name }}
+                        {{ Auth::user()->role === 'penyedia' ? (Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name) : Auth::user()->name }}
                     </p>
                     <p class="text-[11px] font-semibold text-blue-600 uppercase">
                         {{ Auth::user()->role }}
@@ -65,7 +76,7 @@
     </nav>
 
     <!-- Konten Utama -->
-    <main class="max-w-6xl w-full mx-auto p-8 flex-1">
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
 
         @if (session('success'))
             <div class="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 text-sm text-green-700 font-medium">
@@ -87,7 +98,7 @@
                 </span>
 
                 <h1 class="text-2xl font-bold mb-2">
-                    Selamat Datang di KerjaKita, {{ Auth::user()->name }}!
+                    Selamat Datang di KerjaKita, {{ Auth::user()->role === 'penyedia' ? (Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name) : Auth::user()->name }}!
                 </h1>
 
                 <p class="text-sm text-blue-100 max-w-2xl">
@@ -329,10 +340,10 @@
         </section>
         @endif
 
-        <!-- Ringkasan Menu Utama -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        @if(Auth::user()->role === 'mahasiswa')
 
-            @if(Auth::user()->role === 'mahasiswa')
+            <!-- Ringkasan Menu Utama -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
                 <!-- Kartu 1 Mahasiswa -->
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -388,64 +399,21 @@
                     </div>
                 </div>
 
-            @else
+            </div>
 
-                <!-- Kartu 1 Penyedia: Kelola Lowongan -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <h3 class="font-bold text-slate-800 mb-1">Kelola Lowongan</h3>
-                        <p class="text-xs text-slate-500 mb-4">
-                            Buat lowongan magang atau kerja baru, perbarui detail posisi, dan atur status publikasi lowongan Anda.
-                        </p>
-                    </div>
+        @else
 
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <a href="{{ route('penyedia.lowongan.index') }}" class="inline-flex items-center text-xs font-bold text-blue-600 hover:text-blue-700 transition">
-                            Daftar Lowongan &rarr;
-                        </a>
-                        <a href="{{ route('penyedia.lowongan.create') }}" class="inline-flex items-center text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
-                            + Tambah Lowongan
-                        </a>
-                    </div>
-                </div>
+            @include('partials.dashboard-penyedia')
 
-                <!-- Kartu 2 Penyedia: Kelola Pelamar -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <h3 class="font-bold text-slate-800 mb-1">Kelola Pelamar</h3>
-                        <p class="text-xs text-slate-500 mb-4">
-                            Tinjau daftar kandidat mahasiswa yang melamar, unduh CV, dan kelola seleksi pada setiap lowongan.
-                        </p>
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100">
-                        <a href="{{ route('penyedia.lowongan.index') }}" class="inline-flex items-center text-xs font-bold text-blue-600 hover:text-blue-700 transition">
-                            Lihat Pelamar per Lowongan &rarr;
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Kartu 3 Penyedia: Profil Akun -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <h3 class="font-bold text-slate-800 mb-1">Profil Akun</h3>
-                        <p class="text-xs text-slate-500 mb-2">
-                            Email: {{ Auth::user()->email }}
-                        </p>
-                        <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
-                            Akun Terverifikasi
-                        </span>
-                    </div>
-
-                    <div class="mt-4 pt-3 border-t border-slate-100">
-                        <a href="{{ route('penyedia.profil') }}" class="inline-flex items-center text-xs font-bold text-blue-600 hover:text-blue-700 transition">
-                            Kelola Profil Organisasi &rarr;
-                        </a>
-                    </div>
-                </div>
-
-            @endif
-        </div>
+        @endif
     </main>
+
+    @if(Auth::user()->role !== 'mahasiswa')
+        <script>
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        </script>
+    @endif
 </body>
 </html>
