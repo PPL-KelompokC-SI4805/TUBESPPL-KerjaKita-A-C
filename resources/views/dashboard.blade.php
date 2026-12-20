@@ -358,12 +358,24 @@
 
             <div id="latestJobsGrid" dusk="list-lowongan-terbaru" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 @forelse($dashboardData['lowongan_terbaru'] as $job)
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="{{ $job->id }}">
+                    @php $belumDibuka = $job->isBelumDibuka(); @endphp
+                    <div class="bg-white p-5 rounded-2xl border {{ $belumDibuka ? 'border-amber-200/80' : 'border-slate-200' }} shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="{{ $job->id }}">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
-                                    {{ ucfirst(str_replace('_', ' ', $job->jenis_pekerjaan)) }}
-                                </span>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
+                                        {{ ucfirst(str_replace('_', ' ', $job->jenis_pekerjaan)) }}
+                                    </span>
+                                    @if($belumDibuka)
+                                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                            Belum Dibuka
+                                        </span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Pendaftaran Aktif
+                                        </span>
+                                    @endif
+                                </div>
                                 <span class="text-[10px] font-semibold text-slate-500 uppercase">
                                     {{ $job->tipe_lokasi }}
                                 </span>
@@ -381,8 +393,14 @@
                                 Lokasi: {{ $job->lokasi_kota ?: 'Indonesia' }}
                             </p>
 
+                            @if($belumDibuka && $job->tanggal_mulai_pendaftaran)
+                                <p class="text-[11px] text-amber-700 font-semibold mt-1.5">
+                                    Dibuka: {{ $job->formatTanggal('tanggal_mulai_pendaftaran', 'j M Y') }}
+                                </p>
+                            @endif
+
                             @if($job->tanggal_deadline)
-                                <p class="text-[11px] text-amber-700 font-medium mt-1.5">
+                                <p class="text-[11px] text-slate-500 font-medium mt-1">
                                     Deadline: {{ $job->formatTanggal('tanggal_deadline', 'j M Y') }}
                                 </p>
                             @endif
@@ -393,8 +411,8 @@
                                 {{ $job->kompensasi ?: 'Sesuai Kesepakatan' }}
                             </span>
                             <a href="{{ route('mahasiswa.lowongan', ['lowongan_id' => $job->id]) }}"
-                               class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl transition">
-                                Lihat Detail / Lamar &rarr;
+                               class="shrink-0 px-3 py-1.5 {{ $belumDibuka ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700' }} text-white text-[11px] font-bold rounded-xl transition">
+                                {{ $belumDibuka ? 'Lihat Detail →' : 'Lihat Detail / Lamar →' }}
                             </a>
                         </div>
                     </div>
@@ -706,7 +724,7 @@
 
             let lastSignature = @json(
                 collect($dashboardData['lowongan_terbaru'] ?? [])
-                    ->map(fn ($j) => $j->id . '|' . $j->judul_posisi . '|' . ($j->updated_at?->toIso8601String() ?? ''))
+                    ->map(fn ($j) => $j->id . '|' . $j->judul_posisi . '|' . ($j->nama_perusahaan ?? '') . '|' . ($j->isBelumDibuka() ? '1' : '0') . '|' . ($j->updated_at?->toIso8601String() ?? ''))
                     ->implode(',')
             );
             let isFetching = false;
@@ -741,7 +759,7 @@
 
             function buildSignature(jobs) {
                 return jobs
-                    .map(j => `${j.id}|${j.judul_posisi}|${j.nama_perusahaan || ''}|${j.updated_at || ''}`)
+                    .map(j => `${j.id}|${j.judul_posisi}|${j.nama_perusahaan || ''}|${j.pendaftaran_belum_dibuka ? '1' : '0'}|${j.updated_at || ''}`)
                     .join(',');
             }
 
@@ -762,15 +780,23 @@
                     const namaPerusahaan = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
                     const lokasi = job.lokasi_kota || 'Indonesia';
                     const tipeLokasi = String(job.tipe_lokasi || '-').toUpperCase();
+                    const belumDibuka = Boolean(job.pendaftaran_belum_dibuka);
+                    const tanggalMulai = formatDeadline(job.tanggal_mulai_pendaftaran);
                     const deadline = formatDeadline(job.tanggal_deadline);
+                    const statusPill = belumDibuka
+                        ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Belum Dibuka</span>`
+                        : `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pendaftaran Aktif</span>`;
 
                     return `
-                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="${escapeHtml(String(job.id))}">
+                        <div class="bg-white p-5 rounded-2xl border ${belumDibuka ? 'border-amber-200/80' : 'border-slate-200'} shadow-sm hover:border-blue-300 transition flex flex-col justify-between gap-4" data-lowongan-id="${escapeHtml(String(job.id))}">
                             <div>
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
-                                        ${escapeHtml(formatJenis(job.jenis_pekerjaan))}
-                                    </span>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700">
+                                            ${escapeHtml(formatJenis(job.jenis_pekerjaan))}
+                                        </span>
+                                        ${statusPill}
+                                    </div>
                                     <span class="text-[10px] font-semibold text-slate-500 uppercase">
                                         ${escapeHtml(tipeLokasi)}
                                     </span>
@@ -788,8 +814,14 @@
                                     Lokasi: ${escapeHtml(lokasi)}
                                 </p>
 
+                                ${belumDibuka && tanggalMulai ? `
+                                    <p class="text-[11px] text-amber-700 font-semibold mt-1.5">
+                                        Dibuka: ${escapeHtml(tanggalMulai)}
+                                    </p>
+                                ` : ''}
+
                                 ${deadline ? `
-                                    <p class="text-[11px] text-amber-700 font-medium mt-1.5">
+                                    <p class="text-[11px] text-slate-500 font-medium mt-1">
                                         Deadline: ${escapeHtml(deadline)}
                                     </p>
                                 ` : ''}
@@ -800,8 +832,8 @@
                                     ${escapeHtml(job.kompensasi || 'Sesuai Kesepakatan')}
                                 </span>
                                 <a href="${escapeHtml(detailUrl)}"
-                                   class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl transition">
-                                    Lihat Detail / Lamar &rarr;
+                                   class="shrink-0 px-3 py-1.5 ${belumDibuka ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'} text-white text-[11px] font-bold rounded-xl transition">
+                                    ${belumDibuka ? 'Lihat Detail &rarr;' : 'Lihat Detail / Lamar &rarr;'}
                                 </a>
                             </div>
                         </div>

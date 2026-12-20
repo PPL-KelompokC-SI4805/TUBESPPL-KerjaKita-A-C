@@ -285,9 +285,9 @@
                                 </div>
                             </div>
 
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Pendaftaran Aktif
+                            <span id="detailStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span id="detailStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="detailStatusText">Pendaftaran Aktif</span>
                             </span>
                         </div>
 
@@ -718,6 +718,10 @@
                 const companyName = job.nama_perusahaan || job.penyedia?.nama_organisasi || 'Mitra KerjaKita';
                 const initials = getInitials(companyName || 'KK');
                 const jenisBadge = formatJenisBadge(job.jenis_pekerjaan);
+                const belumDibuka = Boolean(job.pendaftaran_belum_dibuka);
+                const statusBadge = belumDibuka
+                    ? `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Belum Dibuka</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pendaftaran Aktif</span>`;
                 const matchBadges = renderCardMatchBadges(job.kecocokan_profil);
 
                 card.innerHTML = `
@@ -745,6 +749,7 @@
 
                     <div class="flex flex-wrap items-center gap-1.5 mt-3">
                         ${jenisBadge}
+                        ${statusBadge}
                         <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-700 uppercase">
                             ${job.tipe_lokasi}
                         </span>
@@ -757,7 +762,7 @@
 
                     <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
                         <span class="font-extrabold text-blue-600">${job.kompensasi || 'Sesuai Kesepakatan'}</span>
-                        <span class="text-[10px] text-slate-400">Aktif &bull; ${job.lokasi_kota || 'Nasional'}</span>
+                        <span class="text-[10px] ${belumDibuka ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${belumDibuka ? 'Belum Dibuka' : 'Aktif'} &bull; ${job.lokasi_kota || 'Nasional'}</span>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[10px] text-slate-500">
@@ -910,12 +915,31 @@
                 webLink.parentElement.classList.add('hidden');
             }
 
+            updateDetailStatusBadge(Boolean(job.pendaftaran_belum_dibuka), job.tanggal_mulai_pendaftaran);
             updateDetailBookmarkState(job.is_saved, job.catatan_pribadi);
-            updateDetailApplyState(Boolean(job.sudah_dilamar));
+            updateDetailApplyState(Boolean(job.sudah_dilamar), Boolean(job.pendaftaran_belum_dibuka));
             renderDetailMatchSummary(job.kecocokan_profil);
         }
 
-        function updateDetailApplyState(sudahDilamar) {
+        function updateDetailStatusBadge(belumDibuka, tanggalMulai) {
+            const badge = document.getElementById('detailStatusBadge');
+            const dot = document.getElementById('detailStatusDot');
+            const text = document.getElementById('detailStatusText');
+            if (!badge || !dot || !text) return;
+
+            if (belumDibuka) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                const mulaiText = tanggalMulai ? ` (Mulai ${formatTanggalIndonesia(tanggalMulai)})` : '';
+                text.innerText = `Belum Dibuka${mulaiText}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                text.innerText = 'Pendaftaran Aktif';
+            }
+        }
+
+        function updateDetailApplyState(sudahDilamar, belumDibuka = false) {
             const btn = document.getElementById('btnApplyNow');
             const text = document.getElementById('btnApplyNowText');
             if (!btn || !text) return;
@@ -924,6 +948,10 @@
                 btn.disabled = true;
                 btn.className = 'flex-1 py-3 px-5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold rounded-2xl transition flex items-center justify-center gap-2 cursor-not-allowed';
                 text.innerText = '✓ Sudah Dilamar';
+            } else if (belumDibuka) {
+                btn.disabled = false;
+                btn.className = 'flex-1 py-3 px-5 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2';
+                text.innerText = 'Pendaftaran Belum Dibuka';
             } else {
                 btn.disabled = false;
                 btn.className = 'flex-1 py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2';
