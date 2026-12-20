@@ -76,17 +76,9 @@
 
         <!-- Page Header & Alert -->
         <div class="mb-6">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                <div>
-                    <h1 class="text-2xl font-black text-slate-900 tracking-tight">Profil Organisasi & Kelola Logo</h1>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Kelola informasi organisasi dan logo agar mahasiswa dapat mengenali Anda saat melihat lowongan.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                        <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                        Modul M3 (F-07, F-08, F-09)
-                    </span>
-                </div>
+            <div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">Profil Organisasi & Kelola Logo</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Kelola informasi organisasi dan logo agar mahasiswa dapat mengenali Anda saat melihat lowongan.</p>
             </div>
 
             <div id="alertContainer" class="hidden mt-4 p-4 rounded-2xl text-xs sm:text-sm font-medium border flex items-start justify-between shadow-sm transition">
@@ -111,12 +103,9 @@
             <!-- PANEL KIRI: Informasi Organisasi (F-07 & F-08) -->
             <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
 
-                <div class="flex items-center justify-between pb-5 border-b border-slate-100 mb-6">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala.</p>
-                    </div>
-                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">F-07 & F-08</span>
+                <div class="pb-5 border-b border-slate-100 mb-6">
+                    <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala.</p>
                 </div>
 
                 <form id="profileForm" onsubmit="handleUpdateProfile(event)" class="space-y-6">
@@ -218,12 +207,9 @@
 
                 <!-- 1. Kartu Kelola Logo (F-09) -->
                 <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900">Kelola Logo</h2>
-                            <p class="text-[11px] text-slate-500 mt-0.5">Tampil pada profil dan lowongan Anda.</p>
-                        </div>
-                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">F-09</span>
+                    <div class="pb-4 border-b border-slate-100 mb-5">
+                        <h2 class="text-base font-bold text-slate-900">Kelola Logo</h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Tampil pada profil dan lowongan Anda.</p>
                     </div>
 
                     <!-- Input File Tersembunyi -->
@@ -335,11 +321,11 @@
                                     Bidang usaha belum diisi
                                 </p>
                                 <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <svg id="previewLokasiIcon" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
-                                    <span id="previewLokasi" class="truncate">Lokasi belum diisi</span>
+                                    <span id="previewLokasi" class="truncate italic text-slate-400">Lokasi belum diisi</span>
                                 </div>
                             </div>
                         </div>
@@ -749,10 +735,18 @@
             bidangEl.classList.toggle('text-slate-400', !snapshot.bidang_usaha);
             bidangEl.classList.toggle('text-blue-600', Boolean(snapshot.bidang_usaha));
 
-            const lokasiValue = snapshot.kota || snapshot.alamat;
+            const kotaValue = snapshot.kota;
             const lokasiEl = document.getElementById('previewLokasi');
-            lokasiEl.textContent = lokasiValue || 'Lokasi belum diisi';
-            lokasiEl.classList.toggle('italic', !lokasiValue);
+            const lokasiIcon = document.getElementById('previewLokasiIcon');
+            lokasiEl.textContent = kotaValue || 'Lokasi belum diisi';
+            lokasiEl.classList.toggle('italic', !kotaValue);
+            lokasiEl.classList.toggle('text-slate-400', !kotaValue);
+            lokasiEl.classList.toggle('text-slate-700', Boolean(kotaValue));
+            lokasiEl.classList.toggle('font-medium', Boolean(kotaValue));
+            if (lokasiIcon) {
+                lokasiIcon.classList.toggle('text-slate-400', !kotaValue);
+                lokasiIcon.classList.toggle('text-blue-500', Boolean(kotaValue));
+            }
 
             const deskripsiEl = document.getElementById('previewDeskripsi');
             deskripsiEl.textContent = snapshot.deskripsi || 'Belum ada deskripsi organisasi. Ceritakan profil singkat, visi, dan budaya kerja Anda.';
@@ -838,6 +832,7 @@
                 const el = document.getElementById(id);
                 if (el) {
                     el.addEventListener('input', syncLiveProfileUI);
+                    el.addEventListener('change', syncLiveProfileUI);
                 }
             });
         }

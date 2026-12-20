@@ -137,7 +137,7 @@ class PenyediaProfilTest extends DuskTestCase
             $this->tungguProfilDimuat($browser);
 
             $browser->assertSee('Profil Organisasi & Kelola Logo')
-                ->assertSee('Modul M3 (F-07, F-08, F-09)')
+                ->assertSee('Informasi Organisasi')
                 ->assertSeeIn('#navUserName', 'PT Teknologi Nusantara')
                 ->assertInputValue('#user_email', 'hr@teknologinusantara.test')
                 ->assertInputValue('#nama_organisasi', $profil->nama_organisasi)
