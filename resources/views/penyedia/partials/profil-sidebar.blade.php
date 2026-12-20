@@ -51,7 +51,9 @@
             <!-- Status 2: Logo Tersimpan & Aktif -->
             <div id="logoActiveState" class="hidden space-y-4">
                 <div class="p-4 rounded-2xl bg-white/90 border border-blue-100 flex items-center justify-center shadow-sm">
-                    <img id="logoPreview" src="" alt="Logo organisasi" class="max-h-36 max-w-full rounded-xl object-contain">
+                    <img id="logoPreview" src="" alt="Logo organisasi"
+                        onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
+                        class="max-h-36 max-w-full rounded-xl object-contain">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -161,20 +163,24 @@
         <div class="p-6">
             <div class="rounded-2xl bg-white/95 border border-blue-100/80 p-4 space-y-3.5 shadow-sm">
                 <div class="flex items-start gap-3.5">
-                    <!-- Logo / Placeholder -->
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
-                        <img id="previewLogoImg" src="" alt="Pratinjau logo organisasi" class="hidden w-full h-full object-contain p-1.5 bg-white">
-                        <div id="previewLogoPlaceholder" class="w-full h-full bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 text-blue-700 flex items-center justify-center font-extrabold text-sm tracking-wide">
-                            <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" />
-                            </svg>
-                        </div>
+                    <!-- Logo Organisasi / Default KerjaKita -->
+                    <div class="w-14 h-14 rounded-2xl bg-white border border-blue-100 flex items-center justify-center shrink-0 overflow-hidden shadow-sm p-1.5">
+                        <img id="previewLogoImg"
+                            src="{{ asset('images/kerjakita-icon.png') }}"
+                            alt="Pratinjau logo organisasi"
+                            onerror="this.onerror=null;this.src='{{ asset('images/kerjakita-icon.png') }}';"
+                            class="w-full h-full object-contain">
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <h3 id="previewNamaOrganisasi" class="text-sm font-bold text-slate-900 truncate">
-                            Nama organisasi belum diisi
-                        </h3>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <h3 id="previewNamaOrganisasi" class="text-sm font-bold text-slate-900 truncate">
+                                Nama organisasi belum diisi
+                            </h3>
+                            <span id="previewVerificationBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200">
+                                Menunggu Verifikasi
+                            </span>
+                        </div>
                         <p id="previewBidangUsaha" class="text-xs font-medium text-blue-600 mt-0.5 truncate">
                             Bidang usaha belum diisi
                         </p>
@@ -185,8 +191,13 @@
                             </svg>
                             <span id="previewLokasi" class="truncate italic text-slate-400">Lokasi belum diisi</span>
                         </div>
+                        <p id="previewLogoDefaultHint" class="text-[10px] text-slate-400 mt-1">
+                            Menggunakan logo default KerjaKita
+                        </p>
                     </div>
                 </div>
+
+                <p id="previewVerificationNote" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed"></p>
 
                 <p id="previewDeskripsi" class="text-xs text-slate-600 leading-relaxed line-clamp-3 border-t border-blue-100/70 pt-3">
                     Belum ada deskripsi organisasi.

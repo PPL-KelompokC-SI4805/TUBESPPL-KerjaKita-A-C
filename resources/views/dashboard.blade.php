@@ -57,7 +57,7 @@
             <div class="flex items-center gap-4 ml-auto">
                 <div class="text-right">
                     <p class="text-sm font-bold text-slate-800">
-                        {{ Auth::user()->name }}
+                        {{ Auth::user()->role === 'penyedia' ? (Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name) : Auth::user()->name }}
                     </p>
                     <p class="text-[11px] font-semibold text-blue-600 uppercase">
                         {{ Auth::user()->role }}

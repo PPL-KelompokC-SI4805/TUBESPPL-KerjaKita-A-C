@@ -53,7 +53,7 @@
 
                 <div class="flex items-center gap-3 sm:gap-4 shrink-0">
                     <div class="hidden sm:block text-right">
-                        <p class="text-xs font-bold text-slate-800" id="navUserName">{{ Auth::user()->name }}</p>
+                        <p class="text-xs font-bold text-slate-800" id="navUserName">{{ Auth::user()->penyediaProfile?->nama_organisasi ?: Auth::user()->name }}</p>
                         <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider">Penyedia</p>
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
@@ -102,6 +102,23 @@
             </div>
         </div>
 
+        <!-- Error State Saat Gagal Memuat Profil -->
+        <div id="profileErrorState" class="hidden bg-white rounded-3xl border border-rose-200 p-8 sm:p-10 text-center shadow-sm max-w-xl mx-auto my-6">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1.5 1.5 0 004.09 19h15.82a1.5 1.5 0 001.3-2.14l-7.5-13a1.5 1.5 0 00-2.6 0z" />
+                </svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-900 mb-1">Gagal Memuat Data Profil Organisasi</h2>
+            <p id="profileErrorMessage" class="text-xs text-slate-500 leading-relaxed mb-5">
+                Terjadi kendala saat mengambil data profil dari server. Silakan periksa koneksi Anda lalu coba muat ulang.
+            </p>
+            <button type="button" id="btnRetryFetchProfile"
+                class="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                Coba Muat Ulang
+            </button>
+        </div>
+
         <!-- Konten Utama -->
         <div id="profileContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
@@ -118,6 +135,21 @@
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Informasi Organisasi</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Perbarui data organisasi Anda secara berkala. Kolom bertanda <span class="text-red-500 font-bold">*</span> wajib diisi.</p>
+                    </div>
+                </div>
+
+                <!-- Empty State Banner untuk Profil yang Baru / Belum Diisi -->
+                <div id="profileEmptyBanner" class="hidden mx-5 sm:mx-8 mt-5 p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-sky-50/80 to-indigo-50 border border-blue-200/80 flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-blue-900">Profil Organisasi Anda Masih Kosong</p>
+                        <p class="text-[11px] text-blue-800/85 mt-0.5 leading-relaxed">
+                            Lengkapi bidang usaha, lokasi, deskripsi, dan logo organisasi Anda agar mahasiswa dapat mengenali mitra Anda secara profesional pada setiap lowongan.
+                        </p>
                     </div>
                 </div>
 
@@ -238,6 +270,7 @@
         (() => {
             const API_PROFILE = '/api/penyedia/profile';
             const API_LOGO = '/api/penyedia/profile/logo';
+            const DEFAULT_LOGO_URL = "{{ asset('images/kerjakita-icon.png') }}";
             const MAX_LOGO_BYTES = 2 * 1024 * 1024;
             const MAX_DESKRIPSI_LEN = 2000;
             const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png'];
@@ -290,13 +323,13 @@
 
             function getSnapshot() {
                 const values = getFormValues();
-                const hasSavedLogo = Boolean(state.profile && state.profile.logo_path);
+                const hasSavedLogo = Boolean(state.profile && state.profile.logo_url);
                 const hasDraftLogo = Boolean(state.pendingLogoFile && state.pendingLogoObjectUrl);
 
                 return {
                     ...values,
                     hasLogo: hasDraftLogo || hasSavedLogo,
-                    logoUrl: hasDraftLogo ? state.pendingLogoObjectUrl : state.savedLogoUrl
+                    logoUrl: hasDraftLogo ? state.pendingLogoObjectUrl : (state.savedLogoUrl || DEFAULT_LOGO_URL)
                 };
             }
 
@@ -427,13 +460,6 @@
                 }
             }
 
-            function getInitials(name) {
-                const words = name.split(/\s+/).filter(Boolean);
-                if (words.length === 0) return '';
-                if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-                return (words[0][0] + words[1][0]).toUpperCase();
-            }
-
             function renderProfileCompleteness(snapshot) {
                 const checklistItems = [
                     { label: 'Nama Organisasi', filled: Boolean(snapshot.nama_organisasi) },
@@ -450,7 +476,9 @@
                 const filledCount = checklistItems.filter(item => item.filled).length;
                 const missingLabels = checklistItems.filter(item => !item.filled).map(item => item.label);
                 const percent = Math.round((filledCount / total) * 100);
+                const optionalFilled = checklistItems.slice(1).filter(item => item.filled).length;
 
+                byId('profileEmptyBanner').classList.toggle('hidden', optionalFilled > 0);
                 byId('completenessPercent').textContent = `${percent}%`;
                 byId('completenessFraction').textContent = `${filledCount} dari ${total} dilengkapi`;
 
@@ -511,25 +539,53 @@
                 });
             }
 
+            function renderVerificationStatus() {
+                const badgeEl = byId('previewVerificationBadge');
+                const noteEl = byId('previewVerificationNote');
+                const verifikasi = state.profile?.verifikasi || {
+                    status: state.profile?.status_verifikasi || 'pending',
+                    label: state.profile?.status_verifikasi === 'verified'
+                        ? 'Mitra Terverifikasi'
+                        : (state.profile?.status_verifikasi === 'rejected' ? 'Perlu Perbaikan Verifikasi' : 'Menunggu Verifikasi'),
+                    catatan: state.profile?.catatan_verifikasi || null
+                };
+
+                badgeEl.textContent = verifikasi.label;
+                badgeEl.classList.remove(
+                    'bg-emerald-50', 'text-emerald-700', 'border-emerald-200',
+                    'bg-amber-50', 'text-amber-700', 'border-amber-200',
+                    'bg-rose-50', 'text-rose-700', 'border-rose-200'
+                );
+
+                if (verifikasi.status === 'verified') {
+                    badgeEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                } else if (verifikasi.status === 'rejected') {
+                    badgeEl.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+                } else {
+                    badgeEl.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                }
+
+                if (verifikasi.catatan) {
+                    noteEl.textContent = `Catatan verifikasi: ${verifikasi.catatan}`;
+                    noteEl.classList.remove('hidden');
+                } else {
+                    noteEl.textContent = '';
+                    noteEl.classList.add('hidden');
+                }
+            }
+
             function renderProfilePreview(snapshot) {
                 const logoImg = byId('previewLogoImg');
-                const logoPlaceholder = byId('previewLogoPlaceholder');
+                const defaultHint = byId('previewLogoDefaultHint');
+                const targetLogoSrc = snapshot.hasLogo && snapshot.logoUrl ? snapshot.logoUrl : DEFAULT_LOGO_URL;
 
-                if (snapshot.hasLogo && snapshot.logoUrl) {
-                    logoImg.src = snapshot.logoUrl;
-                    logoImg.classList.remove('hidden');
-                    logoPlaceholder.classList.add('hidden');
-                } else {
-                    logoImg.classList.add('hidden');
-                    logoPlaceholder.classList.remove('hidden');
+                logoImg.src = targetLogoSrc;
+                logoImg.alt = snapshot.nama_organisasi
+                    ? `Logo ${snapshot.nama_organisasi}`
+                    : 'Logo default KerjaKita';
+                defaultHint.classList.toggle('hidden', snapshot.hasLogo);
 
-                    const initials = getInitials(snapshot.nama_organisasi);
-                    if (initials) {
-                        logoPlaceholder.textContent = initials;
-                    } else {
-                        logoPlaceholder.innerHTML = '<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9v.01M9 12v.01M9 15v.01M13 12v.01M13 15v.01" /></svg>';
-                    }
-                }
+                renderVerificationStatus();
 
                 const namaEl = byId('previewNamaOrganisasi');
                 namaEl.textContent = snapshot.nama_organisasi || 'Nama organisasi belum diisi';
@@ -626,9 +682,8 @@
                     byId('logoDraftPreview').src = state.pendingLogoObjectUrl;
                     byId('logoDraftMeta').textContent = `${state.pendingLogoFile.name} (${formatFileSize(state.pendingLogoFile.size)})`;
                     setLogoPanelState('draft');
-                } else if (data && data.logo_path) {
-                    const url = data.logo_url || `/storage/${data.logo_path}`;
-                    state.savedLogoUrl = `${url}?t=${Date.now()}`;
+                } else if (data && data.logo_url) {
+                    state.savedLogoUrl = `${data.logo_url}?t=${Date.now()}`;
                     byId('logoPreview').src = state.savedLogoUrl;
                     setLogoPanelState('active');
                 } else {
@@ -734,22 +789,32 @@
             }
 
             async function fetchProfileData() {
+                byId('profileErrorState').classList.add('hidden');
+                byId('profileContent').classList.add('hidden');
+                byId('loadingSkeleton').classList.remove('hidden');
+
                 try {
                     const response = await getApiClient().get(API_PROFILE);
 
-                    if (response.data && response.data.success) {
+                    if (response.data && response.data.success && response.data.data) {
                         state.profile = response.data.data;
                         populateProfileForm(state.profile);
                         renderLogoSection(state.profile);
+                        byId('profileContent').classList.remove('hidden');
                     } else {
-                        showAlert('Gagal memuat profil organisasi.', 'error');
+                        const msg = response.data?.message || 'Gagal memuat profil organisasi.';
+                        byId('profileErrorMessage').textContent = msg;
+                        byId('profileErrorState').classList.remove('hidden');
+                        showAlert(msg, 'error');
                     }
                 } catch (error) {
                     console.error('Fetch profile error:', error);
-                    showAlert(error.response?.data?.message || 'Terjadi kesalahan saat memuat data profil.', 'error');
+                    const msg = error.response?.data?.message || 'Terjadi kesalahan saat memuat data profil. Silakan periksa koneksi Anda dan coba muat ulang.';
+                    byId('profileErrorMessage').textContent = msg;
+                    byId('profileErrorState').classList.remove('hidden');
+                    showAlert(msg, 'error');
                 } finally {
                     byId('loadingSkeleton').classList.add('hidden');
-                    byId('profileContent').classList.remove('hidden');
                 }
             }
 
@@ -896,6 +961,7 @@
                 byId('profileForm').addEventListener('submit', handleUpdateProfile);
                 byId('btnCloseAlert').addEventListener('click', closeAlert);
                 byId('btnResetChanges').addEventListener('click', handleResetChanges);
+                byId('btnRetryFetchProfile').addEventListener('click', fetchProfileData);
 
                 PROFILE_INPUT_IDS.forEach(id => {
                     const el = byId(id);
