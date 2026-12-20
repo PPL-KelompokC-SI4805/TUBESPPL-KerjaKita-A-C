@@ -45,7 +45,11 @@ Route::middleware('auth')->group(function () {
         $penyediaDashboardData = null;
 
         if ($user->role === 'mahasiswa') {
-            $profile = \App\Models\MahasiswaProfile::firstOrCreate(['user_id' => $user->id]);
+            // nama_lengkap wajib diisi, jadi profil yang belum ada dibuat dengan nama akun
+            $profile = \App\Models\MahasiswaProfile::firstOrCreate(
+                ['user_id' => $user->id],
+                ['nama_lengkap' => $user->name]
+            );
 
             $checklist = [
                 ['label' => 'Nama Lengkap',          'filled' => !empty($profile->nama_lengkap)],
