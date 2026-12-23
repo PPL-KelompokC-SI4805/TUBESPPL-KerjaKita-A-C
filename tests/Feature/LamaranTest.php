@@ -305,4 +305,35 @@ class LamaranTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('status_lamaran');
     }
+
+    // ───────── Pengujian state LamaranFactory ─────────
+
+    public function test_lamaran_factory_mendukung_seluruh_state_status_dan_feedback(): void
+    {
+        $default = Lamaran::factory()->create();
+        $this->assertSame(Lamaran::STATUS_TERKIRIM, $default->status_lamaran);
+        $this->assertNull($default->catatan_penyedia);
+        $this->assertNull($default->cvUrl());
+
+        $ditinjau = Lamaran::factory()->ditinjau()->denganSnapshotCv('lamaran_cv/uji.pdf')->create();
+        $this->assertSame(Lamaran::STATUS_DITINJAU, $ditinjau->status_lamaran);
+        $this->assertNotNull($ditinjau->cvUrl());
+
+        $diterima = Lamaran::factory()->diterima('Selamat bergabung!')->create();
+        $this->assertSame(Lamaran::STATUS_DITERIMA, $diterima->status_lamaran);
+        $this->assertSame('Selamat bergabung!', $diterima->catatan_penyedia);
+
+        $ditolak = Lamaran::factory()->ditolak('Slot magang sudah terpenuhi.')->create();
+        $this->assertSame(Lamaran::STATUS_DITOLAK, $ditolak->status_lamaran);
+        $this->assertSame('Slot magang sudah terpenuhi.', $ditolak->catatan_penyedia);
+
+        $dibatalkan = Lamaran::factory()
+            ->denganCatatan('Catatan lama')
+            ->denganSnapshotCv('lamaran_cv/lama.pdf')
+            ->dibatalkan()
+            ->create();
+        $this->assertSame(Lamaran::STATUS_DIBATALKAN, $dibatalkan->status_lamaran);
+        $this->assertNull($dibatalkan->cv_snapshot_path);
+        $this->assertNull($dibatalkan->catatan_penyedia);
+    }
 }
